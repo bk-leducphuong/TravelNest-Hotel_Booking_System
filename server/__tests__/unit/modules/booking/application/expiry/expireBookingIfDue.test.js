@@ -1,3 +1,4 @@
+jest.mock('@modules/notification', () => ({ recordDomainEvent: jest.fn() }));
 jest.mock('@config/database.config', () => ({ transaction: jest.fn() }));
 jest.mock('@modules/booking/infrastructure/booking.repository', () => ({
   findExpiryContextById: jest.fn(),
@@ -13,6 +14,7 @@ jest.mock('@modules/booking/application/expiry/cancelExpiredPaymentIntent', () =
 }));
 
 const sequelize = require('@config/database.config');
+const notificationModule = require('@modules/notification');
 const bookingRepository = require('@modules/booking/infrastructure/booking.repository');
 const paymentModule = require('@modules/payment');
 const inventoryModule = require('@modules/inventory');
@@ -62,6 +64,15 @@ describe('booking/application/expiry/expireBookingIfDue', () => {
     paymentModule.updateTransaction.mockResolvedValue([1]);
   });
 
+  it('rolls back expiry and inventory changes if the notification handoff fails', async () => {
+    bookingRepository.findExpiryContextById.mockResolvedValue(bookingModel());
+    notificationModule.recordDomainEvent.mockRejectedValue(new Error('outbox unavailable'));
+    await expect(expireBookingIfDue(5)).rejects.toThrow('outbox unavailable');
+    expect(tx.rollback).toHaveBeenCalled();
+    expect(tx.commit).not.toHaveBeenCalled();
+    expect(cancelExpiredPaymentIntent).not.toHaveBeenCalled();
+  });
+
   it('rolls back and returns null when the booking is gone', async () => {
     bookingRepository.findExpiryContextById.mockResolvedValue(null);
 
@@ -93,6 +104,15 @@ describe('booking/application/expiry/expireBookingIfDue', () => {
     cancelExpiredPaymentIntent.mockResolvedValue(null);
 
     const result = await expireBookingIfDue(5);
+    expect(notificationModule.recordDomainEvent).toHaveBeenCalledWith(
+      '5-booking-expired',
+      'booking.expired',
+      expect.objectContaining({ bookingId: 5, buyerId: 1 }),
+      { transaction: tx }
+    );
+    expect(notificationModule.recordDomainEvent.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.commit.mock.invocationCallOrder[0]
+    );
 
     expect(inventoryModule.releaseRooms).toHaveBeenCalledWith(
       {

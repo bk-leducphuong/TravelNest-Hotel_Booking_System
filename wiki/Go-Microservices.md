@@ -41,15 +41,6 @@ Handles image processing and media management.
 - **Events consumed**: media.process, image.resize
 - **Storage**: S3-compatible object storage (Cloudflare R2 in prod), MySQL (metadata)
 
-## Notification Service (`services/notification/`)
-
-Handles email and SMS notifications.
-
-- **Language**: Go 1.22
-- **Dependencies**: NATS, MySQL
-- **Events consumed**: notification.send (email, SMS)
-- **Storage**: MySQL (notification logs)
-
 ## Developing a New Service
 
 1. Create a new directory under `services/`
@@ -86,8 +77,9 @@ go run ./cmd/api
 ```bash
 yarn dev:analytics       # Start analytics service
 yarn dev:media           # Start media service
-yarn dev:notification    # Start notification service
 yarn build:analytics     # Build binary
 yarn build:media
-yarn build:notification
 ```
+
+Notifications are handled by the Node worker (`yarn dev:bullmq-worker`), not a
+Go service.

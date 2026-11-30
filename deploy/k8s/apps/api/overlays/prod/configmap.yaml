@@ -23,10 +23,8 @@ data:
   NATS_CLIENT_NAME: travelnest-api
   ANALYTICS_SERVICE_URL: http://analytics:8081
   MEDIA_SERVICE_URL: http://media:8082
-  NOTIFICATION_SERVICE_URL: http://notification:8083
   ANALYTICS_SERVICE_TIMEOUT_MS: "2000"
   MEDIA_SERVICE_TIMEOUT_MS: "30000"
-  NOTIFICATION_SERVICE_TIMEOUT_MS: "10000"
   API_BASE_URL: https://api.trestay.com/api/v1
   EXTERNAL_BASE_URL: https://api.trestay.com
   KEYCLOAK_ISSUER: https://keycloak.trestay.com/realms/travelnest

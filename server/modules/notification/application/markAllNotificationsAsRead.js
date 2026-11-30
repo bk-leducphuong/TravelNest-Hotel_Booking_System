@@ -1,13 +1,16 @@
-const { notificationServiceClient } = require('../infrastructure/notification-service.client');
+const notificationRepository = require('../infrastructure/notification.repository');
 
 /**
- * Mark all notifications as read for a user.
+ * Mark every visible unread notification as read.
+ *
+ * Expired rows are hidden from the list and counts, so they are deliberately
+ * left untouched. This keeps "read-all" aligned with what the user can see.
  *
  * @returns {Promise<number>} number of notifications updated
  */
 async function markAllNotificationsAsRead(userId) {
-  const result = await notificationServiceClient.markAllNotificationsAsRead(userId);
-  return result.updatedCount;
+  const [updatedCount] = await notificationRepository.markAllAsReadByUserId(userId);
+  return updatedCount;
 }
 
 module.exports = { markAllNotificationsAsRead };

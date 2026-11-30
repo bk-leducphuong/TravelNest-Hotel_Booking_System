@@ -23,3 +23,6 @@ data:
   PAYOUT_STALE_MINUTES: "60"
   PAYOUT_BATCH_SIZE: "500"
   PAYOUT_RECOVERY_BATCH_SIZE: "50"
+  # Notification input is committed to MySQL; NATS is used for realtime fanout only.
+  NOTIFICATION_DELIVERY_ENABLED: "true"
+  DEFAULT_FROM_EMAIL: notifications@trestay.com

@@ -1,4 +1,5 @@
 const ApiError = require('@utils/ApiError');
+const logger = require('@config/logger.config');
 const { publish, DOMAIN_EVENTS } = require('@platform/events');
 const { auditService } = require('@platform/audit');
 
@@ -49,6 +50,20 @@ async function replyToReview(reviewId, { reply, actorUserId, requestId }) {
     reviewId,
     hotelId: review.hotel_id,
   });
+
+  const notificationModule = require('@modules/notification');
+  try {
+    await notificationModule.recordDomainEvent(
+      `review-replied-${reviewId}-${created.id}`,
+      'review.replied',
+      { reviewId, hotelId: review.hotel_id, replyId: created.id }
+    );
+  } catch (error) {
+    logger.error(
+      { reviewId, error: error.message },
+      'Failed to record review reply notification fact'
+    );
+  }
 
   return { replyId: created.id, reviewId, reply: replyText };
 }

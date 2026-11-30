@@ -6,7 +6,6 @@
 [![Superadmin Client CI](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/superadmin-client.yml/badge.svg)](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/superadmin-client.yml)
 [![Analytics Service CI](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/analytics-service.yml/badge.svg)](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/analytics-service.yml)
 [![Media Service CI](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/media-service.yml/badge.svg)](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/media-service.yml)
-[![Notification Service CI](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/notification-service.yml/badge.svg)](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/notification-service.yml)
 [![Validate Deploy Manifests](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/deploy-validate.yml/badge.svg)](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/deploy-validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -85,7 +84,7 @@ the only public domain.
 | **Admin App**        | Nuxt 4, Pinia, Tailwind CSS, Element Plus, TypeScript                 |
 | **Backend API**      | Node.js, Express.js, Sequelize ORM (MySQL)                            |
 | **Background Jobs**  | BullMQ (Redis-backed queues)                                          |
-| **Microservices**    | Go services: analytics, media, notification (NATS messaging)          |
+| **Microservices**    | Go services: analytics, media (NATS messaging)                        |
 | **Primary Database** | MySQL 8.0                                                             |
 | **Hotel Search**     | MySQL (`hotel_search_snapshots` + `room_inventory`)                   |
 | **Analytics**        | MySQL event tables (`analytics_*`)                                    |
@@ -106,7 +105,7 @@ travelnest-monorepo/
 ├── admin-client/     Nuxt 4 admin dashboard
 ├── superadmin-client/ Nuxt 4 superadmin console
 ├── server/           Express API, workers, data access, integrations
-├── services/         Go microservices (analytics, media, notification)
+├── services/         Go microservices (analytics, media)
 ├── deploy/           Kubernetes manifests, Terraform, scripts, docs
 ├── scrape_data/      Data scraping utilities
 ├── docs/             Documentation and images

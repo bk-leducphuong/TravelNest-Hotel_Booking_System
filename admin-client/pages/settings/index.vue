@@ -4,6 +4,11 @@ import {
   updateProfile,
   type AdminProfile,
 } from "~/services/api/account";
+import {
+  fetchEmailPreferences,
+  updateEmailPreferences,
+  type EmailPreferences,
+} from "~/services/api/notifications";
 import { accountManagementUrl } from "~/services/keycloak";
 
 const { t } = useI18n();
@@ -13,6 +18,13 @@ const saved = ref({ name: "", email: "", phoneNumber: "" });
 const loading = ref(false);
 const saving = ref(false);
 const profile = ref<AdminProfile | null>(null);
+const emailPreferences = reactive<EmailPreferences>({
+  transactionalEmail: true,
+  optionalEmails: false,
+  marketingEmail: false,
+});
+const preferencesLoading = ref(false);
+const preferencesSaving = ref(false);
 
 const form = reactive({
   name: "",
@@ -78,7 +90,34 @@ const openAccountConsole = () => {
   window.open(accountManagementUrl(), "_blank", "noopener");
 };
 
-onMounted(load);
+const loadPreferences = async () => {
+  preferencesLoading.value = true;
+  try {
+    Object.assign(emailPreferences, await fetchEmailPreferences());
+  } catch {
+    ElMessage.error(t("settings.emailPreferencesLoadError"));
+  } finally {
+    preferencesLoading.value = false;
+  }
+};
+
+const saveEmailPreferences = async () => {
+  if (preferencesSaving.value) return;
+  preferencesSaving.value = true;
+  try {
+    Object.assign(emailPreferences, await updateEmailPreferences(emailPreferences));
+    ElMessage.success(t("settings.emailPreferencesSaved"));
+  } catch (error) {
+    ElMessage.error((error as Error).message);
+  } finally {
+    preferencesSaving.value = false;
+  }
+};
+
+onMounted(() => {
+  load();
+  loadPreferences();
+});
 </script>
 
 <template>
@@ -116,6 +155,52 @@ onMounted(load);
           {{ $t("common.save") }}
         </el-button>
       </el-form>
+    </UiSectionCard>
+
+    <UiSectionCard>
+      <template #header>
+        <span class="font-medium">{{ $t("settings.emailPreferences") }}</span>
+      </template>
+      <p class="mb-3 text-sm text-muted">
+        {{ $t("settings.emailPreferencesHint") }}
+      </p>
+      <div v-loading="preferencesLoading" class="space-y-3">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="font-medium">{{ $t("settings.transactionalEmail") }}</p>
+            <p class="text-sm text-muted">
+              {{ $t("settings.transactionalEmailHint") }}
+            </p>
+          </div>
+          <el-switch
+            v-model="emailPreferences.transactionalEmail"
+            :disabled="preferencesLoading || preferencesSaving"
+          />
+        </div>
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="font-medium">{{ $t("settings.optionalEmails") }}</p>
+            <p class="text-sm text-muted">{{ $t("settings.optionalEmailsHint") }}</p>
+          </div>
+          <el-switch
+            v-model="emailPreferences.optionalEmails"
+            :disabled="preferencesLoading || preferencesSaving"
+          />
+        </div>
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <p class="font-medium">{{ $t("settings.marketingEmail") }}</p>
+            <p class="text-sm text-muted">{{ $t("settings.marketingEmailHint") }}</p>
+          </div>
+          <el-switch
+            v-model="emailPreferences.marketingEmail"
+            :disabled="preferencesLoading || preferencesSaving"
+          />
+        </div>
+        <el-button :loading="preferencesSaving" @click="saveEmailPreferences">
+          {{ $t("common.save") }}
+        </el-button>
+      </div>
     </UiSectionCard>
 
     <UiSectionCard>

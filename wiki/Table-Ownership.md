@@ -16,7 +16,7 @@ distributed monolith with no schema contract.
 | `reviews`, `review_replies`, `review_media`, `review_helpful_votes`, `hotel_rating_summaries` | **Node (review module)** | `modules/review` |
 | `audit_logs` | **Node (platform)** | `platform/audit` |
 | `images`, `image_variants` | **media (Go)** → target | currently also written by Node |
-| `notifications` | **notification (Go)** → target | currently also written by Node |
+| `notifications` | **Node (notification module)** | `modules/notification` |
 | `analytics_search_logs`, `analytics_hotel_view_events` | **analytics (Go)** | seeded by Node in dev |
 | `saved_hotels`, `viewed_hotels` | **Node (core)** | |
 
@@ -28,8 +28,7 @@ The Go services connect as the application user and write tables they do not own
 |---|---|---|
 | media | `images`, `image_variants` | Own them (Node delegates via API/events) |
 | media | `users.profile_picture_url`, `rooms.image_urls` | Node updates these in response to a media event |
-| notification | `notifications` | Own it (Node publishes notification events) |
-| Node | `images`, `image_variants`, `notifications` | Delegate to media/notification |
+| Node | `images`, `image_variants` | Delegate to media |
 
 Until those are resolved, the least-privilege grants below intentionally allow the
 cross-writes so nothing breaks. Tighten them as each cross-write is removed.
@@ -43,7 +42,6 @@ application password, so no extra secret is required.
 | User | Writable | Read-only |
 |---|---|---|
 | `travelnest_media` | `images`, `image_variants`, `users`, `rooms` (update only) | `users`, `rooms` |
-| `travelnest_notification` | `notifications` | `hotels`, `hotel_users`, `user_roles`, `roles`, `users` |
 | `travelnest_analytics` | `analytics_search_logs`, `analytics_hotel_view_events` | — |
 
 ## Cutover checklist

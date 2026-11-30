@@ -14,10 +14,10 @@ const paymentModule = {
     .handleCustomerUpdated,
   webhookEventLog: require('../infrastructure/webhook-event-log'),
 };
-const emailPublisher = require('@platform/events/producers/email');
-const notificationPublisher = require('@platform/events/producers/notification');
+const notificationModule = require('@modules/notification');
 const { publish, DOMAIN_EVENTS } = require('@platform/events');
 const logger = require('@config/logger.config');
+const { fromMinorUnits } = require('../domain/money');
 const StripeWebhookAdapter = require('../infrastructure/adapters/stripe-webhook.adapter');
 const StripePaymentAdapter = require('../infrastructure/adapters/stripe-payment.adapter');
 
@@ -144,21 +144,7 @@ async function handlePaymentSucceeded(event) {
     let context = webhookAdapter.extractPaymentSucceededContext(event);
     context = await webhookAdapter.enrichWithPaymentMethod(context);
 
-    const result = await paymentModule.handlePaymentSucceeded(context);
-
-    if (!result.alreadyProcessed) {
-      // Enqueue email and notification in parallel (independent queues)
-      const bookingCode = context.bookingCode || context.paymentIntentId;
-      const eventId = event.id;
-      await Promise.all([
-        context.receiptEmail
-          ? emailPublisher.publishBookingConfirmation(context, {
-              sourceEventId: eventId,
-            })
-          : Promise.resolve(),
-        notificationPublisher.publishPaymentSucceeded(context, { sourceEventId: eventId }),
-      ]);
-    }
+    await paymentModule.handlePaymentSucceeded(context);
 
     logger.info('Payment succeeded handled successfully', {
       eventId: event.id,
@@ -181,12 +167,6 @@ async function handlePaymentFailed(event) {
     context = await webhookAdapter.enrichWithPaymentMethod(context);
 
     await paymentModule.handlePaymentFailed(context);
-
-    if (context.receiptEmail) {
-      await emailPublisher.publishPaymentFailure(context, {
-        sourceEventId: event.id,
-      });
-    }
 
     logger.info('Payment failed handled successfully', { eventId: event.id });
   } catch (error) {
@@ -214,9 +194,11 @@ async function handlePayoutPaid(event) {
   try {
     const context = webhookAdapter.extractPayoutContext(event);
 
-    await notificationPublisher.publishPayoutCompleted(context, {
-      sourceEventId: event.id,
-    });
+    await notificationModule.recordDomainEvent(
+      `payout:${context.payoutId}:completed`,
+      'payout.completed',
+      { ...context, status: 'completed', amount: fromMinorUnits(context.amount, context.currency) }
+    );
 
     logger.info('Payout paid handled successfully', { eventId: event.id });
   } catch (error) {
@@ -234,9 +216,11 @@ async function handlePayoutFailed(event) {
   try {
     const context = webhookAdapter.extractPayoutContext(event);
 
-    await notificationPublisher.publishPayoutFailed(context, {
-      sourceEventId: event.id,
-    });
+    await notificationModule.recordDomainEvent(
+      `payout:${context.payoutId}:failed`,
+      'payout.failed',
+      { ...context, status: 'failed', amount: fromMinorUnits(context.amount, context.currency) }
+    );
 
     logger.info('Payout failed handled successfully', { eventId: event.id });
   } catch (error) {

@@ -29,10 +29,6 @@ updates:
     directory: "/services/media"
     schedule:
       interval: weekly
-  - package-ecosystem: gomod
-    directory: "/services/notification"
-    schedule:
-      interval: weekly
 
   # --- Container base images ---
   - package-ecosystem: docker
@@ -53,9 +49,5 @@ updates:
       interval: weekly
   - package-ecosystem: docker
     directory: "/services/media"
-    schedule:
-      interval: weekly
-  - package-ecosystem: docker
-    directory: "/services/notification"
     schedule:
       interval: weekly

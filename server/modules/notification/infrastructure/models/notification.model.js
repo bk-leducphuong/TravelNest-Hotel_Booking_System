@@ -46,6 +46,7 @@ module.exports = function (sequelize, DataTypes) {
           'payment_success',
           'payment_failed',
           'payment_refund',
+          'refund_failed',
           'payout_completed',
           'payout_failed',
           'review_new',
@@ -53,7 +54,11 @@ module.exports = function (sequelize, DataTypes) {
           'message_new',
           'system_alert',
           'promotion',
-          'account_update'
+          'account_update',
+          'check_in_reminder',
+          'payment_due_reminder',
+          'cancellation_request_received',
+          'cancellation_request_decided'
         ),
         allowNull: false,
         comment: 'Type of notification for categorization and filtering',
@@ -106,7 +111,8 @@ module.exports = function (sequelize, DataTypes) {
           'room',
           'user',
           'refund',
-          'payout'
+          'payout',
+          'cancellation_request'
         ),
         allowNull: true,
         comment: 'Type of related entity',
@@ -116,6 +122,31 @@ module.exports = function (sequelize, DataTypes) {
         type: DataTypes.UUID,
         allowNull: true,
         comment: 'ID of related entity (booking_id, transaction_id, etc.)',
+      },
+
+      // Template provenance. Null for rows created before the Node module took
+      // ownership; reads must never re-render historical content.
+      template_key: {
+        type: DataTypes.STRING(100),
+        allowNull: true,
+      },
+
+      template_version: {
+        type: DataTypes.INTEGER,
+        allowNull: true,
+      },
+
+      locale: {
+        type: DataTypes.STRING(5),
+        allowNull: true,
+        comment: 'Locale used when the content was rendered',
+      },
+
+      // Stable business idempotency key for new Node-created notifications.
+      deduplication_key: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+        unique: 'notification_deduplication_key_unique',
       },
 
       // Action link
@@ -256,6 +287,13 @@ module.exports = function (sequelize, DataTypes) {
           using: 'BTREE',
           fields: [{ name: 'sender_id' }],
           comment: 'Lookup by sender',
+        },
+        {
+          name: 'notification_deduplication_key_unique',
+          unique: true,
+          using: 'BTREE',
+          fields: [{ name: 'deduplication_key' }],
+          comment: 'Business-level idempotency for Node-created notifications',
         },
       ],
       hooks: {

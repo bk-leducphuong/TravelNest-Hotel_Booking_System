@@ -134,6 +134,15 @@ async function cancelBooking(
       { bookingId, hotelId: booking.hotel_id, buyerId: userId, decision },
       { transaction }
     );
+    // Durable notification fact recorded in the same transaction as the
+    // cancellation. The worker consumes it after commit.
+    const notificationModule = require('@modules/notification');
+    await notificationModule.recordDomainEvent(
+      `booking-cancelled-${bookingId}`,
+      'booking.cancelled',
+      { bookingId, hotelId: booking.hotel_id, buyerId: booking.buyer_id, decision, reason },
+      { transaction }
+    );
     return {
       bookingId,
       bookingCode: booking.booking_code,

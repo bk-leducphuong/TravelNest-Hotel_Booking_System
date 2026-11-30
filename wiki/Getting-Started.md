@@ -119,7 +119,6 @@ yarn test                # Test all packages
 | `admin-client/`          | `.env.example` | `NUXT_PUBLIC_API_BASE`                           |
 | `services/analytics/`    | `.env.format`  | `NATS_*`, `REDIS_*`, `MYSQL_DSN`                 |
 | `services/media/`        | `.env.format`  | `NATS_*`, `MINIO_*`, `MYSQL_*`                   |
-| `services/notification/` | `.env.format`  | `NATS_*`, `MYSQL_*`, `SMTP_*`                    |
 
 ## Verify Everything Works
 

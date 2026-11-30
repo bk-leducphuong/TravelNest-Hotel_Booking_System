@@ -42,7 +42,7 @@ Running containers ≈ **5.2 GiB** (Elasticsearch ~3.16 GiB is the biggest consu
 
 In-cluster **requests** ≈ **3.5 GiB**:
 
-- mysql 512Mi, keycloak 768Mi, api 512Mi, worker/media/analytics/notification 256Mi each, minio 256Mi, frontend/admin/superadmin 64Mi each
+- mysql 512Mi, keycloak 768Mi, api 512Mi, worker/media/analytics 256Mi each, minio 256Mi, frontend/admin/superadmin 64Mi each
 - - k3s (~0.4 GiB) + Argo CD (~0.6–1.0 GiB)
 
 Steady state ≈ 4–5 GB. Fits, but keep MySQL's buffer pool modest and monitor. If pods get evicted → upgrade to CAX31 (8 vCPU / 16 GB).
@@ -74,7 +74,6 @@ Affected workflows:
 .github/workflows/superadmin-client.yml
 .github/workflows/analytics-service.yml
 .github/workflows/media-service.yml
-.github/workflows/notification-service.yml
 ```
 
 Each image workflow requests both `linux/amd64` and `linux/arm64`.
@@ -120,7 +119,7 @@ See section 3.
 `environments/prod` now deploys the self-contained stack:
 
 - _in-cluster infra (wave 10):_ `infra/mysql/overlays/prod`, `infra/redis`, `infra/minio/overlays/prod`, `infra/nats`, `infra/keycloak/overlays/prod`
-- _apps (waves 20–40):_ analytics, media, notification, api, worker, frontend, admin-client, superadmin-client (prod overlays, correct domains)
+- _apps (waves 20–40):_ analytics, media, api, worker, frontend, admin-client, superadmin-client (prod overlays, correct domains)
 - **no** in-cluster Elasticsearch (external)
 
 The existing `infra/mysql/overlays/prod` backup CronJob already targets **in-cluster MinIO** (`http://minio:9000`), so it works self-contained — no AWS dependency.
@@ -177,7 +176,7 @@ The existing `infra/mysql/overlays/prod` backup CronJob already targets **in-clu
 
 | Action  | Path                                                                                                                           |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Done ×7 | `.github/workflows/{backend,frontend,admin-client,superadmin-client,analytics-service,media-service,notification-service}.yml` |
+| Done ×6 | `.github/workflows/{backend,frontend,admin-client,superadmin-client,analytics-service,media-service}.yml` |
 | Updated | `deploy/k8s/environments/prod/applicationset.yaml` (add in-cluster infra)                                                      |
 | Moved   | `deploy/k8s/local/mongodb` → `deploy/k8s/infra/mongodb`                                                                        |
 | Updated | `deploy/k8s/environments/local/applicationset.yaml` (mongodb path)                                                             |

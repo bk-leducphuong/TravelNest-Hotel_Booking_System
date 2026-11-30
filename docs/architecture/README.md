@@ -36,9 +36,14 @@ one Node process and the event bus in-process.
 
 ## Extraction order
 
-`analytics` → `media` → `notification` → `search` → `catalog` →
-`booking + inventory` → `payments` → `identity`.
+`analytics` → `media` → `search` → `catalog` → `booking + inventory` →
+`payments` → `identity`.
 
-`services/analytics`, `services/media` and `services/notification` already
-exist. `booking + inventory` and `payments` wait for the outbox/saga design in
-[booking-payment-saga.md](./booking-payment-saga.md).
+`services/analytics` and `services/media` already exist. Notifications are owned
+by the Node notification module under `server/modules/notification`; there is no
+separate Go notification service. Its live inputs use transactional MySQL inbound
+events; one handler creates inbox and email delivery tasks, and the existing
+Node worker processes them. NATS is retained for realtime fanout. Notification intake uses only MySQL;
+there is no parallel JetStream consumer or drain tool. See
+[notifications](../features/notifications.md). `booking + inventory` and `payments` wait for
+the outbox/saga design in [booking-payment-saga.md](./booking-payment-saga.md).

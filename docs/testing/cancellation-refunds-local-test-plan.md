@@ -99,7 +99,7 @@ curl --fail --silent --show-error http://localhost:4001/health
 
 Health output should include `refundRecovery` and `refundReconciliation`; do not assert an old fixed worker count. The Compose worker does not publish host port 4001.
 
-For notification delivery testing, also start the local notification service and its configured dependencies. Optional Go services are available through the same Compose file (`up -d --build analytics media notification`). Financial correctness must be checked separately from email delivery.
+For notification delivery testing, also start the Node worker (`yarn dev:bullmq-worker`) with the local MySQL/Redis/NATS/SMTP fixtures. Optional Go services are available through the same Compose file (`up -d --build analytics media`). Financial correctness must be checked separately from email delivery.
 
 ## 4. Prepare fixtures and record IDs
 

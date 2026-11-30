@@ -11,8 +11,12 @@ const promotionModule = require('@modules/promotion');
 const superadminModule = require('@modules/superadmin');
 const { getMetrics, instrumentQueueDepths, instrumentWorker } = require('@platform/metrics');
 const payoutModule = require('@modules/payout');
+const notificationModule = require('@modules/notification');
+
+notificationModule.registerSubscribers();
 
 const payoutJobs = payoutModule.jobs.payouts;
+const notificationJobs = notificationModule.jobs;
 
 const workers = [
   jobs.holdExpiry.createWorker(),
@@ -24,6 +28,9 @@ const workers = [
   payoutJobs.createGenerationWorker(),
   payoutJobs.createProcessingWorker(),
   payoutJobs.createRecoveryWorker(),
+  notificationJobs.createInboundWorker(),
+  notificationJobs.createDeliveryWorker(),
+  notificationJobs.createRemindersWorker(),
 ];
 
 // Job duration histograms, scraped from the same port as the health check.
@@ -44,6 +51,7 @@ function startHealthServer() {
           status: 'ok',
           workerCount: workers.length,
           queues: workers.map((w) => w.name),
+          notificationIngestion: 'mysql',
         })
       );
       return;
@@ -89,6 +97,7 @@ async function startWorkers() {
     await promotionModule.jobs.promotionReconcile.schedule();
     await superadminModule.jobs.platformStatsRefresh.schedule();
     await payoutJobs.schedule();
+    await notificationJobs.schedule();
 
     // Queue depth is scraped from the health port. Queues hold Redis
     // connections, so reuse the instances the workers already use.
@@ -102,6 +111,9 @@ async function startWorkers() {
       payoutJobs.getQueue(payoutJobs.QUEUES.GENERATION),
       payoutJobs.getQueue(payoutJobs.QUEUES.PROCESSING),
       payoutJobs.getQueue(payoutJobs.QUEUES.RECOVERY),
+      notificationJobs.getQueue(notificationJobs.QUEUES.INBOUND),
+      notificationJobs.getQueue(notificationJobs.QUEUES.DELIVERY),
+      notificationJobs.getQueue(notificationJobs.QUEUES.REMINDERS),
     ];
     instrumentQueueDepths(() => queues);
 
@@ -139,6 +151,8 @@ async function shutdownWorkers() {
         logger.info(`Worker closed: ${worker.name}`);
       })
     );
+
+    await notificationJobs.closeQueues();
 
     if (healthServer) {
       await new Promise((resolve) => healthServer.close(resolve));

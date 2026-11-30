@@ -15,7 +15,6 @@ container images, and one validates the deployment manifests.
 | **Superadmin Client CI** | `superadmin-client.yml` | `superadmin-client/**` changes | Lint, build, build & push `travelnest-superadmin` |
 | **Analytics Service CI** | `analytics-service.yml` | `services/analytics/**` changes | Go lint, test, build & push `travelnest-analytics` |
 | **Media Service CI** | `media-service.yml` | `services/media/**` changes | Go lint, test, build & push `travelnest-media` |
-| **Notification Service CI** | `notification-service.yml` | `services/notification/**` changes | Go lint, test, build & push `travelnest-notification` |
 | **Validate Deploy Manifests** | `deploy-validate.yml` | `deploy/**` changes | Render every Kustomize overlay and schema-check with `kubeconform` |
 
 ## CI/CD Flow

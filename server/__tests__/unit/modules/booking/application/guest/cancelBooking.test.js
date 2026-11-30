@@ -15,6 +15,7 @@ jest.mock('@modules/payment', () => ({
   recordCancellationReview: jest.fn(),
 }));
 jest.mock('@config/database.config', () => ({ transaction: jest.fn() }));
+jest.mock('@modules/notification', () => ({ recordDomainEvent: jest.fn() }));
 const bookings = require('@modules/booking/infrastructure/booking.repository');
 const inventory = require('@modules/inventory');
 const payment = require('@modules/payment');

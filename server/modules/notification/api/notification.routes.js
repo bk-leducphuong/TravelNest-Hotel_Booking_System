@@ -7,6 +7,8 @@ const {
   markNotificationAsRead,
   markAllNotificationsAsRead,
   getUnreadCount,
+  getNotificationPreferences,
+  updateNotificationPreferences,
 } = require('./notification.controller');
 const router = express.Router();
 
@@ -17,6 +19,14 @@ router.use(authenticate);
 router.get('/', validate(notificationSchema.getNotifications), getNotifications);
 
 router.get('/unread-count', validate(notificationSchema.getUnreadCount), getUnreadCount);
+
+router.get('/preferences', validate(notificationSchema.getPreferences), getNotificationPreferences);
+
+router.patch(
+  '/preferences',
+  validate(notificationSchema.updatePreferences),
+  updateNotificationPreferences
+);
 
 router.patch(
   '/read-all',

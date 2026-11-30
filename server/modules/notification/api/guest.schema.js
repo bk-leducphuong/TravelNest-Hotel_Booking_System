@@ -1,5 +1,10 @@
 const Joi = require('joi');
 
+const {
+  NOTIFICATION_CATEGORY_VALUES,
+  NOTIFICATION_PRIORITY_VALUES,
+  NOTIFICATION_TYPE_VALUES,
+} = require('@constants/notifications');
 const { pagination } = require('@platform/validation/common.schema');
 
 /**
@@ -24,7 +29,50 @@ exports.getNotifications = {
     unreadOnly: Joi.boolean().default(false).messages({
       'boolean.base': 'unreadOnly must be a boolean',
     }),
+    category: Joi.string()
+      .valid(...NOTIFICATION_CATEGORY_VALUES)
+      .messages({
+        'any.only': `category must be one of: ${NOTIFICATION_CATEGORY_VALUES.join(', ')}`,
+        'string.base': 'category must be a string',
+      }),
+    type: Joi.string()
+      .valid(...NOTIFICATION_TYPE_VALUES)
+      .messages({
+        'any.only': `type must be one of: ${NOTIFICATION_TYPE_VALUES.join(', ')}`,
+        'string.base': 'type must be a string',
+      }),
+    priority: Joi.string()
+      .valid(...NOTIFICATION_PRIORITY_VALUES)
+      .messages({
+        'any.only': `priority must be one of: ${NOTIFICATION_PRIORITY_VALUES.join(', ')}`,
+        'string.base': 'priority must be a string',
+      }),
   }),
+};
+
+/**
+ * GET /api/notifications/preferences
+ * Get the caller's email channel preferences
+ */
+exports.getPreferences = {
+  query: Joi.object({}).unknown(false),
+};
+
+/**
+ * PATCH /api/notifications/preferences
+ * Update transactional/optional/marketing email toggles independently.
+ */
+exports.updatePreferences = {
+  body: Joi.object({
+    transactionalEmail: Joi.boolean(),
+    optionalEmails: Joi.boolean(),
+    marketingEmail: Joi.boolean(),
+  })
+    .min(1)
+    .messages({
+      'object.min':
+        'Provide at least one preference (transactionalEmail, optionalEmails or marketingEmail)',
+    }),
 };
 
 /**

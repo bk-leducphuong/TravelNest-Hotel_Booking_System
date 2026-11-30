@@ -9,6 +9,14 @@ export const NotificationService = {
     return http.get('/notifications/unread-count')
   },
 
+  getPreferences() {
+    return http.get('/notifications/preferences')
+  },
+
+  updatePreferences(preferences) {
+    return http.patch('/notifications/preferences', preferences)
+  },
+
   markAllAsRead() {
     return http.patch('/notifications/read-all')
   },

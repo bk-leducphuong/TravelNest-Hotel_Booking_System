@@ -12,12 +12,6 @@
  * routed to a transport.
  */
 const INTEGRATION_EVENTS = {
-  EMAIL_REQUESTED: 'notification.email.requested.v1',
-  PAYMENT_SUCCEEDED: 'payment.payment.succeeded.v1',
-  REFUND_CREATED: 'payment.refund.created.v1',
-  PAYOUT_COMPLETED: 'payment.payout.completed.v1',
-  PAYOUT_FAILED: 'payment.payout.failed.v1',
-  BOOKING_EXPIRED: 'booking.booking.expired.v1',
   SEARCH_PERFORMED: 'analytics.search.performed.v1',
   HOTEL_VIEWED: 'analytics.hotel.viewed.v1',
   LOCATION_PERMISSION: 'analytics.location.permission.v1',
@@ -25,11 +19,16 @@ const INTEGRATION_EVENTS = {
 };
 
 /** Fast lookup for the NATS adapter deciding whether it owns a topic. */
-const INTEGRATION_TOPICS = new Set(Object.values(INTEGRATION_EVENTS));
-
 const INBOUND_EVENTS = {
   REALTIME_DISPATCH: 'notification.realtime.dispatch.v1',
 };
+
+const INTEGRATION_TOPICS = new Set([
+  ...Object.values(INTEGRATION_EVENTS),
+  // The API consumes this inbound; the worker publishes it. Both processes need
+  // the adapter to own the subject so a publish can be acknowledged.
+  ...Object.values(INBOUND_EVENTS),
+]);
 
 const HOLD_EVENTS = {
   HOLD_EXPIRED: 'hold.expired',

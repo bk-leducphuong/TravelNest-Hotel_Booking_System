@@ -49,9 +49,6 @@ spec:
           - name: travelnest-media
             path: deploy/k8s/apps/media/overlays/prod
             wave: "20"
-          - name: travelnest-notification
-            path: deploy/k8s/apps/notification/overlays/prod
-            wave: "20"
           - name: travelnest-api
             path: deploy/k8s/apps/api/overlays/prod
             wave: "30"

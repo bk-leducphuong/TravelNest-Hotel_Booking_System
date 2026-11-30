@@ -94,6 +94,26 @@ function createMetrics({ collectDefault = true } = {}) {
     registers: [registry],
   });
 
+  const notificationEvents = new client.Counter({
+    name: 'notification_events_total',
+    help: 'Notification source events, labelled by consumer and outcome',
+    labelNames: ['consumer', 'outcome'],
+    registers: [registry],
+  });
+
+  const notificationDeliveries = new client.Counter({
+    name: 'notification_delivery_attempts_total',
+    help: 'Notification delivery attempts, labelled by channel and outcome',
+    labelNames: ['channel', 'status'],
+    registers: [registry],
+  });
+
+  const notificationOutstanding = new client.Gauge({
+    name: 'notification_delivery_outstanding',
+    help: 'Delivery rows still pending, retrying or processing',
+    registers: [registry],
+  });
+
   return {
     registry,
     httpDuration,
@@ -104,6 +124,9 @@ function createMetrics({ collectDefault = true } = {}) {
     bookingCheckoutDuration,
     bookingConfirmationDuration,
     bookingConfirmationProcessing,
+    notificationEvents,
+    notificationDeliveries,
+    notificationOutstanding,
   };
 }
 
