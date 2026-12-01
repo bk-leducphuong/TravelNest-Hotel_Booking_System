@@ -26,11 +26,21 @@ function getTransporter() {
   const nodemailer = require('nodemailer');
   const config = smtpConfig();
 
+  const poolEnabled = String(process.env.SMTP_POOL || 'true').toLowerCase() !== 'false';
+
   transporter = nodemailer.createTransport({
     host: config.host,
     port: config.port,
     secure: config.secure,
     auth: config.user ? { user: config.user, pass: config.pass } : undefined,
+    // Transactional providers (especially Gmail) rate-limit concurrent AUTH
+    // attempts. Reuse one authenticated connection and pace messages instead of
+    // opening a connection per send when delivery batches run concurrently.
+    pool: poolEnabled,
+    maxConnections: Number(process.env.SMTP_MAX_CONNECTIONS || 1),
+    maxMessages: Number(process.env.SMTP_MAX_MESSAGES || 100),
+    rateDelta: Number(process.env.SMTP_RATE_DELTA_MS || 1000),
+    rateLimit: Number(process.env.SMTP_RATE_LIMIT || 1),
     connectionTimeout: Number(process.env.SMTP_CONNECTION_TIMEOUT_MS || 10000),
     greetingTimeout: Number(process.env.SMTP_GREETING_TIMEOUT_MS || 10000),
     socketTimeout: Number(process.env.SMTP_SOCKET_TIMEOUT_MS || 20000),
