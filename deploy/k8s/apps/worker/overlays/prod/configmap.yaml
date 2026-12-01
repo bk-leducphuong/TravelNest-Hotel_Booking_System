@@ -29,4 +29,6 @@ data:
   ADMIN_CLIENT_HOST: https://admin.trestay.com
   # Notification input is committed to MySQL; NATS is used for realtime fanout only.
   NOTIFICATION_DELIVERY_ENABLED: "true"
-  DEFAULT_FROM_EMAIL: notifications@trestay.com
+  # Gmail SMTP requires the From address to match the authenticated account
+  # (or a verified "Send mail as" alias). Keep this aligned with SMTP_USER.
+  DEFAULT_FROM_EMAIL: bkleducphuong@gmail.com
