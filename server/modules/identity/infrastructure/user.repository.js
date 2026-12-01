@@ -35,6 +35,7 @@ class UserRepository {
         'country',
         'date_of_birth',
         'gender',
+        'preferred_locale',
       ],
       include: [
         {

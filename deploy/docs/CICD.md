@@ -18,7 +18,6 @@ Application image pipelines:
 - `.github/workflows/superadmin-client.yml` → `travelnest-superadmin`
 - `.github/workflows/analytics-service.yml` → `travelnest-analytics`
 - `.github/workflows/media-service.yml` → `travelnest-media`
-- `.github/workflows/notification-service.yml` → `travelnest-notification`
 - `.github/workflows/keycloak.yml` → `travelnest-keycloak` (upstream Keycloak
   26.0 plus the login themes in `server/infra/keycloak/themes`)
 
@@ -78,7 +77,6 @@ Expected image repositories:
 - `travelnest-superadmin`
 - `travelnest-analytics`
 - `travelnest-media`
-- `travelnest-notification`
 - `travelnest-keycloak` (public — the cluster has no image pull secrets)
 
 Each workflow pushes a `sha-<short-commit>` tag for every build and `latest` on

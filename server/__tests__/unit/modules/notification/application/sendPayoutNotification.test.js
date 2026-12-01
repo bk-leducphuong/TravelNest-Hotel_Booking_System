@@ -1,68 +1,41 @@
-jest.mock('@modules/notification/infrastructure/notification.repository', () => ({
-  createFromTemplate: jest.fn(),
-  markAsSentById: jest.fn(),
+jest.mock('@modules/notification/infrastructure/inbound-event.repository', () => ({
+  record: jest.fn(),
 }));
-jest.mock('@modules/notification/infrastructure/lookups', () => ({
-  getHotelWithOwner: jest.fn(),
-}));
-jest.mock('@modules/notification/infrastructure/socket-emitter', () => ({
-  emitNotification: jest.fn(),
-}));
-
-const notificationRepository = require('@modules/notification/infrastructure/notification.repository');
-const { getHotelWithOwner } = require('@modules/notification/infrastructure/lookups');
-const { emitNotification } = require('@modules/notification/infrastructure/socket-emitter');
+const inbound = require('@modules/notification/infrastructure/inbound-event.repository');
 const {
   sendPayoutNotification,
 } = require('@modules/notification/application/sendPayoutNotification');
 
-function mockNotification(id) {
-  return { id, toPublicJSON: () => ({ id }) };
-}
-
 describe('notification/application/sendPayoutNotification', () => {
-  it('notifies an explicit owner and emits the payout update', async () => {
-    const notification = mockNotification(5);
-    notificationRepository.createFromTemplate.mockResolvedValue(notification);
-    notificationRepository.markAsSentById.mockResolvedValue(undefined);
-
-    const result = await sendPayoutNotification({
-      hotelId: 'h1',
-      ownerId: 42,
-      payoutId: 'p1',
-      status: 'completed',
-      amount: 100,
+  it('queues major-unit payout data without rendering or transport dependencies', async () => {
+    inbound.record.mockResolvedValue({ created: true, event: { id: 'e1' } });
+    const data = { hotelId: 'h1', ownerId: 'u1', payoutId: 'p1', status: 'completed', amount: 125 };
+    await expect(sendPayoutNotification(data, { transaction: 'tx' })).resolves.toMatchObject({
+      created: true,
     });
-
-    expect(getHotelWithOwner).not.toHaveBeenCalled();
-    expect(notificationRepository.createFromTemplate).toHaveBeenCalledWith(
-      42,
-      expect.any(String),
-      expect.objectContaining({ payoutId: 'p1', amount: 100, currency: 'USD' }),
-      expect.objectContaining({ relatedEntityId: 'p1' })
-    );
-    expect(emitNotification).toHaveBeenCalledWith('owner_42', 'payout:update', { id: 5 });
-    expect(notificationRepository.markAsSentById).toHaveBeenCalledWith(5);
-    expect(result).toBe(notification);
+    expect(inbound.record).toHaveBeenCalledWith('payout:p1:completed', 'payout.completed', data, {
+      transaction: 'tx',
+    });
   });
-
-  it('resolves the owner from the hotel when no ownerId is given', async () => {
-    getHotelWithOwner.mockResolvedValue({ id: 'h1', hotel_owner_id: 9 });
-    notificationRepository.createFromTemplate.mockResolvedValue(mockNotification(6));
-    notificationRepository.markAsSentById.mockResolvedValue(undefined);
-
-    await sendPayoutNotification({ hotelId: 'h1', payoutId: 'p2', status: 'failed', amount: 5 });
-
-    expect(getHotelWithOwner).toHaveBeenCalledWith('h1');
-    expect(emitNotification).toHaveBeenCalledWith('owner_9', 'payout:update', { id: 6 });
-  });
-
-  it('returns null when the hotel has no owner', async () => {
-    getHotelWithOwner.mockResolvedValue(null);
-
+  it('uses the transaction ID fallback and propagates storage failures', async () => {
+    inbound.record.mockRejectedValue(new Error('database unavailable'));
     await expect(
-      sendPayoutNotification({ hotelId: 'h1', status: 'completed' })
-    ).resolves.toBeNull();
-    expect(notificationRepository.createFromTemplate).not.toHaveBeenCalled();
+      sendPayoutNotification({ transactionId: 't1', status: 'failed', amount: 5 })
+    ).rejects.toThrow('database unavailable');
+    expect(inbound.record).toHaveBeenCalledWith(
+      'payout:t1:failed',
+      'payout.failed',
+      expect.objectContaining({ payoutId: 't1' }),
+      {}
+    );
+  });
+  it('rejects missing identity or nonterminal state instead of creating ambiguous events', async () => {
+    await expect(sendPayoutNotification({ status: 'completed' })).rejects.toThrow(
+      /ID and terminal/
+    );
+    await expect(sendPayoutNotification({ payoutId: 'p1', status: 'processing' })).rejects.toThrow(
+      /ID and terminal/
+    );
+    expect(inbound.record).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,6 @@
 const { Worker } = require('bullmq');
 const config = require('@config/bullmq.config');
 const logger = require('@config/logger.config');
-const notificationPublisher = require('@platform/events/producers/notification');
 const { expirePendingBookings } = require('../application/expiry/expirePendingBookings');
 
 const queueName = 'bookingExpiry';
@@ -13,10 +12,6 @@ async function processBookingExpiryJob(job) {
 
   const limit = parseInt(process.env.BOOKING_EXPIRY_SCAN_LIMIT || '100', 10);
   const result = await expirePendingBookings({ limit });
-
-  await Promise.all(
-    result.expiredBookings.map((booking) => notificationPublisher.publishBookingExpired(booking))
-  );
 
   return result;
 }

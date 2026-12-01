@@ -53,6 +53,7 @@
     "migrate": "cross-env NODE_ENV=development sequelize-cli db:migrate",
     "migrate:production": "sequelize-cli db:migrate",
     "stats:recompute": "cross-env NODE_ENV=development node scripts/recompute-platform-stats.js",
+    "notification:replay": "cross-env NODE_ENV=development node scripts/notification/replay.js",
     "migrate:undo": "cross-env NODE_ENV=development sequelize-cli db:migrate:undo --name",
     "migrate:undo:all": "cross-env NODE_ENV=development sequelize-cli db:migrate:undo:all",
     "migrate:status": "cross-env NODE_ENV=development sequelize-cli db:migrate:status",

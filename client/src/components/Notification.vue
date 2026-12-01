@@ -65,6 +65,12 @@
             </div>
           </div>
         </div>
+
+        <div v-if="hasMore" class="notification-footer">
+          <ElButton size="small" :loading="loadingMore" @click="loadMore">
+            {{ $t('misc.notifications.loadMore') }}
+          </ElButton>
+        </div>
       </div>
     </template>
   </ElPopover>
@@ -78,33 +84,32 @@
   import { Bell } from '@element-plus/icons-vue';
 
   export default {
-    mixins: [sectionFeedback],
     components: {
       Bell,
     },
+    mixins: [sectionFeedback],
     data() {
       return {
         isNotificationPopupVisible: false,
         loadError: false,
         notifications: [],
         numberOfNewNotifications: 0,
+        page: 1,
+        limit: 20,
+        total: 0,
+        loadingMore: false,
         userSocket: null,
       };
     },
     computed: {
       ...mapGetters('auth', ['isUserAuthenticated', 'getUserId']),
-    },
-    watch: {
-      notifications: {
-        handler(newValue) {
-          this.calculateNumerOfNewNotifications();
-        },
-        deep: true,
+      hasMore() {
+        return this.notifications.length < this.total;
       },
     },
     async mounted() {
       if (this.isUserAuthenticated) {
-        await this.getNotifiactions();
+        await this.refreshAll();
         await this.connectNotificationSocket();
       }
     },
@@ -118,10 +123,23 @@
         this.userSocket = await getUserSocket();
         this.userSocket.on('notification:new', this.handleNotificationReceived);
         this.userSocket.on('notifications:unreadCountUpdate', this.handleUnreadCountUpdate);
+        // A reconnect can miss socket hints; reconcile with the authoritative API.
+        this.userSocket.on('connect', this.handleSocketReconnect);
+      },
+      handleSocketReconnect() {
+        this.refreshAll();
       },
       handleNotificationReceived(data) {
-        this.notifications.unshift(data);
-        this.calculateNumerOfNewNotifications();
+        if (!data?.id) return;
+
+        const index = this.notifications.findIndex((item) => item.id === data.id);
+        if (index >= 0) {
+          this.notifications.splice(index, 1, data);
+        } else {
+          this.notifications.unshift(data);
+          this.total += 1;
+        }
+
         this.isNotificationPopupVisible = true;
 
         setTimeout(() => {
@@ -133,21 +151,52 @@
           this.numberOfNewNotifications = payload.count;
         }
       },
-      async getNotifiactions() {
+      async refreshAll() {
+        await Promise.all([this.getNotifiactions(), this.refreshUnreadCount()]);
+      },
+      async refreshUnreadCount() {
+        try {
+          const response = await NotificationService.getUnreadCount();
+          this.numberOfNewNotifications = response?.data?.unreadCount ?? 0;
+        } catch (error) {
+          // Keep the last known count; the next mutation/reconnect reconciles it.
+          console.error('Failed to load unread notification count:', error);
+        }
+      },
+      async getNotifiactions({ reset = true, page = 1 } = {}) {
         this.loadError = false;
         try {
-          const response = await NotificationService.getNotifications();
-          this.notifications = response.data || [];
+          const response = await NotificationService.getNotifications({ page, limit: this.limit });
+          const fetched = response.data || [];
+
+          if (reset) {
+            this.notifications = this.dedupeNotifications(fetched);
+          } else {
+            this.notifications = this.dedupeNotifications([...this.notifications, ...fetched]);
+          }
+
+          this.page = response.meta?.page || page;
+          this.total = response.meta?.total ?? this.notifications.length;
         } catch (error) {
           this.loadError = true;
         }
       },
-      calculateNumerOfNewNotifications() {
-        this.numberOfNewNotifications = 0;
-        this.notifications.forEach((notification) => {
-          if (!notification.is_read) {
-            this.numberOfNewNotifications++;
-          }
+      async loadMore() {
+        if (this.loadingMore || !this.hasMore) return;
+
+        this.loadingMore = true;
+        try {
+          await this.getNotifiactions({ reset: false, page: this.page + 1 });
+        } finally {
+          this.loadingMore = false;
+        }
+      },
+      dedupeNotifications(items) {
+        const seen = new Set();
+        return items.filter((item) => {
+          if (!item?.id || seen.has(item.id)) return false;
+          seen.add(item.id);
+          return true;
         });
       },
       async markAllRead() {
@@ -158,9 +207,11 @@
             notification.is_read = true;
           });
           this.numberOfNewNotifications = 0;
+          await this.refreshUnreadCount();
 
           this.showSuccess(this.$t('misc.notifications.allMarkedRead'));
         } catch (error) {
+          await this.refreshAll();
           this.showError(this.$t('misc.notifications.markReadError'));
           console.error(error);
         }
@@ -193,24 +244,42 @@
         // Mark notification as read when clicked (persist to the backend).
         if (!notification.is_read) {
           notification.is_read = true;
-          this.calculateNumerOfNewNotifications();
+          this.numberOfNewNotifications = Math.max(0, this.numberOfNewNotifications - 1);
 
           try {
             await NotificationService.markAsRead(notification.id);
           } catch (error) {
-            // Non-fatal: keep the optimistic local state.
+            // Restore the optimistic state: an unread row must not stay hidden
+            // after a failed write. Reconcile the badge with the API.
+            notification.is_read = false;
+            this.showError(this.$t('misc.notifications.markReadError'));
+            await this.refreshUnreadCount();
             console.error('Failed to mark notification as read:', error);
           }
         }
 
         // Close popover
         this.isNotificationPopupVisible = false;
+
+        // Follow the stored deep link after the read mutation settles. The API
+        // only builds same-origin relative routes; keep the guard here as a
+        // defence against a malformed/legacy row.
+        const target =
+          typeof notification.action_url === 'string' ? notification.action_url.trim() : '';
+        if (target.startsWith('/') && !target.startsWith('//')) {
+          try {
+            await this.$router.push(target);
+          } catch (error) {
+            console.error('Failed to open notification action:', error);
+          }
+        }
       },
     },
     beforeUnmount() {
       if (this.userSocket) {
         this.userSocket.off('notification:new', this.handleNotificationReceived);
         this.userSocket.off('notifications:unreadCountUpdate', this.handleUnreadCountUpdate);
+        this.userSocket.off('connect', this.handleSocketReconnect);
       }
     },
   };

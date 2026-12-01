@@ -43,12 +43,11 @@ yarn workspace @travelnest/server seed:all:quick
 yarn dev:server          # API            http://localhost:3000
 yarn dev:guest          # guest app      http://localhost:5173
 yarn dev:admin           # admin console  http://localhost:8000
-yarn dev:bullmq-worker   # background jobs (hold/booking expiry)
+yarn dev:bullmq-worker   # background jobs + notification delivery
 
 # optional microservices
 yarn dev:analytics
 yarn dev:media
-yarn dev:notification
 ```
 
 ## 5. Demo accounts

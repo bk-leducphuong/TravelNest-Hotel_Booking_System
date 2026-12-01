@@ -41,11 +41,12 @@ exports.updateCurrentUser = {
     nationality: Joi.string().min(1).max(100).trim(),
     country: Joi.string().min(1).max(100).trim(),
     gender: genderSchema,
+    preferredLocale: Joi.string().valid('en', 'vi'),
   })
     .min(1)
     .messages({
       'object.min':
-        'Provide at least one supported field to update (name, email, phoneNumber, address, country, nationality, gender or dateOfBirth)',
+        'Provide at least one supported field to update (name, email, phoneNumber, address, country, nationality, gender, dateOfBirth or preferredLocale)',
     }),
 };
 

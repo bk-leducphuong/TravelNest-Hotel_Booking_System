@@ -9,23 +9,19 @@ async function notifyRefundSucceeded(payload) {
   }
 
   try {
-    const notificationPublisher = require('@platform/events/producers/notification');
-    const delivered = await notificationPublisher.publishRefundCreated(
+    const notificationModule = require('@modules/notification');
+    await notificationModule.recordDomainEvent(
+      `admin-refund-${payload.refundId}-refund-created`,
+      'payment.refund_succeeded',
       {
-        buyerId: payload.buyerId,
-        hotelId: payload.hotelId,
-        bookingCode: payload.bookingCode,
-        refundAmount: payload.amount,
-        currency: payload.currency,
-        chargeId: payload.transactionId,
-      },
-      { sourceEventId: `admin-refund-${payload.refundId}` }
+        ...payload,
+        amount: payload.amount,
+      }
     );
-    if (!delivered) throw new Error('Refund notification delivery unavailable');
   } catch (error) {
     logger.warn(
       { error: error.message, refundId: payload.refundId },
-      'Failed to publish refund notification'
+      'Failed to record refund notification'
     );
     throw error;
   }

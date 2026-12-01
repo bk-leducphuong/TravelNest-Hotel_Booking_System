@@ -1,4 +1,5 @@
 const ApiError = require('@utils/ApiError');
+const logger = require('@config/logger.config');
 const { publish, DOMAIN_EVENTS } = require('@platform/events');
 const { auditService } = require('@platform/audit');
 
@@ -54,6 +55,19 @@ async function updateBookingStatus(bookingId, { status, actorUserId, requestId }
   });
 
   if (status === BOOKING_STATUS.COMPLETED) {
+    const notificationModule = require('@modules/notification');
+    try {
+      await notificationModule.recordDomainEvent(
+        `booking-completed-${bookingId}`,
+        'booking.completed',
+        { bookingId, hotelId: booking.hotel_id }
+      );
+    } catch (error) {
+      logger.error(
+        { bookingId, error: error.message },
+        'Failed to record booking completion notification fact'
+      );
+    }
     await publish(DOMAIN_EVENTS.BOOKING_COMPLETED, {
       bookingId,
       hotelId: booking.hotel_id,

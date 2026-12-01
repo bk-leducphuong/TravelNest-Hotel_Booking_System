@@ -926,5 +926,20 @@
   "promotions.form.timezoneHint": "Booking times use your browser timezone: {timezone}. The table shows UTC.",
   "properties.form.timezoneMismatch": "This property is in Vietnam but uses a different timezone. Review it before saving.",
   "properties.form.useVietnamTimezone": "Use Vietnam timezone",
-  "bookings.col.statusActions": "Status / Actions"
+  "bookings.col.statusActions": "Status / Actions",
+  "notifications.title": "Notifications",
+  "notifications.empty": "You have no notifications",
+  "notifications.markAllRead": "Mark all as read",
+  "notifications.loadMore": "Load older notifications",
+  "notifications.markReadError": "Could not update the notification",
+  "settings.emailPreferences": "Email notifications",
+  "settings.emailPreferencesHint": "In-app notifications are always available. These settings only control email.",
+  "settings.transactionalEmail": "Booking and payout emails",
+  "settings.transactionalEmailHint": "New bookings, cancellations, refunds, payouts and payment reminders.",
+  "settings.optionalEmails": "Review emails",
+  "settings.optionalEmailsHint": "New reviews and review responses.",
+  "settings.marketingEmail": "Offers and promotions",
+  "settings.marketingEmailHint": "Optional marketing email. Off unless you opt in.",
+  "settings.emailPreferencesSaved": "Email preferences saved",
+  "settings.emailPreferencesLoadError": "Could not load email preferences"
 }

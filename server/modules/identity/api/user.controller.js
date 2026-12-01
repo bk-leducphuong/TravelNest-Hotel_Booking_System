@@ -47,6 +47,7 @@ const updateCurrentUser = async (req, res) => {
     nationality: 'nationality',
     country: 'country',
     gender: 'gender',
+    preferredLocale: 'preferred_locale',
   };
 
   // Build update object with mapped fields

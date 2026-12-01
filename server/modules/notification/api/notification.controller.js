@@ -4,6 +4,10 @@ const notificationUseCases = {
   markAllNotificationsAsRead: require('../application/markAllNotificationsAsRead')
     .markAllNotificationsAsRead,
   markNotificationAsRead: require('../application/markNotificationAsRead').markNotificationAsRead,
+  getNotificationPreferences: require('../application/getNotificationPreferences')
+    .getNotificationPreferences,
+  updateNotificationPreferences: require('../application/updateNotificationPreferences')
+    .updateNotificationPreferences,
 };
 const logger = require('@config/logger.config');
 
@@ -18,12 +22,17 @@ const logger = require('@config/logger.config');
  */
 const getNotifications = async (req, res) => {
   const userId = req.user.id;
-  const { page, limit, unreadOnly } = req.query;
+  // The Joi schema converts the query string to booleans and defaults page/limit
+  // to numbers. Trust the validated values instead of re-parsing raw strings.
+  const { page = 1, limit = 20, unreadOnly = false, category, type, priority } = req.query;
 
   const result = await notificationUseCases.getNotifications(userId, {
-    page: page ? parseInt(page, 10) : 1,
-    limit: limit ? parseInt(limit, 10) : 20,
-    unreadOnly: unreadOnly === 'true',
+    page,
+    limit,
+    unreadOnly: unreadOnly === true,
+    category: category || null,
+    type: type || null,
+    priority: priority || null,
   });
 
   res.status(200).json({
@@ -86,9 +95,34 @@ const getUnreadCount = async (req, res) => {
   });
 };
 
+/**
+ * GET /api/notifications/preferences
+ * Get email channel preferences for the authenticated user
+ */
+const getNotificationPreferences = async (req, res) => {
+  const preferences = await notificationUseCases.getNotificationPreferences(req.user.id);
+
+  res.status(200).json({ data: preferences });
+};
+
+/**
+ * PATCH /api/notifications/preferences
+ * Update email channel preferences
+ */
+const updateNotificationPreferences = async (req, res) => {
+  const preferences = await notificationUseCases.updateNotificationPreferences(
+    req.user.id,
+    req.body
+  );
+
+  res.status(200).json({ data: preferences });
+};
+
 module.exports = {
   getNotifications,
   markNotificationAsRead,
   markAllNotificationsAsRead,
   getUnreadCount,
+  getNotificationPreferences,
+  updateNotificationPreferences,
 };

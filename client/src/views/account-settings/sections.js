@@ -37,7 +37,7 @@ export const accountSettingsSections = [
     summaryKey: 'account.sections.emailSettings.summary',
     ctaKey: 'account.sections.emailSettings.cta',
     component: 'EmailSettings',
-    available: false,
+    available: true,
   },
   {
     slug: 'payment-settings',

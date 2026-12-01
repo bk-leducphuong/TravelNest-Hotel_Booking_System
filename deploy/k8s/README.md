@@ -13,7 +13,6 @@ Phase 1 deploys these workloads into a single-node `k3s` cluster:
 - `worker`
 - `analytics`
 - `media`
-- `notification`
 - `mysql`
 - `redis`
 - `minio` (local k3d only; prod uses Cloudflare R2)

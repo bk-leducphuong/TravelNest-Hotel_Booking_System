@@ -1,58 +1,91 @@
 const { Op } = require('sequelize');
 
 const { Notifications, users } = require('@platform/database');
-const {
-  NOTIFICATION_TYPES,
-  NOTIFICATION_CATEGORIES,
-  NOTIFICATION_PRIORITIES,
-  RELATED_ENTITY_TYPES,
-  buildNotificationFromTemplate,
-} = require('@constants/notifications');
 
 /**
- * Notification Repository - Contains all database operations for notifications
- * Only repositories may import Sequelize models
+ * Notification Repository - all inbox database operations.
+ *
+ * Every query scopes to `receiver_id`. Visibility is one shared definition:
+ * not soft-deleted (paranoid) and not expired. List, unread count, category
+ * counts and statistics all use it so the badge can never disagree with the
+ * list.
  */
 
-class NotificationRepository {
-  /**
-   * Create a new notification
-   * @param {Object} notificationData - Notification data
-   * @returns {Promise<Notification>}
-   */
-  async create(notificationData) {
-    return await Notifications.create(notificationData);
+const SENDER_ATTRIBUTES = ['id', 'first_name', 'last_name', 'email'];
+
+function visibleExpiryClause(now = new Date()) {
+  return {
+    [Op.or]: [{ expires_at: null }, { expires_at: { [Op.gt]: now } }],
+  };
+}
+
+function publicFields(notification) {
+  if (!notification) return null;
+  const json = notification.toJSON ? notification.toJSON() : { ...notification };
+
+  for (const field of [
+    'deleted_at',
+    'is_sent',
+    'sent_at',
+    'email_sent',
+    'push_sent',
+    'template_key',
+    'template_version',
+    'locale',
+    'deduplication_key',
+  ]) {
+    delete json[field];
   }
 
-  /**
-   * Create notification from template
-   * @param {string} receiverId - User ID receiving the notification
-   * @param {string} notificationType - Type from NOTIFICATION_TYPES
-   * @param {Object} templateData - Data for template substitution
-   * @param {Object} options - Additional options (senderId, relatedEntity, etc.)
-   */
-  async createFromTemplate(receiverId, notificationType, templateData, options = {}) {
-    const notification = buildNotificationFromTemplate(notificationType, templateData);
+  return json;
+}
 
-    return await this.create({
-      receiver_id: receiverId,
-      sender_id: options.senderId || null,
-      ...notification,
-      related_entity_type: options.relatedEntityType || null,
-      related_entity_id: options.relatedEntityId || null,
-      expires_at: options.expiresAt || null,
+class NotificationRepository {
+  async create(notificationData, options = {}) {
+    return Notifications.create(notificationData, options);
+  }
+
+  async findByDeduplicationKey(deduplicationKey, options = {}) {
+    if (!deduplicationKey) return null;
+    return Notifications.findOne({
+      where: { deduplication_key: deduplicationKey },
+      ...options,
     });
   }
 
   /**
-   * Find all notifications for a user with filtering
-   * @param {string} userId - User ID
-   * @param {Object} options - Query options
+   * Create the inbox row unless its business deduplication key already exists.
+   * Concurrent creators are protected by the unique index; the loser reads the
+   * existing row.
    */
+  async createIfAbsent(notificationData, options = {}) {
+    const { transactional = false } = options;
+    if (!notificationData.deduplication_key) {
+      return { notification: await this.create(notificationData, options), created: true };
+    }
+
+    try {
+      const notification = await Notifications.create(notificationData, options);
+      return { notification, created: true };
+    } catch (error) {
+      if (error.name !== 'SequelizeUniqueConstraintError') throw error;
+      if (!transactional) {
+        const existing = await this.findByDeduplicationKey(notificationData.deduplication_key);
+        return { notification: existing, created: false };
+      }
+      // Inside a transaction MySQL aborts the statement, not the transaction, so
+      // reading the existing row is safe.
+      const existing = await this.findByDeduplicationKey(notificationData.deduplication_key, {
+        transaction: options.transaction,
+      });
+      return { notification: existing, created: false };
+    }
+  }
+
   async findByUserId(userId, options = {}) {
     const {
-      limit,
-      offset,
+      limit = 20,
+      offset = 0,
       unreadOnly = false,
       category = null,
       type = null,
@@ -62,35 +95,21 @@ class NotificationRepository {
 
     const where = {
       receiver_id: userId,
+      ...(includeExpired ? {} : visibleExpiryClause()),
     };
 
-    if (unreadOnly) {
-      where.is_read = false;
-    }
+    if (unreadOnly) where.is_read = false;
+    if (category) where.category = category;
+    if (type) where.notification_type = type;
+    if (priority) where.priority = priority;
 
-    if (category) {
-      where.category = category;
-    }
-
-    if (type) {
-      where.notification_type = type;
-    }
-
-    if (priority) {
-      where.priority = priority;
-    }
-
-    if (!includeExpired) {
-      where[Op.or] = [{ expires_at: null }, { expires_at: { [Op.gt]: new Date() } }];
-    }
-
-    return await Notifications.findAndCountAll({
+    return Notifications.findAndCountAll({
       where,
       include: [
         {
           model: users,
           as: 'sender',
-          attributes: ['id', 'first_name', 'last_name', 'email'],
+          attributes: SENDER_ATTRIBUTES,
           required: false,
         },
       ],
@@ -98,129 +117,109 @@ class NotificationRepository {
         ['priority', 'DESC'],
         ['created_at', 'DESC'],
       ],
-      limit: limit || undefined,
-      offset: offset || undefined,
+      limit,
+      offset,
+      distinct: true,
     });
   }
 
-  /**
-   * Find notification by ID with associations
-   */
-  async findById(notificationId, includeAssociations = true) {
-    const queryOptions = {
+  async findById(notificationId, options = {}) {
+    const { includeAssociations = true, transaction } = options;
+    return Notifications.findOne({
       where: { id: notificationId },
-    };
-
-    if (includeAssociations) {
-      queryOptions.include = [
-        {
-          model: users,
-          as: 'sender',
-          attributes: ['id', 'first_name', 'last_name', 'email'],
-          required: false,
-        },
-        {
-          model: users,
-          as: 'receiver',
-          attributes: ['id', 'first_name', 'last_name', 'email'],
-          required: false,
-        },
-      ];
-    }
-
-    return await Notifications.findOne(queryOptions);
+      include: includeAssociations
+        ? [
+            { model: users, as: 'sender', attributes: SENDER_ATTRIBUTES, required: false },
+            { model: users, as: 'receiver', attributes: SENDER_ATTRIBUTES, required: false },
+          ]
+        : undefined,
+      transaction,
+    });
   }
 
-  /**
-   * Find notifications by related entity
-   */
-  async findByRelatedEntity(entityType, entityId, options = {}) {
-    const { limit, offset } = options;
+  /** Ownership check: returns null unless the row belongs to the user. */
+  async findOwnedById(notificationId, userId, options = {}) {
+    return Notifications.findOne({
+      where: { id: notificationId, receiver_id: userId },
+      transaction: options.transaction,
+      lock: options.lock,
+    });
+  }
 
-    return await Notifications.findAndCountAll({
+  async findByRelatedEntity(entityType, entityId, options = {}) {
+    const { limit = 50, offset = 0 } = options;
+
+    return Notifications.findAndCountAll({
       where: {
         related_entity_type: entityType,
         related_entity_id: entityId,
       },
       order: [['created_at', 'DESC']],
-      limit: limit || undefined,
-      offset: offset || undefined,
+      limit,
+      offset,
     });
   }
 
-  /**
-   * Update notification by ID
-   */
   async updateById(notificationId, updateData) {
-    return await Notifications.update(updateData, {
-      where: { id: notificationId },
-    });
+    return Notifications.update(updateData, { where: { id: notificationId } });
   }
 
-  /**
-   * Mark notification as read (uses model hook to set read_at)
-   */
-  async markAsReadById(notificationId) {
-    const notification = await Notifications.findByPk(notificationId);
-    if (notification) {
-      return await notification.markAsRead();
-    }
-    return null;
-  }
-
-  /**
-   * Mark all notifications as read for a user
-   */
-  async markAllAsReadByUserId(userId) {
-    return await Notifications.update(
+  /** Idempotent mark-read for an owned notification. */
+  async markAsReadById(notificationId, options = {}) {
+    return Notifications.update(
+      { is_read: true, read_at: new Date() },
       {
-        is_read: true,
-        read_at: new Date(),
-      },
-      {
-        where: {
-          receiver_id: userId,
-          is_read: false,
-        },
+        where: { id: notificationId, is_read: false },
+        transaction: options.transaction,
       }
     );
   }
 
   /**
-   * Mark notification as sent
+   * Mark every visible unread notification as read. Expired/hidden rows are
+   * intentionally left untouched; they are excluded from counts too.
    */
-  async markAsSentById(notificationId) {
-    const notification = await Notifications.findByPk(notificationId);
-    if (notification) {
-      return await notification.markAsSent();
-    }
-    return null;
+  async markAllAsReadByUserId(userId, options = {}) {
+    return Notifications.update(
+      { is_read: true, read_at: new Date() },
+      {
+        where: {
+          receiver_id: userId,
+          is_read: false,
+          ...visibleExpiryClause(),
+        },
+        transaction: options.transaction,
+      }
+    );
   }
 
-  /**
-   * Count unread notifications for a user
-   */
+  async markAsSentById(notificationId) {
+    return Notifications.update(
+      { is_sent: true, sent_at: new Date() },
+      { where: { id: notificationId } }
+    );
+  }
+
   async countUnreadByUserId(userId, options = {}) {
     const { category = null } = options;
 
-    const where = {
-      receiver_id: userId,
-      is_read: false,
-    };
-
-    if (category) {
-      where.category = category;
-    }
-
-    return await Notifications.count({ where });
+    return Notifications.count({
+      where: {
+        receiver_id: userId,
+        is_read: false,
+        ...(category ? { category } : {}),
+        ...visibleExpiryClause(),
+      },
+    });
   }
 
-  /**
-   * Count notifications by category for a user
-   */
   async countByCategory(userId) {
-    const notifications = await Notifications.findAll({
-      where: { receiver_id: userId, is_read: false },
+    const rows = await Notifications.findAll({
+      where: {
+        receiver_id: userId,
+        is_read: false,
+        ...visibleExpiryClause(),
+      },
       attributes: [
         'category',
         [Notifications.sequelize.fn('COUNT', Notifications.sequelize.col('id')), 'count'],
@@ -228,61 +227,16 @@ class NotificationRepository {
       group: ['category'],
     });
 
-    return notifications.reduce((acc, item) => {
-      acc[item.category] = parseInt(item.get('count'));
+    return rows.reduce((acc, item) => {
+      acc[item.category] = parseInt(item.get('count'), 10);
       return acc;
     }, {});
   }
 
-  /**
-   * Delete notification (soft delete)
-   */
-  async deleteById(notificationId) {
-    return await Notifications.destroy({
-      where: { id: notificationId },
-    });
-  }
-
-  /**
-   * Delete all expired notifications (hard delete)
-   */
-  async deleteExpired() {
-    return await Notifications.destroy({
-      where: {
-        expires_at: {
-          [Op.lt]: new Date(),
-        },
-      },
-      force: true,
-    });
-  }
-
-  /**
-   * Delete old read notifications (cleanup)
-   * @param {number} daysOld - Delete notifications older than X days
-   */
-  async deleteOldReadNotifications(daysOld = 90) {
-    const cutoffDate = new Date();
-    cutoffDate.setDate(cutoffDate.getDate() - daysOld);
-
-    return await Notifications.destroy({
-      where: {
-        is_read: true,
-        read_at: {
-          [Op.lt]: cutoffDate,
-        },
-      },
-      force: true,
-    });
-  }
-
-  /**
-   * Get notification statistics for a user
-   */
   async getStatistics(userId) {
     const [total, unread, byCategory] = await Promise.all([
-      Notifications.count({ where: { receiver_id: userId } }),
-      Notifications.count({ where: { receiver_id: userId, is_read: false } }),
+      Notifications.count({ where: { receiver_id: userId, ...visibleExpiryClause() } }),
+      this.countUnreadByUserId(userId),
       this.countByCategory(userId),
     ]);
 
@@ -293,6 +247,32 @@ class NotificationRepository {
       byCategory,
     };
   }
+
+  async deleteById(notificationId) {
+    return Notifications.destroy({ where: { id: notificationId } });
+  }
+
+  async deleteExpired() {
+    return Notifications.destroy({
+      where: { expires_at: { [Op.lt]: new Date() } },
+      force: true,
+    });
+  }
+
+  async deleteOldReadNotifications(daysOld = 90) {
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - daysOld);
+
+    return Notifications.destroy({
+      where: {
+        is_read: true,
+        read_at: { [Op.lt]: cutoffDate },
+      },
+      force: true,
+    });
+  }
 }
 
 module.exports = new NotificationRepository();
+module.exports.publicFields = publicFields;
+module.exports.visibleExpiryClause = visibleExpiryClause;

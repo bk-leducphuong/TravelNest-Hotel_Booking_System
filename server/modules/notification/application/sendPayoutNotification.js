@@ -1,55 +1,20 @@
-const logger = require('@config/logger.config');
-const { NOTIFICATION_TYPES, RELATED_ENTITY_TYPES } = require('@constants/notifications');
-const notificationRepository = require('../infrastructure/notification.repository');
+const inboundEventRepository = require('../infrastructure/inbound-event.repository');
 
-const { getHotelWithOwner } = require('../infrastructure/lookups');
-const { emitNotification } = require('../infrastructure/socket-emitter');
-
-/**
- * Create and emit a payout notification for a hotel owner.
+/** Queue the same local event for direct payout callers and payout webhooks.
+ * Local payout amounts are already major units. Recipient resolution/rendering
+ * happen in the worker; notification creation never runs in the payment path.
  */
-async function sendPayoutNotification(data) {
-  const { hotelId, ownerId, payoutId, transactionId, status, amount, currency, reason } = data;
-  const relatedPayoutId = payoutId || transactionId;
-
-  try {
-    const hotel = ownerId ? null : await getHotelWithOwner(hotelId);
-    const receiverId = ownerId || hotel?.hotel_owner_id;
-
-    if (!receiverId) {
-      logger.warn(`Hotel ${hotelId} not found or has no owner`);
-      return null;
-    }
-
-    const notificationType =
-      status === 'completed'
-        ? NOTIFICATION_TYPES.PAYOUT_COMPLETED
-        : NOTIFICATION_TYPES.PAYOUT_FAILED;
-
-    const notification = await notificationRepository.createFromTemplate(
-      receiverId,
-      notificationType,
-      {
-        payoutId: relatedPayoutId,
-        amount,
-        currency: currency || 'USD',
-        reason,
-      },
-      {
-        relatedEntityType: RELATED_ENTITY_TYPES.PAYOUT,
-        relatedEntityId: relatedPayoutId,
-      }
-    );
-
-    await emitNotification(`owner_${receiverId}`, 'payout:update', notification.toPublicJSON());
-
-    await notificationRepository.markAsSentById(notification.id);
-
-    return notification;
-  } catch (error) {
-    logger.error('Failed to send payout notification:', error);
-    throw error;
+async function sendPayoutNotification(data, options = {}) {
+  const payoutId = data.payoutId || data.transactionId;
+  if (!payoutId || !['completed', 'failed'].includes(data.status)) {
+    throw new Error('Payout notification requires an ID and terminal status');
   }
+  return inboundEventRepository.record(
+    `payout:${payoutId}:${data.status}`,
+    `payout.${data.status}`,
+    { ...data, payoutId },
+    options
+  );
 }
 
 module.exports = { sendPayoutNotification };

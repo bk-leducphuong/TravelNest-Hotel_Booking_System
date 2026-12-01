@@ -31,6 +31,7 @@ const command = async (value: string) => {
     </div>
     <div class="flex shrink-0 items-center gap-3 md:gap-5">
       <UiQuickSearch />
+      <UiNotificationBell />
       <el-dropdown trigger="click" @command="command">
         <button
           type="button"

@@ -45,6 +45,33 @@ spec:
                 secretKeyRef:
                   name: api-secret
                   key: STRIPE_SECRET_KEY
+            # Transactional email moved from the Go notification service to the
+            # worker. Reuse the API's SMTP credentials instead of duplicating them.
+            - name: SMTP_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: api-secret
+                  key: SMTP_HOST
+            - name: SMTP_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: api-secret
+                  key: SMTP_PORT
+            - name: SMTP_USER
+              valueFrom:
+                secretKeyRef:
+                  name: api-secret
+                  key: SMTP_USER
+            - name: SMTP_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: api-secret
+                  key: SMTP_PASS
+            - name: SMTP_SECURE
+              valueFrom:
+                secretKeyRef:
+                  name: api-secret
+                  key: SMTP_SECURE
           ports:
             - containerPort: 4001
               name: health

@@ -4,6 +4,7 @@ const logger = require('@config/logger.config');
 const sequelize = require('@config/database.config');
 const bookingModule = require('@modules/booking');
 const promotionModule = require('@modules/promotion');
+const notificationModule = require('@modules/notification');
 const { recordBookingConfirmation } = require('@platform/metrics');
 const ledgerService = require('../ledger.service');
 
@@ -276,6 +277,33 @@ async function handlePaymentSucceeded(context) {
       },
       { transaction }
     );
+
+    // Commit the notification fact with the booking/payment. Replays and late
+    // payments return above and cannot enqueue a false confirmation.
+    if (primaryBooking) {
+      await notificationModule.recordDomainEvent(
+        `payment-succeeded-${paymentIntentId}`,
+        'payment.succeeded',
+        {
+          paymentIntentId,
+          bookingCode,
+          receiptEmail: context.receiptEmail,
+          buyerName: context.buyerName,
+          hotelName: context.hotelName,
+          roomType: context.roomType,
+          numberOfGuests: context.numberOfGuests || primaryBooking.number_of_guests || 1,
+          currency,
+          bookingId: primaryBooking.id,
+          buyerId: primaryBooking.buyer_id || buyerId,
+          hotelId: primaryBooking.hotel_id || hotelId,
+          checkInDate: context.checkInDate || primaryBooking.check_in_date,
+          checkOutDate: context.checkOutDate || primaryBooking.check_out_date,
+          // All local notification payloads use major monetary units.
+          amount,
+        },
+        { transaction }
+      );
+    }
 
     await transaction.commit();
 

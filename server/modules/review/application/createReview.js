@@ -1,4 +1,5 @@
 const ApiError = require('@utils/ApiError');
+const logger = require('@config/logger.config');
 const { publish, DOMAIN_EVENTS } = require('@platform/events');
 const bookingModule = require('@modules/booking');
 
@@ -75,6 +76,22 @@ async function createReview(userId, { hotelId, bookingCode, ratings, title, comm
     hotelId,
     userId,
   });
+
+  const notificationModule = require('@modules/notification');
+  try {
+    await notificationModule.recordDomainEvent(`review-created-${review.id}`, 'review.created', {
+      reviewId: review.id,
+      hotelId,
+      userId,
+    });
+  } catch (error) {
+    // The review is already committed; a failed handoff must not turn a
+    // successful creation into an error the client retries into a duplicate.
+    logger.error(
+      { reviewId: review.id, error: error.message },
+      'Failed to record review notification fact'
+    );
+  }
 
   return { reviewId: review.id, status: review.status };
 }

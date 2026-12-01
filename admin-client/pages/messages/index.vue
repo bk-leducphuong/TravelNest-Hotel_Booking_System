@@ -10,7 +10,7 @@ import {
 } from "~/services/api/messages";
 import { formatDateTime } from "~/utils/format";
 import type { Socket } from "socket.io-client";
-import { connectChatSocket, disconnectChatSocket } from "~/services/chatSocket";
+import { connectChatSocket } from "~/services/chatSocket";
 
 const MAX_ATTACHMENTS = 5;
 
@@ -552,7 +552,14 @@ onBeforeUnmount(() => {
   if (chatSocket && joinedConversationId) {
     chatSocket.emit("chat:leave", { conversationId: joinedConversationId });
   }
-  disconnectChatSocket();
+  // The socket is shared with the shell (notification bell). Remove only this
+  // page's listeners instead of tearing down the connection.
+  if (chatSocket) {
+    chatSocket.off("chat:message", handleSocketMessage);
+    chatSocket.off("chat:activity", handleSocketActivity);
+    chatSocket.off("chat:typing", handleSocketTyping);
+    chatSocket.off("connect", handleSocketConnect);
+  }
   chatSocket = null;
   joinedConversationId = null;
   if (inboxRefreshTimer) {

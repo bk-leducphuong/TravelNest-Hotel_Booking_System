@@ -926,5 +926,20 @@
   "promotions.form.timezoneHint": "Thời gian đặt phòng dùng múi giờ trình duyệt: {timezone}. Bảng hiển thị UTC.",
   "properties.form.timezoneMismatch": "Nơi lưu trú ở Việt Nam nhưng đang dùng múi giờ khác. Vui lòng kiểm tra trước khi lưu.",
   "properties.form.useVietnamTimezone": "Dùng múi giờ Việt Nam",
-  "bookings.col.statusActions": "Trạng thái / Thao tác"
+  "bookings.col.statusActions": "Trạng thái / Thao tác",
+  "notifications.title": "Thông báo",
+  "notifications.empty": "Bạn không có thông báo nào",
+  "notifications.markAllRead": "Đánh dấu tất cả là đã đọc",
+  "notifications.loadMore": "Tải thông báo cũ hơn",
+  "notifications.markReadError": "Không thể cập nhật thông báo",
+  "settings.emailPreferences": "Thông báo qua email",
+  "settings.emailPreferencesHint": "Thông báo trong ứng dụng luôn khả dụng. Các cài đặt này chỉ điều khiển email.",
+  "settings.transactionalEmail": "Email đặt phòng và thanh toán",
+  "settings.transactionalEmailHint": "Đặt phòng mới, hủy, hoàn tiền, thanh toán và nhắc thanh toán.",
+  "settings.optionalEmails": "Email đánh giá",
+  "settings.optionalEmailsHint": "Đánh giá mới và phản hồi đánh giá.",
+  "settings.marketingEmail": "Ưu đãi và khuyến mãi",
+  "settings.marketingEmailHint": "Email tiếp thị tùy chọn. Mặc định tắt trừ khi bạn bật.",
+  "settings.emailPreferencesSaved": "Đã lưu tùy chọn email",
+  "settings.emailPreferencesLoadError": "Không thể tải tùy chọn email"
 }

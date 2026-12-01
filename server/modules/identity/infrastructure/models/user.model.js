@@ -51,6 +51,11 @@ module.exports = function (sequelize, DataTypes) {
           is: /^\+[1-9]\d{1,14}$/, // Basic E.164 regex
         },
       },
+      preferred_locale: {
+        type: DataTypes.STRING(5),
+        allowNull: true,
+        comment: 'Persisted notification/email language preference (en, vi)',
+      },
       created_at: {
         type: DataTypes.DATE,
         allowNull: false,
