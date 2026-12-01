@@ -1,10 +1,6 @@
 'use strict';
 
-const {
-  addIndexIfMissing,
-  dropIndexIfExists,
-  tableExists,
-} = require('../migration-utils/schema');
+const { addIndexIfMissing, dropIndexIfExists, tableExists } = require('../migration-utils/schema');
 
 /**
  * Align notification schemas that were created by an earlier revision of the
