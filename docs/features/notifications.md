@@ -154,16 +154,31 @@ Worker `/health` reports `notificationIngestion: "mysql"` and the worker queues.
 
 ## Configuration
 
-See `server/.env.format`:
+Notification email content is rendered by whichever process records the intent (API webhook/cancellation handlers, or the worker for reminders), and the worker performs SMTP delivery. Both processes therefore need the public app origins.
+
+Required in production:
+
+| Variable | Consumer | Purpose |
+| --- | --- | --- |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE` | worker (injected from `api-secret`) | Real transactional SMTP credentials. Empty or unreachable values leave delivery rows retrying and eventually dead; no email is captured. |
+| `DEFAULT_FROM_EMAIL` | worker configmap | From address (`notifications@trestay.com` in prod). |
+| `CLIENT_HOST` | API config + worker config | Guest origin used to build booking/review links in email. |
+| `ADMIN_CLIENT_HOST` | API config + worker config | Property origin used to build payout/refund/review links in email. |
+| `NOTIFICATION_DELIVERY_ENABLED` | worker config | Must be `true` in production. |
+| `NATS_URL` | API + worker config | Realtime fanout only. If NATS is down, inbox/email creation still works and realtime rows retry. |
+| `DB_*`, `REDIS_*` | existing secrets/config | Inbound, delivery and reminder queues. |
+
+Optional tuning (defaults shown in `server/.env.format`):
 
 ```text
-NOTIFICATION_DELIVERY_ENABLED=true
 NOTIFICATION_DELIVERY_MAX_ATTEMPTS=8
 NOTIFICATION_DELIVERY_LEASE_MS=60000
 NOTIFICATION_CHECK_IN_REMINDER_HOUR=9
 NOTIFICATION_PAYMENT_DUE_LEAD_MINUTES=15
 NOTIFICATION_PAYMENT_DUE_MIN_WINDOW_MINUTES=30
 ```
+
+Do not set `NOTIFICATION_DELIVERY_ENABLED=false` on only one worker replica; delivery is DB-driven and every worker shares the same queues. Set it on the worker deployment as a whole.
 
 ## Go retirement
 
