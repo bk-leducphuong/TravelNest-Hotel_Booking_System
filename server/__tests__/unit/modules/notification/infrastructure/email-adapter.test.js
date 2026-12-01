@@ -38,6 +38,25 @@ describe('notification/infrastructure/email-adapter', () => {
     });
   });
 
+  it('reuses one pooled connection and paces SMTP logins', async () => {
+    await sendEmail({
+      to: 'guest@example.com',
+      subject: 'Pooled',
+      html: '<p>Pooled</p>',
+      text: 'Pooled',
+    });
+
+    expect(nodemailer.createTransport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pool: true,
+        maxConnections: 1,
+        maxMessages: 100,
+        rateDelta: 1000,
+        rateLimit: 1,
+      })
+    );
+  });
+
   it('sends HTML plus plain text with a stable Message-ID', async () => {
     await sendEmail({
       to: 'guest@example.com',

@@ -161,6 +161,7 @@ Required in production:
 | Variable | Consumer | Purpose |
 | --- | --- | --- |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_SECURE` | worker (injected from `api-secret`) | Real transactional SMTP credentials. Empty or unreachable values leave delivery rows retrying and eventually dead; no email is captured. |
+| `SMTP_POOL`, `SMTP_MAX_CONNECTIONS`, `SMTP_MAX_MESSAGES`, `SMTP_RATE_DELTA_MS`, `SMTP_RATE_LIMIT` | worker env (defaults are safe) | Reuse one authenticated connection and pace messages. Gmail and similar providers return `454 4.7.0 Too many login attempts` when a delivery batch opens many concurrent connections. Defaults: pool on, 1 connection, 100 messages per connection, 1 message/second. |
 | `DEFAULT_FROM_EMAIL` | worker configmap | From address (`notifications@trestay.com` in prod). |
 | `CLIENT_HOST` | API config + worker config | Guest origin used to build booking/review links in email. |
 | `ADMIN_CLIENT_HOST` | API config + worker config | Property origin used to build payout/refund/review links in email. |
