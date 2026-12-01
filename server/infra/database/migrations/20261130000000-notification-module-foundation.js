@@ -164,6 +164,9 @@ module.exports = {
     await addIndexIfMissing(queryInterface, 'notification_deliveries', ['notification_id'], {
       name: 'notification_delivery_notification_idx',
     });
+    await addIndexIfMissing(queryInterface, 'notification_deliveries', ['recipient_id'], {
+      name: 'notification_delivery_recipient_idx',
+    });
 
     // Durable local handoff for domain events (booking/review/payment).
     await createTableIfMissing(queryInterface, 'notification_inbound_events', {
@@ -202,35 +205,9 @@ module.exports = {
       ['processed_at', 'available_at'],
       { name: 'notification_inbound_due_idx' }
     );
-
-    // Inspectable quarantine for permanent event failures.
-    await createTableIfMissing(queryInterface, 'notification_dead_letters', {
-      id: { type: Sequelize.UUID, primaryKey: true, allowNull: false },
-      consumer_key: { type: Sequelize.STRING(100), allowNull: false },
-      subject: { type: Sequelize.STRING(150), allowNull: true },
-      source_event_id: { type: Sequelize.STRING(255), allowNull: true },
-      event_type: { type: Sequelize.STRING(100), allowNull: true },
-      payload: { type: Sequelize.JSON, allowNull: true },
-      reason: { type: Sequelize.TEXT, allowNull: false },
-      created_at: {
-        type: Sequelize.DATE,
-        allowNull: false,
-        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
-      },
-    });
-    await addIndexIfMissing(queryInterface, 'notification_dead_letters', ['created_at'], {
-      name: 'notification_dead_letter_created_idx',
-    });
-    await addIndexIfMissing(
-      queryInterface,
-      'notification_dead_letters',
-      ['consumer_key', 'source_event_id'],
-      { name: 'notification_dead_letter_event_idx' }
-    );
   },
 
   async down(queryInterface, Sequelize) {
-    await queryInterface.dropTable('notification_dead_letters');
     await queryInterface.dropTable('notification_inbound_events');
     await queryInterface.dropTable('notification_deliveries');
     await queryInterface.dropTable('notification_event_receipts');

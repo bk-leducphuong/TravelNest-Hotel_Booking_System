@@ -174,6 +174,7 @@ onMounted(() => {
           </div>
           <el-switch
             v-model="emailPreferences.transactionalEmail"
+            :aria-label="$t('settings.transactionalEmail')"
             :disabled="preferencesLoading || preferencesSaving"
           />
         </div>
@@ -184,6 +185,7 @@ onMounted(() => {
           </div>
           <el-switch
             v-model="emailPreferences.optionalEmails"
+            :aria-label="$t('settings.optionalEmails')"
             :disabled="preferencesLoading || preferencesSaving"
           />
         </div>
@@ -194,6 +196,7 @@ onMounted(() => {
           </div>
           <el-switch
             v-model="emailPreferences.marketingEmail"
+            :aria-label="$t('settings.marketingEmail')"
             :disabled="preferencesLoading || preferencesSaving"
           />
         </div>
