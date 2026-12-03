@@ -41,7 +41,7 @@ ROTATE="${ROTATE:-0}"
 DRY_RUN="${DRY_RUN:-0}"
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-  sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  usage_from_header "${BASH_SOURCE[0]}"
   exit 0
 fi
 
