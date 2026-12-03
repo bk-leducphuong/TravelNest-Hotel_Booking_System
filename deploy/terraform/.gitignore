@@ -5,6 +5,7 @@
 .terraform.tfstate.lock.info
 
 # Local (gitignored) variable/config files
+terraform.tfvars
 backend.hcl
 *.auto.tfvars
 override.tf

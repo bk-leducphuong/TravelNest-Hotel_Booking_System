@@ -20,7 +20,7 @@ concurrency:
 env:
   KUSTOMIZE_VERSION: v5.5.0
   KUBECONFORM_VERSION: v0.6.7
-  TERRAFORM_VERSION: 1.9.8
+  TERRAFORM_VERSION: 1.17.3
 
 jobs:
   validate:
@@ -127,7 +127,7 @@ jobs:
         working-directory: deploy/terraform
         run: |
           set -euo pipefail
-          for dir in bootstrap environments/aws-prod; do
+          for dir in bootstrap environments/aws-prod environments/hetzner-prod; do
             echo "==> ${dir}"
             (
               cd "$dir"

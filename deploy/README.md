@@ -14,7 +14,8 @@ KSOPS config change through Git too.
 | ------------------------------- | ------------------- | ---------------------- |
 | **Kubernetes + Argo CD**        | `deploy/k8s/`       | **Active** (only path) |
 | Hetzner VPS (k3s + cloudflared) | `deploy/hetzner/`   | Active                 |
-| Terraform (managed cloud tier)  | `deploy/terraform/` | Optional / alternate   |
+| Terraform (Hetzner VPS)         | `deploy/terraform/environments/hetzner-prod/` | Active |
+| Terraform (managed cloud tier)  | `deploy/terraform/` (AWS) | Optional / alternate |
 
 The live cluster is a single-node **k3s** cluster on a Hetzner CAX21 VPS (ARM64).
 MySQL, Redis, NATS and Keycloak run **in-cluster**; media and MySQL backups live

@@ -1,0 +1,17 @@
+# Copy to terraform.tfvars (gitignored by the Terraform tree) and edit.
+# HCLOUD_TOKEN must be exported; it is never stored here.
+
+server_name = "travelnest-test"
+
+# Existing hcloud SSH key (hcloud ssh-key list). It is injected for root and
+# cloud-init copies it to the deploy user.
+ssh_key_name = "my-key"
+
+# Only these CIDRs can reach tcp/22. Check your current address with:
+#   curl -4 https://api.ipify.org
+ssh_allow_cidrs = ["203.0.113.7/32"]
+
+# server_type = "cax21"
+# image       = "ubuntu-24.04"
+# location    = "hel1"
+# backups     = true
