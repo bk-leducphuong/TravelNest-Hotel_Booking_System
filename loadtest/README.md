@@ -18,6 +18,50 @@ only thing that:
 
 k6 runs from the `grafana/k6:2.4.0` container, so nothing needs installing.
 
+## The harness
+
+Every entry point goes through `scripts/run.sh`, which resolves and validates the
+run **before** any request is sent:
+
+```
+run.sh → resolve-experiment.mjs → config.mjs (one precedence contract)
+       → manifest.json (before k6) → k6 in Docker → summary.json → manifest.json (finished)
+```
+
+- **Profiles** — `smoke` (20 s plumbing), `baseline` (the original ramping-VU
+  shape), `capacity` (constant arrival rate), `soak`, `spike`, `recovery`.
+  One workload, several executors.
+- **Contention** — competing requests at one controlled fixture, verified against
+  the database (`verification.json`), not just by response codes.
+- **Targets** — `local`, `staging`, `prod`. Staging has no URL defaults, and
+  non-prod runs never read production secrets or the production Keycloak URL.
+- **Experiments require an explicit target.** `--profile capacity` without
+  `--target` is an error, so nobody accidentally benchmarks production.
+- **Configuration precedence** — flags > exported environment >
+  `.env.<target>` > `.env` > defaults. `make X=1` and `run.sh --x 1` resolve
+  identically because both call the same resolver.
+- **Dry run** — `--dry-run` prints the resolved configuration and the planned
+  impact, then exits without HTTP, token minting, Docker, or a VM.
+- **Artifacts** — one directory per run under `loadtest/results/<run-id>/`.
+
+```bash
+make loadtest-local ARGS="--dry-run"       # show what a run would do
+make loadtest-capacity TARGET=local RATE=20 DURATION=10m
+make loadtest-matrix TARGET=local
+node loadtest/scripts/compare-results.mjs results/run-a results/run-b
+```
+
+Harness tests use Node's built-in runner and need no cloud:
+
+```bash
+node --test "loadtest/tests/*.test.mjs"
+LOADTEST_E2E=1 node --test --test-name-pattern="end to end" loadtest/tests/runner.test.mjs
+```
+
+The opt-in end-to-end test serves a fixture API from Node and runs a real k6
+smoke through Docker, including the failed-threshold exit code (99).
+
+
 ## Read path
 
 Anonymous, read-only, no writes. Drives the five routes that produce most of the
@@ -36,6 +80,8 @@ make loadtest                 # prod, 12 peak VUs, ~10m30s
 make loadtest-local           # localhost:3000
 make loadtest-smoke           # 2 VUs, 20 s
 make loadtest VUS=25 CITY="Da Nang"            # knobs are make variables
+make loadtest-local DATASET=diverse            # bounded spread instead of one hot city
+make loadtest-local ARGS="--dry-run"           # resolve and print, start nothing
 ./loadtest/scripts/run.sh --vus 25 --city "Da Nang"   # or flags on run.sh
 ```
 
@@ -43,7 +89,153 @@ Shape: 1 min ramp to 4 VUs, 1 min to peak, 8 min at peak, 30 s ramp down.
 The run must be **at least ~10 minutes**: Alloy scrapes every 60 s and the
 alert rules use 5-minute `rate()` windows, so anything shorter yields a handful
 of points and quantiles that move on noise. Results land in
-`loadtest/results/` as k6 summary JSON.
+`loadtest/results/<run-id>/` as `summary.json` plus the raw data.
+
+### Capacity profile
+
+`--profile capacity` swaps the executor for `constant-arrival-rate`: k6 starts
+`RATE` iterations per `TIME_UNIT` regardless of response time. One iteration is
+one API request with no think time, so the offered rate is the API's rate. When
+the generator cannot keep up, k6 counts **dropped iterations** and the run is
+reported `inconclusive` — never as a capacity pass.
+
+```bash
+make loadtest-capacity TARGET=local RATE=20 DURATION=10m
+./loadtest/scripts/run.sh --target local --profile capacity --rate 20 --duration 10m
+```
+
+A single rate is not capacity. Use the matrix (warm-up, sweep, boundary repeats)
+described in [`experiments/README.md`](./experiments/README.md):
+
+```bash
+make loadtest-matrix TARGET=local
+```
+
+
+## Artifacts and verdicts
+
+Every run writes one directory, created before k6 starts:
+
+```
+loadtest/results/<run-id>/
+  manifest.json   identity, commit, target, load shape, dataset id, generator, status
+  summary.json    normalized results + the raw k6 summary under `raw`
+  console.log     k6 stdout/stderr, including checks and aborts
+```
+
+`summary.json` separates **offered** load (rate, duration) from **achieved**
+load (requests, requests/second, expected iterations, dropped iterations), and
+reports per-endpoint sample counts, p50/p95/p99, check pass counts and every
+threshold verdict.
+
+The verdict is stricter than k6's exit code:
+
+| Verdict        | Meaning                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------- |
+| `pass`         | every threshold passed for the whole interval, no throttling, no dropped iterations, enough samples |
+| `inconclusive` | dropped iterations (generator could not offer the rate) or too few samples — **not** a pass  |
+| `fail`         | a latency/error/throttle threshold was crossed                                              |
+
+Shell exit status is k6's: `0` pass, `99` failed threshold, `108` aborted.
+`run.sh` preserves it through `tee`, and a failed threshold never becomes a
+successful shell exit.
+
+Comparison refuses unlike runs:
+
+```bash
+node loadtest/scripts/compare-results.mjs results/run-a results/run-b
+node loadtest/scripts/compare-results.mjs --matrix results/capacity-*/r*
+```
+
+Differences in suite, profile, workload mix, dataset, target or generator are
+refused (exit 1) unless `--override` is passed, and the override is printed so a
+report cannot drop the caveat. `--matrix` sorts by rate and reports the highest
+passing rate, the first failing rate, or an explicit lower bound.
+
+## Concurrent booking correctness
+
+`--contention` drives competing requests at one controlled room/date tuple and
+then verifies the database. It does not search or redistribute load, because the
+question is not "can the API answer" but "is the inventory invariant true".
+
+| Case                      | Execution                                                                 | Invariant                                        |
+| ------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------ |
+| `last-room`               | 10 guests, one room, one bounded attempt window                            | active allocation ≤ 1                            |
+| `limited-stock`           | 20 guests, five rooms                                                      | active allocation ≤ 5                            |
+| `hold-expiry`             | one unpaid hold forced past `expires_at`, then 10 guests race for the room | expiry releases once; capacity restored          |
+| `duplicate-booking`       | identical concurrent `POST /bookings`, one `Idempotency-Key`               | exactly one booking effect                       |
+| `cancellation-retry`      | concurrent `DELETE /bookings/:id`, one cancellation quote                  | inventory released exactly once                  |
+| `duplicate-payment-event` | one signed `payment_intent.succeeded` delivered 3× concurrently            | one confirmation/payment/ledger/webhook effect   |
+
+```bash
+make loadtest-fixtures ROOMS=5 GUESTS=20           # create the fixture once
+make loadtest-contention TARGET=local FIXTURE=loadtest/fixtures/generated/<id>.json CASE=last-room
+make loadtest-contention TARGET=local FIXTURE=... CASE=all
+./loadtest/scripts/cleanup.sh --fixture loadtest/fixtures/generated/<id>.json --yes
+```
+
+Fixtures are local-only and contain generated identity passwords
+([`fixtures/README.md`](./fixtures/README.md)). The runner resets inventory to the
+case capacity before each case, so cases are independent.
+
+Two cases have prerequisites the runner checks rather than hides:
+
+- `hold-expiry` needs the BullMQ worker (`yarn dev:bullmq-worker`). The runner
+  moves the prepared hold's `expires_at` into the past and waits for the worker to
+  release it; if it does not, the run aborts instead of pretending to pass.
+- `duplicate-payment-event` needs a Stripe **test** secret key and the webhook
+  signing secret (`whsec_...`) in `server/.env.development` or the environment.
+  It creates a real test PaymentIntent, confirms it with `pm_card_visa`, then
+  delivers the provider's event (or a correctly signed event built from the real
+  succeeded intent) three times concurrently. There is no unsigned webhook bypass.
+
+What makes this suite different from the others:
+
+- **Documented outcomes, not "any 4xx".** `201` is accepted,
+  `409 ROOMS_NOT_AVAILABLE` is an expected sold-out business outcome,
+  `409 REQUEST_IN_PROGRESS` / `409 BOOKING_*` are documented replay conflicts.
+  Anything else is `contention_unexpected` and fails the run.
+- **`verification.json` decides the result.** It reconciles `room_inventory`
+  counters against active hold/booking rows, checks `held + booked ≤ total`, and
+  applies the case expectation (accepted count, one booking per key, cancellation
+  released once). It runs even when k6 fails.
+- **A failed invariant is a failed run**, even if k6 exited 0. Conversely, k6
+  thresholds can fail while the invariants hold; the exit status is non-zero and
+  the artifact says which layer failed.
+
+The suite exists because it found a real defect: ten concurrent holds could all
+take the last room, since availability was a read-then-write check. The fix moves
+the guard into the inventory `UPDATE ... WHERE total_rooms - booked_rooms -
+held_rooms >= quantity`, and the integration test
+`server/__tests__/integration/hold-inventory-contention.test.js` covers it.
+Refund-exactly-once for cancellations of paid bookings is covered by the existing
+`server/__tests__/integration/cancellation-refunds.test.js`.
+
+## Soak, spike and recovery
+
+Endurance profiles reuse the browsing workload and add wall-clock phase markers
+(`phases.json`), so a report can align the run with server telemetry.
+
+```bash
+make loadtest-soak TARGET=local RATE=15 DURATION=2h
+make loadtest-spike TARGET=local RATE=20          # peak = 120% of RATE
+make loadtest-soak TARGET=local RATE=20 DURATION=20m ARGS="--dry-run"
+```
+
+| Profile    | Shape                                                                                  | Default                         |
+| ---------- | -------------------------------------------------------------------------------------- | ------------------------------- |
+| `soak`     | `constant-arrival-rate` at 60–70% of measured capacity                                 | 2 h                             |
+| `spike`    | `ramping-arrival-rate`: normal → ramp → peak hold → normal → recovery observation       | peak 120% of rate, 120 s hold   |
+| `recovery` | moderate `constant-arrival-rate` while an operator performs one documented fault action | 5 min                           |
+
+Fault injection is deliberately **not** part of the profile: restarting a replica
+is an explicit, timestamped operator step, never a side effect of a load test.
+Dropped iterations make the verdict `inconclusive` here too — if the generator
+cannot offer the rate, the run measures the generator.
+
+`phases.json` records when each phase actually started (from k6 console markers),
+which is more honest than planned offsets; the scrape interval still bounds the
+resolution.
 
 ## Booking funnel (writes data)
 
@@ -152,8 +344,11 @@ credential stuffing.
 disabled. The value lives in the API Secret, never in the ConfigMap or Git.
 
 ```bash
-# set automatically by run.sh from deploy/k8s/.env.prod
-BYPASS_TOKEN="$RATE_LIMIT_BYPASS_TOKEN" make loadtest
+# read automatically for the prod target from deploy/k8s/.env.prod
+make loadtest
+
+# non-prod targets never read production secrets: supply the token yourself
+BYPASS_TOKEN=... make loadtest-local
 ```
 
 This is the right choice for anything ephemeral: a throwaway Hetzner server gets
@@ -183,15 +378,22 @@ meaningless curve.
 ## Running from a throwaway Hetzner server
 
 `scripts/run-on-hetzner.sh` creates a `cx23` in `hel1`, waits for cloud-init
-(Docker + jq + rsync + the k6 image), syncs the suite, runs it, pulls the k6
-JSON back, and **deletes the server on exit** — including on Ctrl-C.
+(Docker + jq + rsync + the k6 image), syncs the suite (`k6/`, `lib/`,
+`scripts/`), checks the generator's CPU/RAM/disk into the manifest, mints a token
+for write suites, runs it, pulls the artifacts back — **even when the run fails**
+— and deletes the server on exit, including on Ctrl-C.
 
 ```bash
 export BYPASS_TOKEN=...          # from the api-secret
 ./loadtest/scripts/run-on-hetzner.sh                 # read path, 12 VUs
 ./loadtest/scripts/run-on-hetzner.sh --vus 25
+./loadtest/scripts/run-on-hetzner.sh --target staging --profile capacity --rate 20 --duration 10m
 LOADTEST_PASSWORD=... ./loadtest/scripts/run-on-hetzner.sh --funnel --duration 5m
 ```
+
+Every experiment option is resolved by the same `scripts/resolve-experiment.mjs`
+as `run.sh`; `--keep`, `--type`, `--location`, `--name` and `--skip-preflight`
+belong to the runner itself.
 
 A run costs roughly **one cent** (€0.0104/h, rounded up to a full hour). The
 script runs a preflight check first and refuses to start if the target answers
@@ -203,15 +405,19 @@ wasting ten minutes.
 
 ## After a run
 
-1. Read `p95` per endpoint from the summary.
-2. Set each Grafana threshold to roughly **2–3× the measured peak p95** — tight
+1. Read `verdict` first. `inconclusive` is not a pass: check dropped iterations
+   and sample counts before looking at a percentile.
+2. Read `p95` per endpoint from `summary.json`.
+3. Set each Grafana threshold to roughly **2–3× the measured peak p95** — tight
    enough to fire on a real regression, loose enough not to page on a normal
    spike.
-3. Update the threshold table in
+4. Update the threshold table in
    [`../deploy/k8s/monitoring/alerts/README.md`](../deploy/k8s/monitoring/alerts/README.md)
    with the measured numbers and the run date, so the numbers have provenance.
-4. Cross-check the dashboards: a run should be visible as a step in request rate
+5. Cross-check the dashboards: a run should be visible as a step in request rate
    on `travelnest-api-performance` within a minute of starting.
+6. Keep the run directory while a number is quoted. Curated write-ups go in
+   [`reports/`](./reports/README.md); raw results stay gitignored.
 
 ## What this does not answer
 

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "runId": "contention-fixture-example",
+  "target": "local",
+  "apiBaseUrl": "http://localhost:3000",
+  "keycloak": {
+    "url": "http://localhost:8080",
+    "realm": "travelnest",
+    "clientId": "travelnest-loadtest",
+    "audience": "travelnest-web"
+  },
+  "hotelId": "00000000-0000-4000-8000-000000000001",
+  "roomId": "00000000-0000-4000-8000-000000000002",
+  "marker": "loadtest-fixture:contention-fixture-example",
+  "checkIn": "2026-12-08",
+  "checkOut": "2026-12-10",
+  "defaultRooms": 5,
+  "identities": [
+    {
+      "index": 1,
+      "username": "loadtest+contention-example-1@example.com",
+      "password": "example-only-not-a-real-password",
+      "subject": null
+    },
+    {
+      "index": 2,
+      "username": "loadtest+contention-example-2@example.com",
+      "password": "example-only-not-a-real-password",
+      "subject": null
+    }
+  ],
+  "createdAt": "2026-12-01T00:00:00.000Z"
+}

@@ -72,9 +72,11 @@ The API allows **300 requests / 15 min per client** and **60 writes / 15 min**
 (`RATE_LIMIT_MAX`, `RATE_LIMIT_WRITE_MAX`). A ramp issues thousands, so it will
 be throttled unless it is exempt.
 
-Two mechanisms exist; the token is the one to use. **You do not set it by
-hand**: `run.sh` reads `RATE_LIMIT_BYPASS_TOKEN` from `deploy/k8s/.env.prod` and
-runs the preflight for you. The manual equivalent, if you need it:
+Two mechanisms exist; the token is the one to use. For the **prod** target you do
+not set it by hand: `run.sh` reads `RATE_LIMIT_BYPASS_TOKEN` from
+`deploy/k8s/.env.prod` and runs the preflight for you. Non-prod targets never
+read production secrets — supply `BYPASS_TOKEN` yourself, or disable the limiter
+on that target. The manual equivalent, if you need it:
 
 ```bash
 export BYPASS_TOKEN=$(sed -n 's/^RATE_LIMIT_BYPASS_TOKEN=//p' deploy/k8s/.env.prod)
@@ -115,6 +117,15 @@ funnel) a guest token, then runs k6 in Docker.
 | `make loadtest-funnel-pay` | funnel + Stripe test payment (real confirmation metrics) |
 | `make loadtest-remote`     | read path from an ephemeral Hetzner VM                   |
 | `make loadtest-cleanup`    | delete the rows the runs created (prod)                  |
+| `make loadtest-capacity TARGET=local RATE=20 DURATION=10m` | one constant-arrival-rate run |
+| `make loadtest-matrix TARGET=local` | warm-up + rate sweep + boundary repeats          |
+| `make loadtest-compare RESULTS="a b"` | compare two or more run directories            |
+| `make loadtest-fixtures ROOMS=5 GUESTS=20` | create a local contention fixture        |
+| `make loadtest-contention TARGET=local FIXTURE=... CASE=last-room` | one correctness case |
+| `make loadtest-cleanup-fixture FIXTURE=... YES=1` | delete that fixture's rows and users    |
+| `make loadtest-soak TARGET=local RATE=15 DURATION=2h` | sustained browsing load              |
+| `make loadtest-spike TARGET=local RATE=20` | normal → 120% peak → recovery observation    |
+| `make loadtest-recovery TARGET=local RATE=15` | moderate load for a fault action          |
 
 Knobs go in as **make variables**, not flags — `make` parses `--duration` itself
 and fails with "unrecognized option" before the recipe runs:
@@ -122,6 +133,7 @@ and fails with "unrecognized option" before the recipe runs:
 ```bash
 make loadtest VUS=25 CITY="Da Nang"
 make loadtest-funnel-pay DURATION=10m
+make loadtest-local DATASET=diverse
 make loadtest ARGS="--no-preflight"   # anything not covered by VUS/CITY/DURATION
 ```
 
@@ -132,7 +144,23 @@ The same options are flags on `run.sh` directly:
 ./loadtest/scripts/run.sh --funnel --duration 10m
 ./loadtest/scripts/run.sh --local --smoke
 ./loadtest/scripts/run.sh --funnel --pay --no-preflight
+./loadtest/scripts/run.sh --target local --profile capacity --rate 20 --duration 10m
+./loadtest/scripts/run.sh --target local --profile capacity --rate 20 --dry-run
 ```
+
+### Configuration precedence
+
+Flags > exported environment > `loadtest/.env.<target>` > `loadtest/.env` >
+defaults. A file value never overwrites an exported one. Target URLs in the
+shared `.env` are ignored for non-prod targets, so `--local` cannot inherit the
+production Keycloak; put local URLs in `.env.local`, staging URLs in
+`.env.staging`.
+
+`--dry-run` resolves everything, prints the target, profile, load shape, dataset,
+planned steps and impact, and exits without HTTP, token minting, Docker or a VM.
+
+Experiments (`--profile capacity` and friends) require an explicit target. An
+implicit prod run is refused.
 
 ### One-time setup
 
@@ -193,7 +221,98 @@ touches every endpoint.
 make loadtest                                  # prod, 12 peak VUs, ~10m30s
 make loadtest-smoke                            # 2 VUs, 20 s, script check only
 ./loadtest/scripts/run.sh --vus 25 --city "Da Nang"
+./loadtest/scripts/run.sh --local --dataset diverse   # several cities/windows
 ```
+
+`--dataset fixed` (default) pins one city and one stay window so runs are
+comparable. `--dataset diverse` spreads the same mix over `DIVERSE_CITIES` and a
+bounded set of stay windows, which exposes dependence on one hot cache entry.
+The dataset choice and a hash of the windows are recorded in `manifest.json`.
+
+### Capacity profile (`k6/profiles/capacity.js`)
+
+`--profile capacity` uses k6's `constant-arrival-rate` executor: it starts `RATE`
+iterations per `TIME_UNIT`, independent of how long responses take. One iteration
+is one request and there is no think time, so the offered rate is the API's load.
+If k6 cannot keep up it reports **dropped iterations**, and the verdict is
+`inconclusive` — a dropped-iteration run is not a capacity result.
+
+```bash
+make loadtest-capacity TARGET=local RATE=20 DURATION=10m
+./loadtest/scripts/run.sh --target local --profile capacity --rate 20 --duration 10m
+make loadtest-matrix TARGET=local            # sweep + warm-up + boundary repeats
+```
+
+Capacity means the highest tested rate that passed for the whole measurement
+interval, repeated. A sweep that never fails reports a **lower bound**. See
+[`experiments/README.md`](./experiments/README.md) for the matrix definition and
+[`README.md`](./README.md#artifacts-and-verdicts) for the artifact contract.
+
+### Soak, spike and recovery (`k6/profiles/`)
+
+```bash
+make loadtest-soak TARGET=local RATE=15 DURATION=2h
+make loadtest-spike TARGET=local RATE=20            # peak = 120% of the rate
+make loadtest-recovery TARGET=local RATE=15 DURATION=10m
+```
+
+- **Soak** holds a constant arrival rate at 60–70% of a measured capacity. Watch
+  RSS/heap after GC, pool waiting, event loop lag, queue backlog, restarts, and
+  whether the fixture/dataset is depleted.
+- **Spike** ramps to a bounded peak (120% of the rate by default), holds it for
+  120 s, returns to normal, then observes recovery for 300 s. Override the shape
+  with `SPIKE_RAMP_SECONDS`, `SPIKE_PEAK_SECONDS`, `SPIKE_RECOVERY_SECONDS`.
+- **Recovery** keeps moderate load while an operator performs one documented
+  action (a normal rolling restart of one replica). Fault injection is a separate,
+  timestamped step — never a side effect of the profile.
+
+Each run writes `phases.json` with the wall-clock start of every phase, parsed
+from k6 markers:
+
+```json
+{ "count": 5, "windowMs": 60000,
+  "phases": [{ "name": "baseline", "at": "..." }, { "name": "peak", "at": "..." }] }
+```
+
+Use those timestamps for the Grafana queries. Scrape intervals (60 s) bound how
+precisely a recovery can be timed; say so in the report. Dropped iterations make
+the run `inconclusive` here too.
+
+### Concurrent booking correctness (`--contention`)
+
+Writes fixture rows and verifies them afterwards; see
+[`fixtures/README.md`](./fixtures/README.md) and
+[`README.md`](./README.md#concurrent-booking-correctness).
+
+```bash
+make loadtest-fixtures ROOMS=5 GUESTS=20
+make loadtest-contention TARGET=local FIXTURE=loadtest/fixtures/generated/<id>.json CASE=last-room
+make loadtest-contention TARGET=local FIXTURE=... CASE=all
+```
+
+Cases: `last-room` (1 room, 10 guests), `limited-stock` (5 rooms, 20 guests),
+`hold-expiry` (forced expiry, then 10 guests race for the restored room),
+`duplicate-booking` (one key, five identical requests), `cancellation-retry`
+(one quote, five cancels), `duplicate-payment-event` (one signed Stripe event
+delivered three times). Every run produces `verification.json`; its checks are
+the result, and they run even when k6 fails.
+
+Prerequisites the runner enforces:
+
+- `hold-expiry` needs the BullMQ worker: `yarn dev:bullmq-worker`. The runner
+  moves the hold's `expires_at` into the past and waits up to
+  `HOLD_EXPIRY_WAIT_SECONDS` (90) for the worker to release it; otherwise the run
+  aborts.
+- `duplicate-payment-event` needs `STRIPE_SECRET_KEY` (`sk_test_...`) and
+  `STRIPE_WEBHOOK_SECRET` (`whsec_...`) in `server/.env.development` or the
+  environment. It confirms a real test PaymentIntent and signs the webhook; no
+  unsigned bypass exists.
+
+Expected outcomes are explicit: `409 ROOMS_NOT_AVAILABLE` is sold out,
+`409 REQUEST_IN_PROGRESS` is an in-flight idempotent request, `200` with
+`idempotentReplay` is a replay, `503` from the webhook is a retryable in-flight
+delivery, and `200 { duplicate: true }` is a processed event. Anything else fails
+the run.
 
 ### Booking funnel (`k6/booking-funnel.js`)
 
@@ -279,6 +398,10 @@ Two notes:
 ## 6. Reading the k6 summary
 
 ```
+TravelNest read test — baseline
+─────────────────────────────────────────────
+run id       read-baseline-20261201T101726Z
+target       prod
 requests     4404 (7.0/s)          ← volume. Under a few hundred, p95 is a guess
 failed       0.00%                 ← non-2xx. 429s appear here too
 
@@ -293,21 +416,28 @@ thresholds
   PASS  http_req_failed rate<0.01
   PASS  rate_limited count<1
   ...
+
+verdict      PASS
 ```
 
 How to read it:
 
-1. **`rate_limited` must be 0.** Anything else means the run measured the
+1. **Verdict first.** `PASS` / `FAIL` / `INCONCLUSIVE` is computed from the
+   thresholds plus sample counts and dropped iterations. `INCONCLUSIVE` means the
+   run cannot support a claim — usually dropped iterations or too few samples.
+2. **`rate_limited` must be 0.** Anything else means the run measured the
    limiter, not the API. Fix the token, do not interpret the numbers.
-2. **Sample count first.** The summary warns below 500 requests. A 20-second
-   smoke run is a plumbing check, never a baseline.
-3. **Compare like with like.** Search carries 30% of the traffic and is the
+3. **Sample count first.** `summary.json` carries per-endpoint sample counts.
+   A 20-second smoke run is a plumbing check, never a baseline.
+4. **Offered vs achieved.** For capacity runs, compare `offered.ratePerSecond`
+   with `achieved.requestsPerSecond` and `achieved.droppedIterations`.
+5. **Compare like with like.** Search carries 30% of the traffic and is the
    slowest route by design; its p95 sits ~4× the next route. Judge each endpoint
    against its own history, not against the others.
-4. **p99 vs p95.** p99 is where waterfalls and cold caches live. A p95 that is
+6. **p99 vs p95.** p99 is where waterfalls and cold caches live. A p95 that is
    fine with a p99 that is 5× larger means a minority of requests hit something
    slow — usually a cold read or a missing index.
-5. **These are client-side numbers.** Subtract ~300–450 ms of Cloudflare/tunnel
+7. **These are client-side numbers.** Subtract ~300–450 ms of Cloudflare/tunnel
    from a Helsinki run, and much more from a laptop, before comparing with the
    dashboard.
 
@@ -512,6 +642,18 @@ the layer to suspect first** when overall p95 moves — it sits at 138 ms agains
 | Symptom                                         | Likely cause                                | Fix                                                            |
 | ----------------------------------------------- | ------------------------------------------- | -------------------------------------------------------------- |
 | `rate_limited > 0`, run aborts at ~300 requests | token missing/not applied                   | check the header preflight; confirm `BYPASS_TOKEN` is exported |
+| `error: profile "capacity" is an experiment…`   | no explicit target                          | pass `--target local` (or `TARGET=...`); prod is never implicit |
+| `error: target "local" resolved production Keycloak` | `.env` has prod URLs                  | put local URLs in `.env.local`, or pass `--keycloak-url`       |
+| `verdict INCONCLUSIVE`, dropped iterations      | generator could not offer the rate          | check generator CPU; lower the rate before raising `maxVUs`    |
+| `verdict INCONCLUSIVE`, low sample              | run shorter than the sample minimum         | use the 10-minute measurement duration                         |
+| `verification failed` (contention)              | an inventory/booking invariant is broken    | read `verification.json`; fix the owning service, do not lower the check |
+| `Keycloak admin credentials missing`            | fixture creation cannot read admin creds    | set `KEYCLOAK_ADMIN_USERNAME/PASSWORD` or `KEYCLOAK_ADMIN_CONTAINER` |
+| `fixture hotel ... does not carry marker`        | stale or hand-edited fixture file           | re-create the fixture; cleanup refused on purpose              |
+| contention `429`/sold out unexpectedly          | write limiter or leftover holds             | local has the limiter off; reset the fixture or run cleanup    |
+| `hold-expiry` aborts: hold still active          | BullMQ worker is not running                | `yarn dev:bullmq-worker`, then rerun the case                  |
+| `duplicate-payment-event`: Stripe key error      | missing/incorrect test keys                 | set `STRIPE_SECRET_KEY=sk_test_...` and `STRIPE_WEBHOOK_SECRET=whsec_...` |
+| webhook `400 Invalid signature`                  | signing secret differs from the API's       | the case reads the same env file; restart the API after changing it |
+| payload too large on a webhook                   | body parser limit                           | check `app.js` raw webhook limit; do not bypass the signature  |
 | Panels empty but the run had traffic            | time range does not cover the run           | widen to the last 24 h, or run again                           |
 | Route panels empty, overall p95 fine            | `route` variable set to a stale value       | set it back to All                                             |
 | `401` from the API                              | token expired (30 min)                      | re-mint with `get-token.sh`                                    |
@@ -554,9 +696,27 @@ reused by later runs.
 
 | Path                                     | Contents                                          |
 | ---------------------------------------- | ------------------------------------------------- |
-| `loadtest/k6/read-path.js`               | read-path scenario + per-route thresholds         |
+| `loadtest/k6/read-path.js`               | read-path entry (profile selected by env)         |
+| `loadtest/k6/profiles/`                  | smoke, baseline, capacity, soak, spike, recovery  |
+| `loadtest/k6/workloads/`                 | browsing / booking / payment request flows        |
+| `loadtest/k6/lib/`                       | k6-side config, HTTP, discovery, phases, summary  |
+| `loadtest/lib/`                          | pure Node-testable config, summary, compare code  |
 | `loadtest/k6/booking-funnel.js`          | funnel scenario, window discovery, write gates    |
-| `loadtest/scripts/run-on-hetzner.sh`     | ephemeral create → run → delete                   |
+| `loadtest/k6/booking-contention.js`      | competing holds/bookings/cancels for one fixture  |
+| `loadtest/scripts/run.sh`                | resolve → manifest → k6 → phases → summary        |
+| `loadtest/scripts/run-contention.sh`     | fixture reset → k6 → verification                 |
+| `loadtest/scripts/prepare-fixtures.sh`   | local hotel/room/inventory + verified identities  |
+| `loadtest/scripts/expire-hold.mjs`       | force a fixture hold past expiry and wait         |
+| `loadtest/scripts/verify-bookings.mjs`   | read-only invariant reconciliation                |
+| `loadtest/fixtures/`                     | fixture example, README, gitignored generated/    |
+| `loadtest/scripts/run-on-hetzner.sh`     | ephemeral create → run → collect → delete         |
+| `loadtest/scripts/run-matrix.sh`         | warm-up + rate sweep + boundary repeats           |
+| `loadtest/scripts/resolve-experiment.mjs`| one configuration contract (precedence, validation)|
+| `loadtest/scripts/compare-results.mjs`   | comparability refusal + capacity boundary report  |
+| `loadtest/experiments/`                  | JSON matrix definitions                           |
+| `loadtest/reports/`                      | curated reports and the template                  |
+| `loadtest/results/`                      | per-run artifacts (gitignored)                    |
+| `loadtest/tests/`                        | Node test runner suites                           |
 | `loadtest/scripts/get-token.sh`          | Keycloak password grant + claim check             |
 | `loadtest/cloud-init.yaml`               | generator bootstrap (Docker, jq, rsync, k6 image) |
 | `deploy/k8s/monitoring/dashboards/`      | the three dashboard JSONs                         |
