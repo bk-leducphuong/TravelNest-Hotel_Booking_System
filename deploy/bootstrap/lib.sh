@@ -57,3 +57,11 @@ ssh_run() {
 ssh_target() {
   printf '%s@%s' "$1" "$2"
 }
+
+# usage_from_header FILE — print the leading comment block as help text, so
+# `--help` cannot drift from the header as the script grows.
+usage_from_header() {
+  awk 'NR == 1 { next }
+       /^#/ { sub(/^# ?/, ""); print; next }
+       { exit }' "$1"
+}

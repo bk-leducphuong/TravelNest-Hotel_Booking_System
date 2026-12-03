@@ -63,7 +63,11 @@ Run from the operator machine:
 4. creates the `sops-age` Secret by piping the age key over stdin
    (`deploy/scripts/secrets/push-sops-age.sh`), refusing a recipient that does
    not match `.sops.yaml` unless `ROTATE=1`;
-5. applies the root Application and waits for `travelnest-root` to report
+5. pre-applies the ConfigMaps and Secrets the PreSync hooks mount
+   (`api-config`, `keycloak-config`, `api-secret`, `keycloak-secret`,
+   `mysql-secret`): the plain YAML from the repo and the Secrets decrypted
+   locally with `sops` and streamed over SSH;
+6. applies the root Application and waits for `travelnest-root` to report
    `Synced`, then prints the Application table.
 
 | Variable | Default | Notes |
@@ -72,6 +76,7 @@ Run from the operator machine:
 | `SSH_USER` | `deploy` | |
 | `REF` | `master` | branch, tag or commit used for the chart values and root Application |
 | `SKIP_SECRETS` | `0` | `1` skips the key handoff |
+| `PRE_APPLY` | `1` | `0` skips the hook ConfigMaps/Secrets step |
 | `ADOPT` | `0` | `1` re-applies over an existing root Application |
 
 `REF` pins the tarball this script reads; it does **not** pin the ApplicationSet,
@@ -82,25 +87,27 @@ that file in Git before bootstrapping.
 Re-running is safe: the chart install is a no-op, the Secret is re-applied, and
 the root Application is re-applied.
 
-## Known limitation before the next change
+## First-sync ordering (handled)
 
-The API migration is a `PreSync` hook, so it runs before its Application creates
-`api-secret`, and the Keycloak `db-init-job` has the same shape. On a blank
-cluster those two can block the first sync until the pre-applied-secrets change
-lands. Interim workaround, with the age key available locally:
+The API migration and the Keycloak `db-init-job` are `PreSync` hooks, so they run
+before their own Application creates the ConfigMaps and Secrets they mount. On a
+blank cluster that deadlocks the sync: the hook pod waits for objects the sync
+never reaches.
+
+`bootstrap-cluster.sh` closes the gap by pre-applying exactly those objects
+(`PRE_APPLY=1`, the default). It uses `sops` directly on the committed
+`secret.enc.yaml` files, so it needs neither kustomize nor ksops on the operator
+machine. Values are piped to `kubectl apply` over SSH and never printed.
+
+To unblock a sync that is already stuck:
 
 ```bash
-export SOPS_AGE_KEY_FILE="$PWD/deploy/k8s/.age/keys.txt"
-for overlay in apps/api apps/worker apps/media apps/analytics \
-  infra/mysql infra/redis infra/keycloak; do
-  kustomize build --enable-alpha-plugins --enable-exec "deploy/k8s/$overlay/overlays/prod" |
-    yq 'select(.kind == "Secret")' |
-    kubectl apply -f -
-done
+make preapply-secrets HOST=travelnest-test          # add DRY_RUN=1 to preview
 ```
 
-Then let Argo CD retry. This is the only sanctioned out-of-band `kubectl apply`
-besides the root Application and the `sops-age` Secret.
+Argo CD adopts the same objects on its next sync, so no manual cleanup follows.
+This and the `sops-age` Secret are the only sanctioned out-of-band applies
+besides the root Application.
 
 ## Still manual
 

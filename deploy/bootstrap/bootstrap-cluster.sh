@@ -21,6 +21,7 @@
 #   REPO_SLUG     owner/repo                   (derived from origin)
 #   TIMEOUT       seconds to wait for the root Application to sync (900)
 #   SKIP_SECRETS  1 skips the sops-age handoff (0)
+#   PRE_APPLY     1 pre-applies the hook ConfigMaps/Secrets (0 skips)
 #   ADOPT         1 allows an existing travelnest-root (0)
 set -euo pipefail
 
@@ -38,10 +39,11 @@ REF="${REF:-master}"
 REPO_SLUG="${REPO_SLUG:-}"
 TIMEOUT="${TIMEOUT:-900}"
 SKIP_SECRETS="${SKIP_SECRETS:-0}"
+PRE_APPLY="${PRE_APPLY:-1}"
 ADOPT="${ADOPT:-0}"
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-  sed -n '2,30p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  usage_from_header "${BASH_SOURCE[0]}"
   exit 0
 fi
 
@@ -98,6 +100,16 @@ else
   HOST="$HOST" SSH_USER="$SSH_USER" "$ROOT/deploy/scripts/secrets/push-sops-age.sh"
 fi
 
+# The API migration and the Keycloak db-init Job are PreSync hooks: they run
+# before their Application creates the ConfigMaps/Secrets they mount. Create
+# those objects first or the first sync can never progress.
+if [[ "$PRE_APPLY" == "1" ]]; then
+  log "pre-applying the objects the PreSync hooks need"
+  HOST="$HOST" SSH_USER="$SSH_USER" "$ROOT/deploy/scripts/secrets/preapply-prod-secrets.sh"
+else
+  warn "PRE_APPLY=0: the first sync may block on the PreSync hooks"
+fi
+
 # ---------------------------------------------------------------------------
 # Root Application
 # ---------------------------------------------------------------------------
@@ -132,8 +144,6 @@ cat <<EOF
 
 Next steps:
   - watch convergence: ssh $target 'sudo kubectl -n argocd get applications -w'
-  - the first sync can block on the api PreSync migration until the
-    pre-applied-secrets change lands (deploy/bootstrap/README.md explains why)
   - run the edge installers only if the tunnel is still host-based. Copy the
     whole deploy/ tree so the scripts can source deploy/versions.env:
       scp -r deploy $HOST:/tmp/

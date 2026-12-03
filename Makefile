@@ -2,7 +2,7 @@ ENV_FILE ?= server/.env.development
 ARGS ?=
 
 .PHONY: infra-mysql infra-redis infra-minio infra-check secrets-check \
-	bootstrap-host bootstrap-cluster secrets-push \
+	bootstrap-host bootstrap-cluster secrets-push preapply-secrets \
 	loadtest loadtest-local loadtest-smoke loadtest-funnel loadtest-funnel-pay \
 	loadtest-remote loadtest-cleanup loadtest-cleanup-local \
 	loadtest-capacity loadtest-matrix loadtest-compare \
@@ -50,6 +50,12 @@ bootstrap-cluster:
 secrets-push:
 	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" ROTATE="$(ROTATE)" DRY_RUN="$(DRY_RUN)" \
 		./deploy/scripts/secrets/push-sops-age.sh $(ARGS)
+
+# bootstrap-cluster runs this automatically (PRE_APPLY=1). Use it directly to
+# unblock a sync that is already stuck on a PreSync hook.
+preapply-secrets:
+	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" DRY_RUN="$(DRY_RUN)" \
+		./deploy/scripts/secrets/preapply-prod-secrets.sh $(ARGS)
 
 infra-check:
 	@missing=0; \

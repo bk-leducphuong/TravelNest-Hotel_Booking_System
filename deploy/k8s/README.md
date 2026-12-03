@@ -196,8 +196,10 @@ runs `sequelize-cli db:migrate` against the production database before the API
 rolls out. It reuses the `api-config` ConfigMap and `api-secret` Secret.
 
 > **First-install caveat:** a PreSync hook runs before the sync creates
-> `api-secret`, so on a brand-new cluster make sure the prod secrets exist
-> (apply them first) before the very first sync.
+> `api-secret`/`api-config` (and the Keycloak db-init Job has the same shape),
+> so a blank cluster deadlocks until those objects exist. The VPS bootstrap
+> pre-applies them (`deploy/scripts/secrets/preapply-prod-secrets.sh`); on an
+> existing cluster stuck on the hook, run `make preapply-secrets HOST=...`.
 
 ## Local environment (k3d)
 
