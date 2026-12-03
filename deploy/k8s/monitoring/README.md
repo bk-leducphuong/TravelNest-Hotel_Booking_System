@@ -16,6 +16,12 @@ Deployed via Argo CD as the `monitoring` Application, applied by the root app
 - **node-exporter** and **kube-state-metrics** expose host and Kubernetes-object
   metrics; `clusterMetrics` scrapes cAdvisor, kubelet, kube-state-metrics and
   node-exporter.
+- **`costMetrics`** deploys **OpenCost**, which queries the Grafana Cloud
+  Prometheus read endpoint and turns the remote-written cluster data into
+  `container_*_allocation` and `node_*_hourly_cost`. The Kubernetes Monitoring
+  cost/optimization pages (Pod optimization, Workload optimization, total/idle
+  compute cost) join those series with the cAdvisor usage; without them the
+  pages render **No data**.
 - **`annotationAutodiscovery`** scrapes pods annotated with
   `k8s.grafana.com/scrape`. The API (`job="travelnest-api"`) and the BullMQ
   worker (`job="travelnest-worker"`) use it.
@@ -47,20 +53,24 @@ cluster-scoped RBAC + a new namespace.
 ## Credentials
 
 The Grafana Cloud credentials are stored **sealed** in `secrets/secret.enc.yaml`,
-decrypted at sync time by KSOPS. The Secret contains two keys:
+decrypted at sync time by KSOPS. The Secret contains three keys:
 
 - `username` — the Grafana Cloud **stack id** (`1867167`). Prefixed by Grafana
-  tooling keys; it is also used by Fleet tooling, not by remote write.
+  tooling keys; it is not accepted by the Prometheus query API.
+- `prometheus_username` — the Prometheus **instance id** (`3658557`), used by
+  OpenCost when it queries the remote-written data.
 - `password` — the Cloud token (`glc_…`). It is injected into Alloy as
   `GCLOUD_RW_API_KEY` (see `alloy.extraEnv` in `values.yaml`) and read by the
   destination with `passwordFrom: sys.env("GCLOUD_RW_API_KEY")`, so the token
-  never appears in Git or in the rendered Alloy config.
+  never appears in Git or in the rendered Alloy config. OpenCost reads the same
+  key through `existingSecretName`.
 
 The Prometheus **instance id** (`3658557`) and the Loki **instance id**
 (`1824943`) are not secrets and live directly in `values.yaml`. The token must
-keep both the `metrics:write` and `logs:write` scopes, or the remote writes
-return 401 (metrics) and log pushes return 401 (logs) — separately, so check the
-Alloy logs when only one side goes quiet.
+keep the `metrics:write`, `metrics:read` and `logs:write` scopes: remote writes
+fail with 401 without `metrics:write`, OpenCost's queries fail without
+`metrics:read`, and log pushes fail without `logs:write` — separately, so check
+the Alloy/OpenCost logs when only one side goes quiet.
 
 To rotate:
 
