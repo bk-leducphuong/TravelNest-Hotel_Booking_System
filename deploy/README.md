@@ -61,8 +61,10 @@ To bootstrap Argo CD on a cluster:
 ```bash
 # prod — first install only; afterwards Argo CD manages itself from
 # deploy/k8s/environments/prod/argocd.yaml (bump the chart there to upgrade)
+source deploy/versions.env
 helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace \
-  --version 10.10.2 -f deploy/helm/platform/argo-cd/values-prod-k3s.yaml
+  --version "$ARGOCD_CHART_VERSION" \
+  -f deploy/helm/platform/argo-cd/values-prod-k3s.yaml
 kubectl apply -n argocd -f deploy/k8s/bootstrap/argocd/root-application.yaml
 
 # local (k3d) — bootstrapped from upstream manifests
@@ -111,6 +113,11 @@ in the sealed secrets (see [`docs/R2_MIGRATION.md`](docs/R2_MIGRATION.md)).
   `https://media.trestay.com`. The old Hetzner `/mnt/minio` volume is gone.
 
 ## Scripts
+
+`deploy/versions.env` pins every version the deployment path installs (k3s,
+Helm, the Argo CD chart, cloudflared, and the MySQL/AWS CLI images). Shell
+scripts source it; the chart version is mirrored in
+`deploy/k8s/environments/prod/argocd.yaml` and must be kept in sync.
 
 `deploy/scripts/` contains:
 

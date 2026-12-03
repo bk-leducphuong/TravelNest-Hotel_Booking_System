@@ -1,7 +1,7 @@
 ENV_FILE ?= server/.env.development
 ARGS ?=
 
-.PHONY: infra-mysql infra-redis infra-minio infra-check \
+.PHONY: infra-mysql infra-redis infra-minio infra-check secrets-check \
 	loadtest loadtest-local loadtest-smoke loadtest-funnel loadtest-funnel-pay \
 	loadtest-remote loadtest-cleanup loadtest-cleanup-local \
 	loadtest-capacity loadtest-matrix loadtest-compare \
@@ -17,6 +17,12 @@ infra-redis:
 
 infra-minio:
 	ENV_FILE="$(ENV_FILE)" server/scripts/infra/minio.sh $(ARGS)
+
+# Validate the prod secret templates against deploy/k8s/.env.prod without
+# needing the age key or writing anything. Check another file with
+#   make secrets-check ARGS=deploy/k8s/.env.prod.example
+secrets-check:
+	@./deploy/scripts/secrets/seal-prod-secrets.sh --check $(ARGS)
 
 infra-check:
 	@missing=0; \

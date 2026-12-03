@@ -37,6 +37,7 @@ spec:
     - repoURL: https://argoproj.github.io/argo-helm
       chart: argo-cd
       # argo-cd 10.10.2 ships app version v3.5.4, matching the running install.
+      # Keep in sync with ARGOCD_CHART_VERSION in deploy/versions.env.
       targetRevision: 10.10.2
       helm:
         releaseName: argocd

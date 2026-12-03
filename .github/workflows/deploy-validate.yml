@@ -20,6 +20,7 @@ concurrency:
 env:
   KUSTOMIZE_VERSION: v5.5.0
   KUBECONFORM_VERSION: v0.6.7
+  TERRAFORM_VERSION: 1.9.8
 
 jobs:
   validate:
@@ -50,3 +51,67 @@ jobs:
 
       - name: Validate manifests
         run: bash deploy/scripts/validate-manifests.sh
+
+  shellcheck:
+    name: ShellCheck deploy scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      # severity=warning deliberately: the existing scripts carry a handful of
+      # info/style notes (SC2016, SC2086) that would otherwise fail the check.
+      - name: ShellCheck
+        run: |
+          set -euo pipefail
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y shellcheck
+          fi
+          shellcheck --version
+          mapfile -t files < <(git ls-files 'deploy' | grep -E '\.sh$')
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No shell scripts found under deploy/." >&2
+            exit 1
+          fi
+          printf 'Checking %d script(s)\n' "${#files[@]}"
+          shellcheck --severity=warning "${files[@]}"
+
+  terraform:
+    name: Terraform fmt and validate
+    runs-on: ubuntu-latest
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_INPUT: "false"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Install Terraform
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL -o /tmp/terraform.zip \
+            "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip"
+          unzip -q /tmp/terraform.zip -d "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/terraform" version
+
+      - name: Check formatting
+        working-directory: deploy/terraform
+        run: terraform fmt -check -recursive -diff
+
+      # Only the roots are validated; modules are exercised through them.
+      # -backend=false keeps CI away from remote state.
+      - name: Validate roots
+        working-directory: deploy/terraform
+        run: |
+          set -euo pipefail
+          for dir in bootstrap environments/aws-prod; do
+            echo "==> ${dir}"
+            (
+              cd "$dir"
+              terraform init -backend=false -input=false -no-color >/dev/null
+              terraform validate -no-color
+            )
+          done
