@@ -2,7 +2,7 @@ ENV_FILE ?= server/.env.development
 ARGS ?=
 
 .PHONY: infra-mysql infra-redis infra-minio infra-check secrets-check \
-	bootstrap-host bootstrap-cluster secrets-push preapply-secrets \
+	bootstrap-host bootstrap-cluster secrets-push preapply-secrets restore \
 	loadtest loadtest-local loadtest-smoke loadtest-funnel loadtest-funnel-pay \
 	loadtest-remote loadtest-cleanup loadtest-cleanup-local \
 	loadtest-capacity loadtest-matrix loadtest-compare \
@@ -56,6 +56,15 @@ secrets-push:
 preapply-secrets:
 	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" DRY_RUN="$(DRY_RUN)" \
 		./deploy/scripts/secrets/preapply-prod-secrets.sh $(ARGS)
+
+# Restore a nightly dump. Stop api/worker first or Argo will keep writing:
+#   make restore HOST=travelnest-test DUMP=travelnest-20261201T021500Z.sql.gz \
+#     ALLOW_NONEMPTY=1 CONFIRM=travelnest
+restore:
+	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" DUMP="$(DUMP)" CONFIRM="$(CONFIRM)" \
+		ALLOW_NONEMPTY="$(ALLOW_NONEMPTY)" ALLOW_WRITERS="$(ALLOW_WRITERS)" \
+		FORCE="$(FORCE)" KEEP="$(KEEP)" TIMEOUT="$(TIMEOUT)" DRY_RUN="$(DRY_RUN)" \
+		./deploy/scripts/restore/restore-prod.sh $(ARGS)
 
 infra-check:
 	@missing=0; \

@@ -62,6 +62,16 @@ jobs:
           ./deploy/bootstrap/render-cloud-init.sh > /tmp/travelnest-cloud-init.yaml
           cloud-init schema --config /tmp/travelnest-cloud-init.yaml
 
+      # The restore Job is rendered by a script, not kustomize, so validate it
+      # explicitly with the same schema check.
+      - name: Validate restore Job template
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.local/bin:$PATH"
+          HOST=example DUMP=example.sql.gz CONFIRM=travelnest DRY_RUN=1 \
+            deploy/scripts/restore/restore-prod.sh > /tmp/restore-job.yaml
+          kubeconform -strict -summary /tmp/restore-job.yaml
+
   shellcheck:
     name: ShellCheck deploy scripts
     runs-on: ubuntu-latest
