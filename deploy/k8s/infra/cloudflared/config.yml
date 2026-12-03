@@ -1,0 +1,38 @@
+# Cloudflare Tunnel ingress for the in-cluster cloudflared Deployment.
+#
+# Installed as the `cloudflared-config` ConfigMap and mounted at
+# /etc/cloudflared/config.yml. The tunnel stays locally-managed, so the ingress
+# rules live here rather than in the Cloudflare dashboard.
+#
+# Everything HTTP goes through Traefik (which routes by Host header); the
+# database hostnames are raw TCP straight to the in-cluster Services, which is
+# why the host `travelnest-portforward@` units are no longer needed once this
+# Deployment serves traffic.
+#
+# legacy deployserver.work hostnames and the retired storage/ (MinIO) rules are
+# intentionally not carried over; add them back if that zone is ever unpaused.
+
+tunnel: f3cf83fa-a17c-4e1e-ae43-8c2774b0def8
+credentials-file: /etc/cloudflared/credentials.json
+
+ingress:
+  - hostname: trestay.com
+    service: http://traefik.kube-system.svc.cluster.local:80
+  - hostname: api.trestay.com
+    service: http://traefik.kube-system.svc.cluster.local:80
+  - hostname: admin.trestay.com
+    service: http://traefik.kube-system.svc.cluster.local:80
+  - hostname: superadmin.trestay.com
+    service: http://traefik.kube-system.svc.cluster.local:80
+  - hostname: keycloak.trestay.com
+    service: http://traefik.kube-system.svc.cluster.local:80
+  - hostname: argocd.trestay.com
+    service: http://traefik.kube-system.svc.cluster.local:80
+
+  # Raw TCP, still gated by Cloudflare Access (see deploy/hetzner/db-access).
+  - hostname: mysql.trestay.com
+    service: tcp://mysql.travelnest.svc.cluster.local:3306
+  - hostname: redis.trestay.com
+    service: tcp://redis.travelnest.svc.cluster.local:6379
+
+  - service: http_status:404

@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: travelnest
+resources:
+  - deployment.yaml
+configMapGenerator:
+  - name: cloudflared-config
+    files:
+      - config.yml
+# The credentials Secret (cloudflared-credentials, key credentials.json) is
+# created out of band from the existing host file:
+#   make secrets-push-cloudflared HOST=<host>
+# It is deliberately not sealed in Git; see README.md.

@@ -1,5 +1,11 @@
 # Cloudflare Tunnel — TravelNest VPS ingress
 
+> **Superseded path.** The tunnel also runs in-cluster as a two-replica
+> Deployment (`deploy/k8s/infra/cloudflared/`), and that is the intended
+> end state. This host unit remains the cutover source (its
+> `/etc/cloudflared/<tunnel-id>.json` becomes the in-cluster credentials Secret)
+> and the rollback path; keep it until the in-cluster connectors are verified.
+
 Public ingress for the TravelNest k3s cluster runs **outside** the cluster on the
 VPS host via **Cloudflare Tunnel**. TLS is terminated by Cloudflare at the edge;
 `cloudflared` forwards each hostname as plain HTTP to **k3s Traefik on
