@@ -212,17 +212,6 @@ class HoldService {
    * @param {Object} [options] - Optional. If options.transaction is provided, runs inside that transaction (caller commits); otherwise starts its own transaction.
    */
   async releaseHold(holdId, userId, reason = 'released', options = {}) {
-    const hold = await holdRepository.findByIdWithRooms(holdId);
-    if (!hold) {
-      throw new ApiError(404, 'HOLD_NOT_FOUND', 'Hold not found');
-    }
-    if (hold.user_id !== userId) {
-      throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to release this hold');
-    }
-    if (hold.status !== 'active') {
-      throw new ApiError(400, 'HOLD_NOT_ACTIVE', `Hold is already ${hold.status}`);
-    }
-
     const statusByReason = {
       expired: 'expired',
       released: 'released',
@@ -234,6 +223,22 @@ class HoldService {
     const transaction = options.transaction || (await sequelize.transaction());
 
     try {
+      // Lock the hold before reading its status: two concurrent releases must
+      // not both see `active` and decrement inventory twice.
+      const hold = await holdRepository.findByIdWithRooms(holdId, {
+        transaction,
+        lock: transaction.LOCK?.UPDATE,
+      });
+      if (!hold) {
+        throw new ApiError(404, 'HOLD_NOT_FOUND', 'Hold not found');
+      }
+      if (hold.user_id !== userId) {
+        throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to release this hold');
+      }
+      if (hold.status !== 'active') {
+        throw new ApiError(400, 'HOLD_NOT_ACTIVE', `Hold is already ${hold.status}`);
+      }
+
       await inventoryModule.releaseHoldRooms(
         {
           rooms: (hold.holdRooms || []).map((hr) => ({

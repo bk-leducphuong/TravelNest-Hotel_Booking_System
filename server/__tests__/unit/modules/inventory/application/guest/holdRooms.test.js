@@ -34,4 +34,15 @@ describe('inventory/application/guest/holdRooms', () => {
       code: 'INVALID_ROOMS',
     });
   });
+
+  it('maps a lost inventory race to 409 ROOMS_NOT_AVAILABLE', async () => {
+    const error = new Error('not enough rooms available to hold 1');
+    error.code = 'INVENTORY_NOT_AVAILABLE';
+    roomInventoryRepository.batchIncrementHeld.mockRejectedValue(error);
+
+    await expect(holdRooms(data)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'ROOMS_NOT_AVAILABLE',
+    });
+  });
 });

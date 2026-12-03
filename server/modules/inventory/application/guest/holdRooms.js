@@ -30,6 +30,15 @@ async function holdRooms(data, options = {}) {
     });
   } catch (error) {
     if (error instanceof ApiError) throw error;
+    if (error && error.code === 'INVENTORY_NOT_AVAILABLE') {
+      // The pre-check saw room, but a concurrent hold took it first. Same
+      // documented outcome as a sold-out room, not a server error.
+      throw new ApiError(
+        409,
+        'ROOMS_NOT_AVAILABLE',
+        'Selected rooms are not available for the given dates'
+      );
+    }
     logger.error('Error holding rooms:', error);
     throw new ApiError(500, 'HOLD_ROOMS_FAILED', 'Failed to hold rooms', {
       originalError: error.message,

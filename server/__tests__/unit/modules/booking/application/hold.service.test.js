@@ -31,6 +31,7 @@ jest.mock('@config/database.config', () => ({
     Promise.resolve({
       commit: jest.fn().mockResolvedValue(undefined),
       rollback: jest.fn().mockResolvedValue(undefined),
+      LOCK: { UPDATE: 'UPDATE' },
     })
   ),
 }));
@@ -59,6 +60,7 @@ describe('HoldService', () => {
     mockTransaction = {
       commit: jest.fn().mockResolvedValue(undefined),
       rollback: jest.fn().mockResolvedValue(undefined),
+      LOCK: { UPDATE: 'UPDATE' },
     };
     sequelize.transaction.mockResolvedValue(mockTransaction);
     require('@modules/promotion').resolveQuotePromotion.mockResolvedValue({
@@ -282,7 +284,10 @@ describe('HoldService', () => {
 
       const result = await holdService.releaseHold(holdId, userId, 'released');
 
-      expect(holdRepository.findByIdWithRooms).toHaveBeenCalledWith(holdId);
+      expect(holdRepository.findByIdWithRooms).toHaveBeenCalledWith(holdId, {
+        transaction: expect.any(Object),
+        lock: 'UPDATE',
+      });
       expect(inventoryService.releaseHoldRooms).toHaveBeenCalled();
       expect(holdRepository.updateStatus).toHaveBeenCalledWith(
         holdId,
