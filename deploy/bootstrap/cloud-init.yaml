@@ -1,0 +1,115 @@
+#cloud-config
+# TravelNest host bootstrap for a brand-new Hetzner CAX21 (Ubuntu 24.04, arm64).
+#
+# This is a template: render-cloud-init.sh fills in the pinned k3s and Helm
+# versions from deploy/versions.env. Do not put secrets in this file — Hetzner
+# user-data is readable through the API and the console.
+#
+# It prepares the host only. Argo CD, the sops-age Secret and the root
+# Application are handled by bootstrap-cluster.sh, because the age key must be
+# handed over deliberately and never written to disk.
+#
+# Manual use:
+#   ./deploy/bootstrap/render-cloud-init.sh > /tmp/travelnest-cloud-init.yaml
+#   hcloud server create ... --user-data-from-file /tmp/travelnest-cloud-init.yaml
+
+package_update: true
+package_upgrade: false
+
+packages:
+  - ca-certificates
+  - curl
+  - gettext-base
+  - jq
+  - unattended-upgrades
+  - ufw
+
+users:
+  - default
+  - name: deploy
+    gecos: TravelNest deploy
+    groups: [adm, sudo]
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: ["ALL=(ALL) NOPASSWD:ALL"]
+
+write_files:
+  - path: /etc/sysctl.d/99-travelnest.conf
+    permissions: "0644"
+    content: |
+      vm.swappiness=10
+
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    permissions: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+
+  - path: /etc/ssh/sshd_config.d/60-travelnest.conf
+    permissions: "0644"
+    content: |
+      PasswordAuthentication no
+      PermitRootLogin no
+
+  - path: /etc/travelnest/bootstrap.env
+    permissions: "0644"
+    content: |
+      K3S_VERSION=__K3S_VERSION__
+      HELM_VERSION=__HELM_VERSION__
+
+runcmd:
+  # One guarded block: any failure aborts before the completion marker is
+  # written, so bootstrap-host.sh keeps waiting and surfaces the logs.
+  - |
+    set -euxo pipefail
+
+    # 4 GB swap on an 8 GB box.
+    if [ ! -f /swapfile ]; then
+      fallocate -l 4G /swapfile
+      chmod 600 /swapfile
+      mkswap /swapfile
+    fi
+    swapon --show=NAME --noheadings | grep -qx /swapfile || swapon /swapfile
+    grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    sysctl --system
+
+    # Hetzner injects the operator key for root. Give it to the deploy user
+    # before disabling root login.
+    install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+    install -m 600 -o deploy -g deploy /root/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys
+    # Ubuntu 24.04 may run sshd socket-activated; reload whichever is live.
+    if systemctl is-active --quiet ssh.service; then
+      systemctl restart ssh.service
+    else
+      systemctl restart ssh.socket
+    fi
+
+    ufw --force reset
+    ufw default deny incoming
+    ufw default allow outgoing
+    ufw allow 22/tcp
+    ufw --force enable
+
+    # k3s, pinned. get.k3s.io verifies the binary checksum.
+    # shellcheck disable=SC1091
+    . /etc/travelnest/bootstrap.env
+    curl -fsSL https://get.k3s.io -o /tmp/install-k3s.sh
+    INSTALL_K3S_VERSION="${K3S_VERSION}" sh /tmp/install-k3s.sh
+
+    # k3s installs kubectl as a symlink; wait for the node to be Ready.
+    for _ in $(seq 1 120); do
+      k3s kubectl get nodes 2>/dev/null | grep -q ' Ready ' && break
+      sleep 5
+    done
+    k3s kubectl get nodes | grep -q ' Ready '
+
+    # Helm CLI, pinned (get.helm.sh publishes the matching checksum, not
+    # verified here: the archive is fetched over TLS from the release host).
+    curl -fsSL "https://get.helm.sh/helm-${HELM_VERSION}-linux-arm64.tar.gz" -o /tmp/helm.tar.gz
+    tar -xzf /tmp/helm.tar.gz -C /tmp
+    install -m 0755 /tmp/linux-arm64/helm /usr/local/bin/helm
+    /usr/local/bin/helm version --short
+
+    # Completion marker consumed by bootstrap-host.sh.
+    install -d /var/lib/travelnest
+    touch /var/lib/travelnest/cloud-init-complete

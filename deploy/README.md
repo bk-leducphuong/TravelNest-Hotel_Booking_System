@@ -119,6 +119,15 @@ Helm, the Argo CD chart, cloudflared, and the MySQL/AWS CLI images). Shell
 scripts source it; the chart version is mirrored in
 `deploy/k8s/environments/prod/argocd.yaml` and must be kept in sync.
 
+`deploy/bootstrap/` stages a brand-new VPS in two commands
+([README](bootstrap/README.md)):
+
+- `cloud-init.yaml` — host preparation plus pinned k3s and Helm; no secrets.
+- `bootstrap-host.sh` — creates the server and the 22-only firewall via `hcloud`.
+- `bootstrap-cluster.sh` — Argo CD, the `sops-age` Secret and the root Application.
+- `render-cloud-init.sh` — fills the pinned versions into the template.
+- `push-sops-age.sh` (in `scripts/secrets/`) — streams the age key into the cluster.
+
 `deploy/scripts/` contains:
 
 - `ci/update-image-tag.sh` — rewrites a `newTag` in a kustomization file (used by

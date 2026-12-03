@@ -52,6 +52,16 @@ jobs:
       - name: Validate manifests
         run: bash deploy/scripts/validate-manifests.sh
 
+      # The host bootstrap is a cloud-init document; catch schema mistakes
+      # before they cost a server rebuild.
+      - name: Validate cloud-init
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cloud-init
+          ./deploy/bootstrap/render-cloud-init.sh > /tmp/travelnest-cloud-init.yaml
+          cloud-init schema --config /tmp/travelnest-cloud-init.yaml
+
   shellcheck:
     name: ShellCheck deploy scripts
     runs-on: ubuntu-latest

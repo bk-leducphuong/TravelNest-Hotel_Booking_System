@@ -2,6 +2,7 @@ ENV_FILE ?= server/.env.development
 ARGS ?=
 
 .PHONY: infra-mysql infra-redis infra-minio infra-check secrets-check \
+	bootstrap-host bootstrap-cluster secrets-push \
 	loadtest loadtest-local loadtest-smoke loadtest-funnel loadtest-funnel-pay \
 	loadtest-remote loadtest-cleanup loadtest-cleanup-local \
 	loadtest-capacity loadtest-matrix loadtest-compare \
@@ -23,6 +24,32 @@ infra-minio:
 #   make secrets-check ARGS=deploy/k8s/.env.prod.example
 secrets-check:
 	@./deploy/scripts/secrets/seal-prod-secrets.sh --check $(ARGS)
+
+# --- New-VPS bootstrap (see deploy/bootstrap/README.md) -------------------
+# Step 1 creates the server and lets cloud-init prepare it.
+#   make bootstrap-host SSH_KEY_NAME=my-key            (add DRY_RUN=1 to preview)
+# Step 2 installs Argo CD, hands over the age key and applies the root app.
+#   make bootstrap-cluster HOST=travelnest-test
+# Re-send only the age key:
+#   make secrets-push HOST=travelnest-test
+HOST ?=
+REF ?= master
+SSH_USER ?= deploy
+
+bootstrap-host:
+	@SSH_KEY_NAME="$(SSH_KEY_NAME)" NAME="$(NAME)" TYPE="$(TYPE)" IMAGE="$(IMAGE)" \
+		LOCATION="$(LOCATION)" SSH_ALLOW_CIDR="$(SSH_ALLOW_CIDR)" \
+		FIREWALL_NAME="$(FIREWALL_NAME)" CLOUD_INIT_TIMEOUT="$(CLOUD_INIT_TIMEOUT)" \
+		DRY_RUN="$(DRY_RUN)" ./deploy/bootstrap/bootstrap-host.sh $(ARGS)
+
+bootstrap-cluster:
+	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" REF="$(REF)" \
+		SKIP_SECRETS="$(SKIP_SECRETS)" ADOPT="$(ADOPT)" TIMEOUT="$(TIMEOUT)" \
+		./deploy/bootstrap/bootstrap-cluster.sh $(ARGS)
+
+secrets-push:
+	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" ROTATE="$(ROTATE)" DRY_RUN="$(DRY_RUN)" \
+		./deploy/scripts/secrets/push-sops-age.sh $(ARGS)
 
 infra-check:
 	@missing=0; \
