@@ -36,9 +36,7 @@ async function incrementHeld(roomId, date, quantity, options = {}) {
           room_id: roomId,
           date: toDateOnly(date),
           status: 'open',
-          [Op.and]: sequelize.literal(
-            `total_rooms - booked_rooms - held_rooms >= ${amount}`
-          ),
+          [Op.and]: sequelize.literal(`total_rooms - booked_rooms - held_rooms >= ${amount}`),
         },
         ...options,
       }
