@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "browsing-capacity",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 2,
+    "duration": "2m"
+  },
+  "rates": [5, 10, 20, 30],
+  "candidateRepeats": 3,
+  "stopOnFailure": true,
+  "notes": "Rates are experiment inputs, not claims about supported capacity. Start conservative and refine around the first failing rate."
+}

@@ -4,6 +4,9 @@ ARGS ?=
 .PHONY: infra-mysql infra-redis infra-minio infra-check \
 	loadtest loadtest-local loadtest-smoke loadtest-funnel loadtest-funnel-pay \
 	loadtest-remote loadtest-cleanup loadtest-cleanup-local \
+	loadtest-capacity loadtest-matrix loadtest-compare \
+	loadtest-fixtures loadtest-contention loadtest-cleanup-fixture \
+	loadtest-soak loadtest-spike loadtest-recovery \
 	load-test-read load-test-booking
 
 infra-mysql:
@@ -32,6 +35,9 @@ infra-check:
 #   make loadtest-funnel-pay    funnel + Stripe test payment
 #   make loadtest-remote        read path from an ephemeral Hetzner VM
 #   make loadtest-cleanup       delete load-test rows from prod
+#   make loadtest-capacity TARGET=local RATE=20 DURATION=10m
+#   make loadtest-matrix TARGET=staging
+#   make loadtest-compare RESULTS="loadtest/results/run-a loadtest/results/run-b"
 #
 # Make parses its own flags before the recipe runs, so `make target --duration 10m`
 # fails with "unrecognized option". Pass knobs as make variables instead:
@@ -42,7 +48,18 @@ infra-check:
 DURATION ?=
 VUS ?=
 CITY ?=
-RUN_ARGS = $(ARGS) $(if $(DURATION),--duration "$(DURATION)") $(if $(VUS),--vus "$(VUS)") $(if $(CITY),--city "$(CITY)")
+DATASET ?=
+TARGET ?=
+RATE ?=
+PEAK_RATE ?=
+EXPERIMENT ?=
+RESULTS ?=
+CASE ?=
+FIXTURE ?=
+ROOMS ?=
+GUESTS ?=
+YES ?=
+RUN_ARGS = $(ARGS) $(if $(DURATION),--duration "$(DURATION)") $(if $(VUS),--vus "$(VUS)") $(if $(CITY),--city "$(CITY)") $(if $(DATASET),--dataset "$(DATASET)")
 loadtest:
 	@./loadtest/scripts/run.sh $(RUN_ARGS)
 
@@ -60,6 +77,46 @@ loadtest-funnel-pay:
 
 loadtest-remote:
 	@./loadtest/scripts/run.sh --remote $(RUN_ARGS)
+
+# Experiments require an explicit target: prod is never an implicit default here.
+loadtest-capacity:
+	@./loadtest/scripts/run.sh --profile capacity \
+		$(if $(TARGET),--target "$(TARGET)") $(if $(RATE),--rate "$(RATE)") $(RUN_ARGS)
+
+loadtest-matrix:
+	@./loadtest/scripts/run-matrix.sh \
+		$(if $(TARGET),--target "$(TARGET)") $(if $(EXPERIMENT),--experiment "$(EXPERIMENT)") $(RUN_ARGS)
+
+loadtest-compare:
+	@node ./loadtest/scripts/compare-results.mjs $(ARGS) $(RESULTS)
+
+# Endurance / overload. These require an explicit target, like capacity.
+loadtest-soak:
+	@./loadtest/scripts/run.sh --profile soak \
+		$(if $(TARGET),--target "$(TARGET)") $(if $(RATE),--rate "$(RATE)") $(RUN_ARGS)
+
+loadtest-spike:
+	@./loadtest/scripts/run.sh --profile spike \
+		$(if $(TARGET),--target "$(TARGET)") $(if $(RATE),--rate "$(RATE)") \
+		$(if $(PEAK_RATE),--peak-rate "$(PEAK_RATE)") $(RUN_ARGS)
+
+loadtest-recovery:
+	@./loadtest/scripts/run.sh --profile recovery \
+		$(if $(TARGET),--target "$(TARGET)") $(if $(RATE),--rate "$(RATE)") $(RUN_ARGS)
+
+# Contention: fixture first, then one case (or CASE=all).
+loadtest-fixtures:
+	@./loadtest/scripts/prepare-fixtures.sh $(if $(ROOMS),--rooms "$(ROOMS)") \
+		$(if $(GUESTS),--guests "$(GUESTS)") \
+		$(if $(FIXTURE),--out "$(FIXTURE)") $(ARGS)
+
+loadtest-contention:
+	@./loadtest/scripts/run-contention.sh \
+		$(if $(TARGET),--target "$(TARGET)") $(if $(FIXTURE),--fixture "$(FIXTURE)") \
+		$(if $(CASE),--case "$(CASE)") $(RUN_ARGS)
+
+loadtest-cleanup-fixture:
+	@./loadtest/scripts/cleanup.sh --fixture "$(FIXTURE)" $(if $(YES),--yes)
 
 loadtest-cleanup:
 	@./loadtest/scripts/cleanup.sh

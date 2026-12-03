@@ -89,4 +89,7 @@ deploy/k8s/.env.local
 
 # Load-test local config (secrets) and run output
 /loadtest/.env
+/loadtest/.env.*
+!/loadtest/.env.example
 /loadtest/results/
+/loadtest/fixtures/generated/

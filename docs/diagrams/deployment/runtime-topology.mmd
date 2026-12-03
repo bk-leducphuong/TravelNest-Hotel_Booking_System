@@ -1,0 +1,71 @@
+%%{init: {"theme": "base", "themeVariables": {"fontSize": "14px"}, "flowchart": {"wrappingWidth": 330, "nodeSpacing": 45, "rankSpacing": 60}}}%%
+flowchart TB
+  %% TravelNest — where each piece lives after setup.
+  %% Shows the split between the operator laptop, the VPS host, k3s and managed services.
+
+  classDef external fill:#f5f3ff,stroke:#7c3aed,stroke-width:1px,color:#2e1065
+  classDef host fill:#fff7ed,stroke:#ea580c,stroke-width:1px,color:#431407
+  classDef cluster fill:#ecfdf5,stroke:#059669,stroke-width:1px,color:#052e16
+  classDef data fill:#eff6ff,stroke:#2563eb,stroke-width:1px,color:#172554
+  classDef laptop fill:#fefce8,stroke:#ca8a04,stroke-width:1px,color:#422006
+  classDef secret fill:#fef2f2,stroke:#dc2626,stroke-width:1px,color:#450a0a
+
+  subgraph LAP["Operator laptop — nothing secret is committed"]
+    agekey["deploy/k8s/.age/keys.txt<br/>age private key · gitignored"]
+    envprod["deploy/k8s/.env.prod<br/>plaintext values · gitignored"]
+    seal["deploy/scripts/secrets/*.sh<br/>seal-prod-secrets.sh"]
+    agekey --> seal
+    envprod --> seal
+  end
+
+  subgraph EXT["Managed services — outside the VPS"]
+    gh["GitHub · TravelNest repo (public)<br/>master = source of truth"]
+    ghcr["Docker Hub<br/>travelnest-* multi-arch images<br/>sha-commit tags"]
+    cfdns["Cloudflare DNS + Access<br/>trestay.com · argocd · mysql · redis"]
+    r2["Cloudflare R2<br/>uploads + travelnest-backups"]
+    gc["Grafana Cloud<br/>Prometheus remote_write"]
+  end
+
+  subgraph VPS["Hetzner CAX21 · travelnest-test · Ubuntu 24.04 ARM64"]
+    cloudflared["cloudflared.service<br/>config.yml + credentials.json<br/>listens outbound only"]
+    portfwd["travelnest-portforward@mysql / @redis<br/>loopback 13306 / 16379"]
+
+    subgraph K3S["k3s — single node, default local-path storage"]
+      traefik["Traefik<br/>published on host :80"]
+      subgraph ARGONS["argocd namespace"]
+        argo["Argo CD<br/>app-controller + repo-server"]
+        ksops["KSOPS plugin<br/>SOPS_AGE_KEY_FILE"]
+        sopsage["Secret sops-age<br/>age private key copy"]
+        sopsage --> ksops --> argo
+      end
+      subgraph APPNS["travelnest namespace"]
+        apps["frontend · admin-client · superadmin-client<br/>api · worker · analytics · media<br/>reloader"]
+        infra[("mysql · redis · nats · keycloak<br/>PVCs on node disk")]
+      end
+      traefik --> apps
+      apps --> infra
+      argo -->|"apply rendered manifests"| apps
+      argo -->|"apply"| infra
+    end
+  end
+
+  gh -->|"clone manifests at sync time"| argo
+  ksops -.->|"decrypt *.enc.yaml"| argo
+  agekey -.->|"restored to"| sopsage
+  seal -.->|"sealed secrets"| gh
+  ghcr -->|"image pull"| apps
+  cfdns -->|"public traffic"| cloudflared
+  cloudflared -->|"HTTP + Host header"| traefik
+  cloudflared -->|"raw TCP"| portfwd
+  portfwd -->|"svc/mysql · svc/redis"| infra
+  cfdns -.->|"Access gate"| argo
+  apps -->|"media + SQL dumps"| r2
+  apps -->|"metrics"| gc
+
+  class agekey,envprod,seal laptop
+  class agekey secret
+  class gh,ghcr,cfdns,r2,gc external
+  class cloudflared,portfwd host
+  class traefik,argo,ksops cluster
+  class sopsage secret
+  class apps,infra data

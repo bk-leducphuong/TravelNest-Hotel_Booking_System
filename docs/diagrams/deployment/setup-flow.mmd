@@ -1,0 +1,68 @@
+%%{init: {"theme": "base", "themeVariables": {"fontSize": "14px"}, "flowchart": {"wrappingWidth": 380, "nodeSpacing": 45, "rankSpacing": 55}}}%%
+flowchart TB
+  %% TravelNest — setup and configuration flow on a brand-new VPS.
+  %% Orange = manual step, green = Argo CD / GitOps, blue = verification.
+  %% Dashed nodes highlight traps that break a first install.
+
+  classDef manual fill:#fff7ed,stroke:#ea580c,stroke-width:1px,color:#431407
+  classDef git fill:#ecfdf5,stroke:#059669,stroke-width:1px,color:#052e16
+  classDef decide fill:#fffbeb,stroke:#d97706,stroke-width:1px,color:#451a03
+  classDef verify fill:#f0f9ff,stroke:#0284c7,stroke-width:1px,color:#082f49
+  classDef danger fill:#fef2f2,stroke:#dc2626,stroke-width:1px,color:#450a0a
+
+  subgraph PROV["Provision the host — manual"]
+    p0["0 · Accounts and offline backups<br/>Hetzner · Cloudflare · R2 · Grafana Cloud<br/>age key + .env.prod copied somewhere safe"]
+    p1["1 · hcloud server create cax21<br/>Ubuntu 24.04 · ARM64<br/>firewall 22/tcp only · DNS CNAMEs to tunnel"]
+    p2["2 · Host prep<br/>non-root sudo user · 4 GB swap<br/>ufw allow 22/tcp"]
+    p3["3 · Install k3s<br/>verify a default StorageClass<br/>and Traefik published on host :80"]
+  end
+
+  subgraph BOOT["Bootstrap the platform — manual, then GitOps"]
+    p4["4 · helm install Argo CD 10.10.2<br/>-f values-prod-k3s.yaml<br/>KSOPS + sops-age mount + ingress"]
+    p5["5 · Secrets<br/>restore deploy/k8s/.age/keys.txt<br/>verify sops decrypt · create sops-age Secret"]
+    p6["6 · kubectl apply<br/>bootstrap/argocd/root-application.yaml<br/>renders namespace + AppProject + ApplicationSet"]
+    p7["7 · ApplicationSet travelnest-prod<br/>11 apps · waves 10 to 40<br/>concurrent sync converges via selfHeal"]
+  end
+
+  dataQ{"8 · Restore the<br/>existing MySQL data?"}
+  restoreD["Restore mysqldump into mysql-0<br/>latest dump in R2 travelnest-backups<br/>must precede the api PreSync hook"]
+  freshD["Fresh install<br/>baseline migration builds the schema<br/>then seed-quick + seed-images jobs"]
+
+  subgraph EDGE["Edge, identity and observability — manual"]
+    p9["9 · Edge and cloud config<br/>scp deploy/hetzner · install-cloudflared.sh<br/>install-db-portforwards.sh<br/>Access apps · zone SSL Full"]
+    p10["10 · Identity and observability<br/>Keycloak realm auto-import + users<br/>Grafana Cloud sealed token feeds Alloy"]
+    p9 --> p10
+  end
+
+  subgraph DONE["Verify and harden"]
+    p11["11 · Verify<br/>Applications Synced + Healthy · pods Running<br/>smoke-test hostnames + one R2 object"]
+    p12["12 · Harden<br/>Hetzner snapshots · mysql-backup to R2<br/>age key backed up offline"]
+    p11 --> p12
+  end
+
+  trapA["Trap · the age key is not in Git<br/>losing it makes every secret.enc.yaml<br/>unreadable"]
+  trapB["Trap · migration-job is a PreSync hook<br/>it runs before api-secret exists<br/>and before any data restore"]
+  ownerNote["Ownership · the VPS needs no Git checkout<br/>Argo CD clones the public repo in-cluster<br/>and selfHeal owns every workload"]
+
+  p0 --> p1 --> p2 --> p3
+  p3 --> p4 --> p5 --> p6 --> p7
+  p7 --> dataQ
+  dataQ -->|"yes"| restoreD
+  dataQ -->|"no"| freshD
+  restoreD --> p9
+  freshD --> p9
+  p10 --> p11
+
+  p5 -.-> trapA
+  p6 -.-> trapB
+  p7 -.-> ownerNote
+
+  class p0,p1,p2,p3,p4,p5,p6 manual
+  class p7 git
+  class dataQ decide
+  class restoreD,freshD manual
+  class p9,p10 manual
+  class p11 verify
+  class p12 manual
+  class trapA,trapB danger
+  class ownerNote verify
