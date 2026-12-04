@@ -115,6 +115,10 @@ fi
 if [[ "${preflight}" == "true" ]]; then
   printf 'preflight: checking %s for rate limiting... ' "${base_url}"
   curl_args=(-s -D - -o /dev/null --max-time 10)
+  host_resolve="$(jqget '.config.target.network.resolve // empty')"
+  if [[ -n "${host_resolve}" ]]; then
+    curl_args+=(--resolve "${host_resolve}")
+  fi
   if [[ -n "${bypass_token}" ]]; then
     curl_args+=(-H "X-Load-Test-Token: ${bypass_token}")
   fi
@@ -136,6 +140,17 @@ mkdir -p "${result_dir}"
 printf '%s' "${resolved}" | jq -c '.config' |
   node "${SCRIPT_DIR}/run-record.mjs" begin --run-dir "${result_dir}" --config - \
     --cache-policy "${CACHE_POLICY:-unknown}" >/dev/null
+
+# Verified deployment state (replicas, limits, image digest, git SHA) for scaling
+# comparisons: DEPLOYMENT_JSON='{"verified":true,"replicas":1,...}'.
+if [[ -n "${DEPLOYMENT_JSON:-}" ]]; then
+  if ! jq -e . >/dev/null 2>&1 <<<"${DEPLOYMENT_JSON}"; then
+    printf 'DEPLOYMENT_JSON is not valid JSON\n' >&2
+    exit 2
+  fi
+  node "${SCRIPT_DIR}/run-record.mjs" update --run-dir "${result_dir}" \
+    --patch-json "{\"deployment\": ${DEPLOYMENT_JSON}}" >/dev/null
+fi
 
 printf 'running: %s/%s against %s (%s)\n' "${suite}" "${profile}" "${target}" "${base_url}"
 printf 'artifacts: %s/\n\n' "${result_dir}"
@@ -160,6 +175,9 @@ docker_args=(
   -v "${result_dir}:/out"
   --env-file "${env_file}"
 )
+if [[ -n "${DOCKER_CPUSET:-}" ]]; then
+  docker_args+=(--cpuset-cpus "${DOCKER_CPUSET}")
+fi
 if [[ -n "${bypass_token}" ]]; then docker_args+=(-e BYPASS_TOKEN); fi
 if [[ -n "${auth_token}" ]]; then docker_args+=(-e AUTH_TOKEN); fi
 if [[ "${pay}" == "true" ]]; then docker_args+=(-e STRIPE_SECRET_KEY); fi

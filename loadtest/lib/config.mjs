@@ -15,6 +15,7 @@
  */
 
 import path from 'node:path';
+import { isIP } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { isIsoDate, isAfter, isoDate, utcStamp } from './dates.mjs';
 import { BROWSING_MIX, BROWSING_MIX_VERSION } from './mix.mjs';
@@ -105,6 +106,7 @@ const VALUE_FLAGS = new Set([
   'base-url',
   'keycloak-url',
   'image',
+  'host-alias-ip',
   'preallocated-vus',
   'max-vus',
   'env-file',
@@ -481,6 +483,26 @@ export function resolveConfig({
     );
   }
 
+  // 3b. Host alias ------------------------------------------------------------
+  // For IP-based targets (a VM, a port-forward) the URL keeps the ingress host
+  // name so Host-based routing still works, while DNS is overridden to the IP.
+  // k6 uses options.hosts; the shell preflight uses curl --resolve.
+  const hostAliasIp = flags['host-alias-ip'] ?? env.HOST_ALIAS_IP ?? null;
+  let network = { hosts: {}, resolve: null };
+  if (hostAliasIp !== null) {
+    const ip = String(hostAliasIp);
+    if (isIP(ip) === 0) {
+      errors.push(control('invalid-host-alias', `HOST_ALIAS_IP must be an IP address, got "${ip}"`));
+    } else if (baseUrl) {
+      const parsed = new URL(baseUrl);
+      const port = parsed.port || (parsed.protocol === 'https:' ? '443' : '80');
+      network = {
+        hosts: { [parsed.hostname]: ip },
+        resolve: `${parsed.hostname}:${port}:${ip}`,
+      };
+    }
+  }
+
   // 4. Load shape --------------------------------------------------------------
   const vus = parseInteger(
     flags.vus ?? env.PEAK_VUS ?? env.VUS ?? '12',
@@ -775,6 +797,7 @@ export function resolveConfig({
           baseUrl,
           keycloakUrl,
           productionSecrets: target?.productionSecrets ?? false,
+          network,
         },
         suite: { name: suiteName, writes, script: suite?.script ?? null },
         profile,
@@ -864,6 +887,7 @@ export function toK6Env(config) {
     PEAK_VUS: String(config.load.vus),
     DURATION: config.load.duration ?? '',
     MIN_SAMPLES: String(config.expectations.minSamples),
+    HOSTS_JSON: JSON.stringify(config.target.network?.hosts ?? {}),
     ALLOW_WRITES: config.suite.writes ? 'true' : 'false',
     PAY_NOW: config.payment.enabled ? 'true' : 'false',
   };
@@ -1037,6 +1061,10 @@ export function describeConfig(config, warnings = []) {
   lines.push(
     `windows      ${plan.workload.windows.map((window) => `${window.checkIn}→${window.checkOut}`).join(', ')}`
   );
+  const hostAlias = Object.entries(config.target.network?.hosts ?? {});
+  if (hostAlias.length > 0) {
+    lines.push(`host alias   ${hostAlias.map(([host, ip]) => `${host} → ${ip}`).join(', ')}`);
+  }
 
   if (config.profile === 'capacity') {
     lines.push(

@@ -84,6 +84,7 @@ export const cfg = {
   windowStartDays: number('WINDOW_START_DAYS', 2),
   windowDays: number('WINDOW_DAYS', 28),
 
+  hosts: json('HOSTS_JSON', {}),
   caseName: text('CASE'),
   fixture: json('FIXTURE_JSON', null),
   authTokens: json('AUTH_TOKENS_JSON', []),

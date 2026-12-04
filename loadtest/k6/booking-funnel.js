@@ -46,6 +46,7 @@ export const options = {
       duration: cfg.duration,
     },
   },
+  hosts: cfg.hosts,
   thresholds: funnelThresholds(),
 };
 
