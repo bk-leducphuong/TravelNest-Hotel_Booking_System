@@ -17,8 +17,13 @@
     "rate": 5,
     "duration": "2m"
   },
-  "rates": [40, 60, 90, 120],
+  "rates": [
+    60,
+    90,
+    120,
+    160
+  ],
   "candidateRepeats": 2,
   "stopOnFailure": true,
-  "notes": "Scaling ladder for B (1x2), C (2x1) and D (4x1). Config A (1x1) passed 5/10/20/30 with only 0.50 cores at 30/s, so 30 would not separate the variants; start at 40 and ascend until the first failure. The same ladder for every variant keeps cross-variant comparison valid: each stops at its own boundary, so cheaper variants fail earlier and finish sooner."
+  "notes": "Ladder for C (2x1) and D (4x1). A (1x1) and B (1x2) already characterise the low end: A passed 30/s at 0.50 cores with 64-71 ms event-loop lag (1-CPU CFS throttling), and B passed 90/s but at 120/s kept only 118.5/s with 892 dropped iterations while using 1.11 of 2 cores and reaching 180 ms event-loop lag, so B's wall is the single Node event loop, not its CPU quota. C and D therefore start at 60 and ascend to 160 to separate horizontal scaling; 60/90/120 are shared with B for comparison."
 }
