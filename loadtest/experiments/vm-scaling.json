@@ -18,12 +18,12 @@
     "duration": "2m"
   },
   "rates": [
-    60,
-    90,
-    120,
-    160
+    160,
+    200,
+    240,
+    280
   ],
   "candidateRepeats": 2,
   "stopOnFailure": true,
-  "notes": "Ladder for C (2x1) and D (4x1). A (1x1) and B (1x2) already characterise the low end: A passed 30/s at 0.50 cores with 64-71 ms event-loop lag (1-CPU CFS throttling), and B passed 90/s but at 120/s kept only 118.5/s with 892 dropped iterations while using 1.11 of 2 cores and reaching 180 ms event-loop lag, so B's wall is the single Node event loop, not its CPU quota. C and D therefore start at 60 and ascend to 160 to separate horizontal scaling; 60/90/120 are shared with B for comparison."
+  "notes": "Ladder for D (4x1). A passed 30/s, B (1x2) passed 90/s and hit a single event-loop wall at 120/s, C (2x1) passed 160/s outright. Horizontal scaling is clearly the lever, so D starts at C's ceiling (160) and ascends to 280; 160 is the shared point for the C/D comparison."
 }
