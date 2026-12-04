@@ -7,6 +7,10 @@
 
 provider "hcloud" {}
 
+# CLOUDFLARE_API_TOKEN from the environment. No API calls happen while the edge
+# module is disabled (count = 0).
+provider "cloudflare" {}
+
 locals {
   # Read the pinned versions straight out of deploy/versions.env so Terraform
   # and the shell scripts cannot drift.
@@ -42,4 +46,23 @@ module "server" {
   ssh_allow_cidrs = var.ssh_allow_cidrs
   user_data       = local.cloud_init
   backups         = var.backups
+}
+
+# Opt-in: see the toggles in variables.tf. The tunnel itself is not managed
+# here because it is locally-managed by cloudflared's config file.
+module "edge" {
+  source = "../../modules/cloudflare-edge"
+  count  = var.enable_cloudflare ? 1 : 0
+
+  zone_id    = var.cloudflare_zone_id
+  account_id = var.cloudflare_account_id
+  tunnel_id  = var.cloudflare_tunnel_id
+
+  hostnames        = var.cloudflare_hostnames
+  manage_dns       = var.manage_dns
+  manage_access    = var.manage_access
+  access_hostnames = var.access_hostnames
+  access_emails    = var.access_emails
+  manage_r2        = var.manage_r2
+  r2_buckets       = var.r2_buckets
 }

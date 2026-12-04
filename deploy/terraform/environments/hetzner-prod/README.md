@@ -64,10 +64,36 @@ The module sets `prevent_destroy` on the server. To tear down a scratch project,
 remove that block from `../../modules/hetzner-server/main.tf` first — this is
 intentional friction for the prod environment.
 
-## Not covered yet
+## Cloudflare edge (opt-in)
 
-Cloudflare DNS, the tunnel, Access applications and R2 stay manual. The resource
-names differ between Cloudflare provider v4 and v5 (`tunnel_config` vs
-`zero_trust_tunnel_cloudflared`, `record` vs `dns_record`), so that half needs a
-pinned provider major and an explicit decision before it lands. Until then the
-edge remains in `deploy/hetzner/` and `deploy/k8s/infra/cloudflared/`.
+`enable_cloudflare = true` instantiates
+[`modules/cloudflare-edge`](../../modules/cloudflare-edge/) with the pinned
+Cloudflare provider **5.29**:
+
+| Toggle | Creates |
+| --- | --- |
+| `manage_dns` | proxied CNAMEs for `cloudflare_hostnames` pointing at `<tunnel-id>.cfargotunnel.com` |
+| `manage_access` | Access applications for `access_hostnames` with an allow-list of `access_emails` |
+| `manage_r2` | the `r2_buckets` (import existing buckets first) |
+
+It is **off by default** and that matters for the live zone: Terraform does not
+know about objects created by hand, so enabling DNS or Access before importing
+the existing records/policies creates duplicates (or fails on conflicting
+CNAMEs). Recommended order for the current zone:
+
+```bash
+# read the existing IDs with the cf CLI, then adopt them
+terraform import 'module.edge[0].cloudflare_dns_record.tunnel["api.trestay.com"]' <zone>/<record>
+terraform import 'module.edge[0].cloudflare_zero_trust_access_application.protected["argocd.trestay.com"]' <account>/<app>
+```
+
+A scratch zone needs no imports.
+
+Not managed here, by design:
+
+- **Tunnel config.** The live tunnel is locally-managed; its ingress rules live
+  in `deploy/k8s/infra/cloudflared/config.yml`. Pushing a remote config from
+  Terraform would fight that file.
+- **R2 custom domain and S3 keys.** R2 S3 credentials are created in the
+  dashboard, not by the provider; `media.trestay.com` stays manual.
+- **Cloudflare Access identity providers** and the zone SSL/paused settings.

@@ -6,5 +6,9 @@ terraform {
       source  = "hetznercloud/hcloud"
       version = "~> 1.67"
     }
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.29"
+    }
   }
 }
