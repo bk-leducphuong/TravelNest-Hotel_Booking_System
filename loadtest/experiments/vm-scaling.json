@@ -17,8 +17,8 @@
     "rate": 5,
     "duration": "2m"
   },
-  "rates": [20, 30],
+  "rates": [40, 60, 90, 120],
   "candidateRepeats": 2,
   "stopOnFailure": true,
-  "notes": "Scaling pass for the KVM experiment: two rates per configuration, two repeats at the highest passing rate. Config A additionally runs the full capacity matrix and a read baseline."
+  "notes": "Scaling ladder for B (1x2), C (2x1) and D (4x1). Config A (1x1) passed 5/10/20/30 with only 0.50 cores at 30/s, so 30 would not separate the variants; start at 40 and ascend until the first failure. The same ladder for every variant keeps cross-variant comparison valid: each stops at its own boundary, so cheaper variants fail earlier and finish sooner."
 }
