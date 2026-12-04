@@ -59,6 +59,14 @@ collectors:
 clusterMetrics:
   enabled: true
 
+# Cost metrics for the Kubernetes Monitoring cost/optimization views
+# (Pod optimization, Workload optimization, total/idle compute cost). OpenCost
+# reads the cluster data already remote-written to Grafana Cloud and publishes
+# `container_*_allocation` + `node_*_hourly_cost`. Without this feature those
+# pages show "No data" even though cAdvisor usage is being scraped.
+costMetrics:
+  enabled: true
+
 # Node Exporter scraping (previously part of the Fleet pipeline). The
 # node-exporter Deployment is provided by telemetryServices below.
 hostMetrics:
@@ -87,3 +95,24 @@ telemetryServices:
     deploy: true
   beyla:
     deploy: false
+  # OpenCost produces the allocation/cost metrics consumed by the Grafana Cloud
+  # cost-optimization pages. It queries the Grafana Cloud Prometheus read
+  # endpoint (not the cluster) with the `prometheus_username` + `password` keys
+  # of the sealed Secret, so the token never lands in Git.
+  opencost:
+    deploy: true
+    # The destination credentials are Alloy expressions, which the chart's
+    # guided setup cannot introspect; configure the query endpoint explicitly.
+    metricsSource: custom
+    opencost:
+      exporter:
+        # Must match cluster.name, otherwise OpenCost's series are filtered out.
+        defaultClusterId: travelnest-test
+      prometheus:
+        existingSecretName: grafana-cloud-remote-config
+        username_key: prometheus_username
+        password_key: password
+        external:
+          enabled: true
+          # Remote-write URL with `/push` swapped for the query path.
+          url: https://prometheus-prod-37-prod-ap-southeast-1.grafana.net/api/prom
