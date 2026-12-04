@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "vm-scaling",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [20, 30],
+  "candidateRepeats": 2,
+  "stopOnFailure": true,
+  "notes": "Scaling pass for the KVM experiment: two rates per configuration, two repeats at the highest passing rate. Config A additionally runs the full capacity matrix and a read baseline."
+}
