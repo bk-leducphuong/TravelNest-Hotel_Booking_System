@@ -3,6 +3,7 @@ ARGS ?=
 
 .PHONY: infra-mysql infra-redis infra-minio infra-check secrets-check \
 	bootstrap-host bootstrap-cluster secrets-push preapply-secrets restore \
+	verify-prod \
 	secrets-push-cloudflared \
 	loadtest loadtest-local loadtest-smoke loadtest-funnel loadtest-funnel-pay \
 	loadtest-remote loadtest-cleanup loadtest-cleanup-local \
@@ -72,6 +73,13 @@ restore:
 		ALLOW_NONEMPTY="$(ALLOW_NONEMPTY)" ALLOW_WRITERS="$(ALLOW_WRITERS)" \
 		FORCE="$(FORCE)" KEEP="$(KEEP)" TIMEOUT="$(TIMEOUT)" DRY_RUN="$(DRY_RUN)" \
 		./deploy/scripts/restore/restore-prod.sh $(ARGS)
+
+# Read-only end-to-end check of a deployed environment.
+#   make verify-prod HOST=travelnest-test EXPECTED_APPS=16
+verify-prod:
+	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" EXPECTED_APPS="$(EXPECTED_APPS)" \
+		SKIP_HTTP="$(SKIP_HTTP)" SKIP_METRICS="$(SKIP_METRICS)" \
+		SKIP_SOPS="$(SKIP_SOPS)" ./deploy/scripts/verify-prod.sh $(ARGS)
 
 infra-check:
 	@missing=0; \

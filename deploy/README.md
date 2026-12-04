@@ -136,6 +136,9 @@ scripts source it; the chart version is mirrored in
 - `restore/restore-prod.sh` — guarded restore of a nightly dump
   (`make restore`); see
   [`k8s/maintenance/restore/README.md`](k8s/maintenance/restore/README.md).
+- `verify-prod.sh` — read-only end-to-end check of a deployed environment
+  (`make verify-prod`): nodes, PVCs, rollouts, Argo CD Applications, backups,
+  public HTTP endpoints, Grafana Cloud and the local age key.
 - `secrets/` — SOPS + age key generation and prod/local secret sealing.
 - `validate-manifests.sh` — renders every Kustomize target and schema-checks it
   with `kubeconform` (run in the `Validate Deploy Manifests` workflow).

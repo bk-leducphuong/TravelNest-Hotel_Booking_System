@@ -8,7 +8,7 @@ make bootstrap-cluster HOST=travelnest-test
 ```
 
 Everything after that is GitOps: Argo CD renders `deploy/k8s/environments/prod`
-from `master` and converges the 12 ApplicationSet children plus the
+from `master` and converges the 13 ApplicationSet children plus the
 `monitoring` and `argocd` Applications.
 
 ## Prerequisites
