@@ -37,6 +37,9 @@ data:
   KEYCLOAK_CLOCK_SKEW_SECONDS: "60"
   # Reach Keycloak in-cluster for JWKS/userinfo rather than via the ingress.
   KEYCLOAK_INTERNAL_URL: http://keycloak:8080/realms/travelnest
+  # Startup validation accepts an explicit JWKS URI instead of a static PEM.
+  # The local realm key is generated in-cluster, so fetch it over the Service.
+  KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/travelnest/protocol/openid-connect/certs
   WORKER_HEALTH_PORT: "4001"
   REDIS_USERNAME: ""
   # Traefik is the single trusted hop in front of the API in k3d as well.
