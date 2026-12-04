@@ -63,7 +63,7 @@ function counterTotal(metrics, name) {
   );
 }
 
-/** Gauge value for one sample; `max` across label sets (pool connections). */
+/** Largest gauge value for one sample, across label sets. */
 function gaugeMax(metrics, name) {
   const samples = metrics.get(name);
   if (!samples || samples.length === 0) return null;
@@ -72,6 +72,22 @@ function gaugeMax(metrics, name) {
       Number.isFinite(sample.value) && sample.value > max ? sample.value : max,
     0,
   );
+}
+
+/**
+ * Max of each `db_pool_connections{state=...}` series. The pool is capped, so
+ * `used` saturates at the cap while `waiting` is the request queue behind it:
+ * a large `waiting` is pool starvation, and lumping the states into one maximum
+ * would hide which one grew.
+ */
+function poolStateMaxima(metrics) {
+  const maxima = { used: 0, idle: 0, waiting: 0 };
+  for (const sample of metrics.get("db_pool_connections") ?? []) {
+    const state = sample.labels.state;
+    if (!(state in maxima) || !Number.isFinite(sample.value)) continue;
+    maxima[state] = Math.max(maxima[state], sample.value);
+  }
+  return maxima;
 }
 
 /** Requests that are server errors, summed across label sets. */
@@ -195,7 +211,7 @@ function summarizePod(pod, samples) {
   let eventloopP99Max = 0;
   let rssMaxBytes = 0;
   let heapUsedMaxBytes = 0;
-  let poolMax = 0;
+  const poolMax = { used: 0, idle: 0, waiting: 0 };
 
   for (const sample of ordered) {
     const metrics = parsePromText(sample.metrics);
@@ -212,9 +228,9 @@ function summarizePod(pod, samples) {
     if (heap !== null && Number.isFinite(heap))
       heapUsedMaxBytes = Math.max(heapUsedMaxBytes, heap);
 
-    const pool = gaugeMax(metrics, "db_pool_connections");
-    if (pool !== null && Number.isFinite(pool))
-      poolMax = Math.max(poolMax, pool);
+    const pool = poolStateMaxima(metrics);
+    for (const state of Object.keys(poolMax))
+      poolMax[state] = Math.max(poolMax[state], pool[state]);
   }
 
   // Histogram buckets are cumulative counters, so the window's distribution is
@@ -301,7 +317,11 @@ export function summarizeMetrics(samples, window = {}) {
         ...pods.map((pod) => pod.eventloopP99MaxMs),
       ),
       rssMaxMb: Math.max(0, ...pods.map((pod) => pod.rssMaxMb)),
-      poolMax: Math.max(0, ...pods.map((pod) => pod.poolMax)),
+      poolMax: {
+        used: Math.max(0, ...pods.map((pod) => pod.poolMax.used)),
+        idle: Math.max(0, ...pods.map((pod) => pod.poolMax.idle)),
+        waiting: Math.max(0, ...pods.map((pod) => pod.poolMax.waiting)),
+      },
     },
   };
 }
@@ -309,17 +329,19 @@ export function summarizeMetrics(samples, window = {}) {
 /** Markdown table for the report, one row per pod plus a total row. */
 export function toMarkdown(summary) {
   const round = (value, digits = 1) => Number(value).toFixed(digits);
+  const pool = (value) =>
+    `${round(value.used, 0)}/${round(value.idle, 0)}/${round(value.waiting, 0)}`;
   const lines = [
-    "| pod | samples | requests | rps | errors | cpu cores | eventloop p99 max | rss max | pool max |",
+    "| pod | samples | requests | rps | errors | cpu cores | eventloop p99 max | rss max | pool used/idle/waiting |",
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...summary.pods.map(
       (pod) =>
         `| ${pod.pod} | ${pod.samples} | ${pod.requests} | ${round(pod.rps)} | ${pod.errors} | ` +
-        `${round(pod.cpuCores, 2)} | ${round(pod.eventloopP99MaxMs)} ms | ${round(pod.rssMaxMb)} MB | ${round(pod.poolMax, 0)} |`,
+        `${round(pod.cpuCores, 2)} | ${round(pod.eventloopP99MaxMs)} ms | ${round(pod.rssMaxMb)} MB | ${pool(pod.poolMax)} |`,
     ),
     `| **total** | - | ${summary.totals.requests} | ${round(summary.totals.rps)} | ${summary.totals.errors} | ` +
       `${round(summary.totals.cpuCores, 2)} | ${round(summary.totals.eventloopP99MaxMs)} ms | ` +
-      `${round(summary.totals.rssMaxMb)} MB | ${round(summary.totals.poolMax, 0)} |`,
+      `${round(summary.totals.rssMaxMb)} MB | ${pool(summary.totals.poolMax)} |`,
   ];
   return lines.join("\n");
 }

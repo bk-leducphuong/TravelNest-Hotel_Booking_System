@@ -32,8 +32,9 @@ const sample = ({
     `# TYPE process_resident_memory_bytes gauge`,
     `process_resident_memory_bytes ${rss}`,
     `# TYPE db_pool_connections gauge`,
-    `db_pool_connections{state="in-use"} 2`,
+    `db_pool_connections{state="used"} 2`,
     `db_pool_connections{state="idle"} 8`,
+    `db_pool_connections{state="waiting"} 0`,
     `# TYPE http_request_duration_seconds histogram`,
     `http_request_duration_seconds_bucket{le="0.01"} 0`,
     `http_request_duration_seconds_bucket{le="0.1"} ${requests}`,
@@ -112,7 +113,7 @@ test("summarizeMetrics turns counter deltas into rps and cores per pod", () => {
   assert.equal(pod.cpuCores, 0.5);
   assert.equal(pod.eventloopP99MaxMs, 50);
   assert.equal(pod.rssMaxMb, 80);
-  assert.equal(pod.poolMax, 8);
+  assert.deepEqual(pod.poolMax, { used: 2, idle: 8, waiting: 0 });
   assert.equal(summary.totals.errorRate, 5 / 600);
 });
 
@@ -164,4 +165,24 @@ test("a pod that restarted mid-window does not produce a negative delta", () => 
   const [pod] = summarizeMetrics(rows).pods;
   assert.equal(pod.requests, 20);
   assert.equal(pod.cpuCores, 1 / 60);
+});
+
+test("pool states are reported separately so starvation is visible", () => {
+  const rows = [
+    sample({ ts: "2026-12-04T10:00:00.000Z" }),
+    sample({ ts: "2026-12-04T10:01:00.000Z" }),
+  ];
+  // The second sample is a saturated pool: every connection used, 787 queued.
+  rows[1].metrics = rows[1].metrics
+    .replace(
+      'db_pool_connections{state="used"} 2',
+      'db_pool_connections{state="used"} 10',
+    )
+    .replace(
+      'db_pool_connections{state="waiting"} 0',
+      'db_pool_connections{state="waiting"} 787',
+    );
+
+  const summary = summarizeMetrics(rows);
+  assert.deepEqual(summary.totals.poolMax, { used: 10, idle: 8, waiting: 787 });
 });
