@@ -4,6 +4,10 @@ metadata:
   name: api-config
 data:
   NODE_ENV: production
+  # Local/VM load tests issue thousands of requests; the per-IP limiter would
+  # cap them at RATE_LIMIT_MAX per window and the run would measure the limiter.
+  # Prod keeps the limiter; this overlay is never used for prod.
+  RATE_LIMIT_ENABLED: "false"
   PORT: "3000"
   METRICS_PORT: "9464"
   CLIENT_HOST: http://travelnest.local
