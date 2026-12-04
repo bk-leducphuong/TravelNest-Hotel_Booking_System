@@ -18,6 +18,10 @@ ACCOUNT_ID="${ACCOUNT_ID:-938ceca1e7de73dcb1f962d4c48a462e}"
 CFGDIR=/etc/cloudflared
 CREDS="${CFGDIR}/${TUNNEL_ID}.json"
 
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+# shellcheck source=../../versions.env
+source "${ROOT}/deploy/versions.env"
+
 log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 
 if [[ $EUID -ne 0 ]]; then
@@ -25,12 +29,16 @@ if [[ $EUID -ne 0 ]]; then
   exit 1
 fi
 
-log "Installing cloudflared (arm64)..."
+log "Installing cloudflared ${CLOUDFLARED_VERSION} (arm64)..."
 if ! command -v cloudflared >/dev/null 2>&1; then
-  curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64.deb -o /tmp/cloudflared.deb
+  curl -fsSL "https://github.com/cloudflare/cloudflared/releases/download/${CLOUDFLARED_VERSION}/cloudflared-linux-arm64.deb" -o /tmp/cloudflared.deb
   dpkg -i /tmp/cloudflared.deb >/dev/null 2>&1 || apt-get -fy install >/dev/null
 else
   echo "    already installed: $(cloudflared --version)"
+  installed_version="$(cloudflared --version | awk '{print $3}')"
+  if [[ "$installed_version" != "$CLOUDFLARED_VERSION" ]]; then
+    echo "    NOTE: installed ${installed_version}, deploy/versions.env pins ${CLOUDFLARED_VERSION}" >&2
+  fi
 fi
 
 log "Writing credentials file ${CREDS}..."

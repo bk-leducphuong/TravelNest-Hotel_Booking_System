@@ -45,8 +45,9 @@ per-workload manifests live in a single file instead of 12 near-identical ones.
    the `argocd` Application (`environments/prod/argocd.yaml`):
 
    ```bash
+   source deploy/versions.env
    helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace \
-     --version 10.10.2 \
+     --version "$ARGOCD_CHART_VERSION" \
      -f deploy/helm/platform/argo-cd/values-prod-k3s.yaml
    ```
 
@@ -135,6 +136,7 @@ Full guide: **[../docs/SECRETS.md](../docs/SECRETS.md)**. Short version:
 ```bash
 ./deploy/scripts/secrets/init-age-key.sh          # generate key + sops-age Secret
 cp deploy/k8s/.env.prod.example deploy/k8s/.env.prod && $EDITOR deploy/k8s/.env.prod
+make secrets-check                                # verify every template resolves
 ./deploy/scripts/secrets/seal-prod-secrets.sh     # render + encrypt (prod)
 
 # Local environment instead:
@@ -194,8 +196,10 @@ runs `sequelize-cli db:migrate` against the production database before the API
 rolls out. It reuses the `api-config` ConfigMap and `api-secret` Secret.
 
 > **First-install caveat:** a PreSync hook runs before the sync creates
-> `api-secret`, so on a brand-new cluster make sure the prod secrets exist
-> (apply them first) before the very first sync.
+> `api-secret`/`api-config` (and the Keycloak db-init Job has the same shape),
+> so a blank cluster deadlocks until those objects exist. The VPS bootstrap
+> pre-applies them (`deploy/scripts/secrets/preapply-prod-secrets.sh`); on an
+> existing cluster stuck on the hook, run `make preapply-secrets HOST=...`.
 
 ## Local environment (k3d)
 

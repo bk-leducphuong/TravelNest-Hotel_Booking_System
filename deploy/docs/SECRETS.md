@@ -48,7 +48,9 @@ Requirements: `age-keygen`, `sops`, `envsubst` (`gettext-base`), and `kubectl`.
 cp deploy/k8s/.env.prod.example deploy/k8s/.env.prod
 $EDITOR deploy/k8s/.env.prod
 
-# 3. Render and encrypt every secret.
+# 3. Check that every template resolves, then render and encrypt every secret.
+#    --check needs neither the age key nor sops and writes nothing.
+./deploy/scripts/secrets/seal-prod-secrets.sh --check
 ./deploy/scripts/secrets/seal-prod-secrets.sh
 
 # 4. Commit the generated secret.enc.yaml files.
@@ -94,6 +96,9 @@ install should use the same chart and values (drop the prod domain/ingress).
 ## Verify
 
 ```bash
+# Validate templates against the plaintext values without touching the key.
+make secrets-check
+
 # Point sops at the non-default age key location:
 export SOPS_AGE_KEY_FILE="$PWD/deploy/k8s/.age/keys.txt"
 

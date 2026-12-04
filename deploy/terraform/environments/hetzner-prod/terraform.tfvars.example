@@ -1,0 +1,32 @@
+# Copy to terraform.tfvars (gitignored by the Terraform tree) and edit.
+# HCLOUD_TOKEN must be exported; it is never stored here.
+
+server_name = "travelnest-test"
+
+# Existing hcloud SSH key (hcloud ssh-key list). It is injected for root and
+# cloud-init copies it to the deploy user.
+ssh_key_name = "my-key"
+
+# Only these CIDRs can reach tcp/22. Check your current address with:
+#   curl -4 https://api.ipify.org
+ssh_allow_cidrs = ["203.0.113.7/32"]
+
+# server_type = "cax21"
+# image       = "ubuntu-24.04"
+# location    = "hel1"
+# backups     = true
+
+# --- Cloudflare edge (opt-in, off by default) --------------------------------
+# Enabling DNS or Access against the LIVE zone creates duplicate records unless
+# the existing ones are imported first. Use a scratch zone first.
+#
+# CLOUDFLARE_API_TOKEN must be exported when this is enabled.
+#
+# enable_cloudflare    = true
+# cloudflare_zone_id   = "023e105f4ecef8ad9ca31a8372d0c353"
+# cloudflare_account_id = "f037e56e89293a057740de681ac9abbe"
+# cloudflare_tunnel_id = "f3cf83fa-a17c-4e1e-ae43-8c2774b0def8"
+# manage_dns    = true
+# manage_access = true
+# access_emails = ["you@example.com"]
+# manage_r2     = false

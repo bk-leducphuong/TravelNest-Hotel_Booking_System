@@ -1,0 +1,25 @@
+# Passed to `terraform init -backend-config=backend.hcl` when
+# backend.tf exists. Create the bucket first (Hetzner Object Storage):
+#
+#   hcloud object-storage ...  (or the Hetzner console)
+#
+# Credentials come from AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY in the
+# environment; do not commit them here.
+#
+# Terraform >= 1.10 supports S3 native locking (use_lockfile), which avoids a
+# DynamoDB table.
+
+bucket = "travelnest-tfstate"
+key    = "hetzner-prod/terraform.tfstate"
+region = "hel1"
+
+endpoints = {
+  s3 = "https://hel1.your-objectstorage.com"
+}
+
+skip_credentials_validation = true
+skip_region_validation      = true
+skip_requesting_account_id  = true
+skip_s3_checksum            = true
+use_path_style              = true
+use_lockfile                = true

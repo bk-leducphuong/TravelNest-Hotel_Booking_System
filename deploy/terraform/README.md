@@ -1,4 +1,10 @@
-# TravelNest Terraform (AWS)
+# TravelNest Terraform
+
+> **Live environment: Hetzner.** [`environments/hetzner-prod/`](environments/hetzner-prod/)
+> provisions the single CAX21 VPS and its 22-only firewall with the same
+> cloud-init used by `deploy/bootstrap/`. It stops at the infrastructure
+> boundary; Argo CD and the age-key handoff stay in the shell bootstrap. The AWS
+> tree described below remains the alternate managed-data target.
 
 Terraform owns the **cloud infrastructure, the cluster, the platform add-ons,
 and the Argo CD bootstrap** for the `aws-prod` environment. First-party

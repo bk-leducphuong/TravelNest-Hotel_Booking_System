@@ -14,7 +14,8 @@ KSOPS config change through Git too.
 | ------------------------------- | ------------------- | ---------------------- |
 | **Kubernetes + Argo CD**        | `deploy/k8s/`       | **Active** (only path) |
 | Hetzner VPS (k3s + cloudflared) | `deploy/hetzner/`   | Active                 |
-| Terraform (managed cloud tier)  | `deploy/terraform/` | Optional / alternate   |
+| Terraform (Hetzner VPS)         | `deploy/terraform/environments/hetzner-prod/` | Active |
+| Terraform (managed cloud tier)  | `deploy/terraform/` (AWS) | Optional / alternate |
 
 The live cluster is a single-node **k3s** cluster on a Hetzner CAX21 VPS (ARM64).
 MySQL, Redis, NATS and Keycloak run **in-cluster**; media and MySQL backups live
@@ -61,8 +62,10 @@ To bootstrap Argo CD on a cluster:
 ```bash
 # prod — first install only; afterwards Argo CD manages itself from
 # deploy/k8s/environments/prod/argocd.yaml (bump the chart there to upgrade)
+source deploy/versions.env
 helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace \
-  --version 10.10.2 -f deploy/helm/platform/argo-cd/values-prod-k3s.yaml
+  --version "$ARGOCD_CHART_VERSION" \
+  -f deploy/helm/platform/argo-cd/values-prod-k3s.yaml
 kubectl apply -n argocd -f deploy/k8s/bootstrap/argocd/root-application.yaml
 
 # local (k3d) — bootstrapped from upstream manifests
@@ -112,10 +115,30 @@ in the sealed secrets (see [`docs/R2_MIGRATION.md`](docs/R2_MIGRATION.md)).
 
 ## Scripts
 
+`deploy/versions.env` pins every version the deployment path installs (k3s,
+Helm, the Argo CD chart, cloudflared, and the MySQL/AWS CLI images). Shell
+scripts source it; the chart version is mirrored in
+`deploy/k8s/environments/prod/argocd.yaml` and must be kept in sync.
+
+`deploy/bootstrap/` stages a brand-new VPS in two commands
+([README](bootstrap/README.md)):
+
+- `cloud-init.yaml` — host preparation plus pinned k3s and Helm; no secrets.
+- `bootstrap-host.sh` — creates the server and the 22-only firewall via `hcloud`.
+- `bootstrap-cluster.sh` — Argo CD, the `sops-age` Secret and the root Application.
+- `render-cloud-init.sh` — fills the pinned versions into the template.
+- `push-sops-age.sh` (in `scripts/secrets/`) — streams the age key into the cluster.
+
 `deploy/scripts/` contains:
 
 - `ci/update-image-tag.sh` — rewrites a `newTag` in a kustomization file (used by
   the CI promotion step).
+- `restore/restore-prod.sh` — guarded restore of a nightly dump
+  (`make restore`); see
+  [`k8s/maintenance/restore/README.md`](k8s/maintenance/restore/README.md).
+- `verify-prod.sh` — read-only end-to-end check of a deployed environment
+  (`make verify-prod`): nodes, PVCs, rollouts, Argo CD Applications, backups,
+  public HTTP endpoints, Grafana Cloud and the local age key.
 - `secrets/` — SOPS + age key generation and prod/local secret sealing.
 - `validate-manifests.sh` — renders every Kustomize target and schema-checks it
   with `kubeconform` (run in the `Validate Deploy Manifests` workflow).

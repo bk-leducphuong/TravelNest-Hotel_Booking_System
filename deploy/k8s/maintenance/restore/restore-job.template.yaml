@@ -1,0 +1,211 @@
+# Restore a nightly MySQL dump into the prod database.
+#
+# Rendered by deploy/scripts/restore/restore-prod.sh, which fills in its
+# double-underscore tokens, and applied to the cluster over SSH. Not referenced
+# by any kustomization or Application, so Argo CD never reconciles or prunes it.
+#
+# Three containers coordinate through marker files on a shared emptyDir:
+#   transfer  download + verify the dump, upload the pre-restore snapshot
+#   predump   refuse a non-empty target unless allowed, snapshot first
+#   restore   recreate the database, import, verify, mark done
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restore
+  labels:
+    app.kubernetes.io/name: restore
+    app.kubernetes.io/component: maintenance
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 7200
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: restore
+        app.kubernetes.io/component: maintenance
+    spec:
+      restartPolicy: Never
+      containers:
+        # 1. Download the dump from R2 and wait for the pre-restore snapshot to
+        #    reach the bucket before letting the restore start.
+        - name: transfer
+          image: __AWS_CLI_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              bucket=travelnest-backups
+              echo "downloading s3://${bucket}/__DUMP__"
+              aws --endpoint-url "${S3_ENDPOINT}" s3 cp \
+                "s3://${bucket}/__DUMP__" /backup/restore.sql.gz
+              gzip -t /backup/restore.sql.gz
+              echo "download verified"
+              touch /backup/.downloaded
+
+              i=0
+              while [ ! -f /backup/.predump-done ] && [ ! -f /backup/.predump-failed ]; do
+                i=$((i + 1))
+                if [ "$i" -gt 450 ]; then
+                  echo "timed out waiting for the pre-restore step" >&2
+                  exit 1
+                fi
+                sleep 2
+              done
+              if [ -f /backup/.predump-failed ]; then
+                echo "pre-restore step refused; not uploading anything" >&2
+                exit 1
+              fi
+
+              if [ -f /backup/pre-restore.sql.gz ]; then
+                echo "uploading pre-restore snapshot"
+                aws --endpoint-url "${S3_ENDPOINT}" s3 cp \
+                  /backup/pre-restore.sql.gz \
+                  "s3://${bucket}/pre-restore/__PRE_RESTORE_KEY__"
+              else
+                echo "no pre-restore snapshot (target database was empty)"
+              fi
+              touch /backup/.safe-to-restore
+
+              i=0
+              while [ ! -f /backup/.restored ]; do
+                i=$((i + 1))
+                if [ "$i" -gt 450 ]; then
+                  echo "timed out waiting for the restore to finish" >&2
+                  exit 1
+                fi
+                sleep 2
+              done
+              echo "transfer container done"
+          envFrom:
+            - secretRef:
+                name: backup-secret
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+        # 2. Guard the target and snapshot it before anything is dropped.
+        - name: predump
+          image: __MYSQL_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              i=0
+              while [ ! -f /backup/.downloaded ]; do
+                i=$((i + 1))
+                if [ "$i" -gt 450 ]; then
+                  echo "timed out waiting for the dump download" >&2
+                  touch /backup/.predump-failed
+                  exit 1
+                fi
+                sleep 2
+              done
+
+              count="$(mysql -h mysql -u root -p"${MYSQL_ROOT_PASSWORD}" -N -B \
+                -e "SELECT COUNT(*) FROM information_schema.tables \
+                    WHERE table_schema = '${MYSQL_DATABASE}'")"
+              echo "existing tables in ${MYSQL_DATABASE}: ${count}"
+
+              if [ "$count" -gt 0 ]; then
+                if [ "${ALLOW_NONEMPTY}" != "1" ]; then
+                  echo "refusing to replace a non-empty ${MYSQL_DATABASE}." >&2
+                  echo "Set ALLOW_NONEMPTY=1 (after stopping api/worker) to snapshot and replace it." >&2
+                  touch /backup/.predump-failed
+                  exit 1
+                fi
+                echo "snapshotting ${MYSQL_DATABASE} before restore"
+                mysqldump -h mysql -u root -p"${MYSQL_ROOT_PASSWORD}" \
+                  --single-transaction --routines --triggers "${MYSQL_DATABASE}" \
+                  | gzip > /backup/pre-restore.sql.gz
+                echo "pre-restore snapshot written: $(du -h /backup/pre-restore.sql.gz | cut -f1)"
+              fi
+              touch /backup/.predump-done
+          env:
+            - name: ALLOW_NONEMPTY
+              value: "__ALLOW_NONEMPTY__"
+          envFrom:
+            - configMapRef:
+                name: mysql-config
+            - secretRef:
+                name: mysql-secret
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+        # 3. Recreate the database, import the dump, restore grants and verify.
+        - name: restore
+          image: __MYSQL_IMAGE__
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              i=0
+              while [ ! -f /backup/.safe-to-restore ]; do
+                i=$((i + 1))
+                if [ "$i" -gt 450 ]; then
+                  echo "timed out waiting for the transfer/pre-restore steps" >&2
+                  exit 1
+                fi
+                sleep 2
+              done
+
+              run_mysql() {
+                mysql -h mysql -u root -p"${MYSQL_ROOT_PASSWORD}" "$@"
+              }
+
+              echo "recreating ${MYSQL_DATABASE}"
+              run_mysql -e "DROP DATABASE IF EXISTS \`${MYSQL_DATABASE}\`;
+                CREATE DATABASE \`${MYSQL_DATABASE}\`
+                  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+              echo "importing the dump"
+              gunzip -c /backup/restore.sql.gz | run_mysql "${MYSQL_DATABASE}"
+
+              echo "restoring grants for ${MYSQL_USER}"
+              run_mysql -e "GRANT ALL PRIVILEGES ON \`${MYSQL_DATABASE}\`.*
+                TO '${MYSQL_USER}'@'%'; FLUSH PRIVILEGES;"
+
+              tables="$(run_mysql -N -B -e "SELECT COUNT(*) FROM information_schema.tables
+                WHERE table_schema = '${MYSQL_DATABASE}'")"
+              echo "restore complete: ${tables} tables in ${MYSQL_DATABASE}"
+              if [ "$tables" -eq 0 ]; then
+                echo "restored database has no tables" >&2
+                exit 1
+              fi
+              touch /backup/.restored
+          envFrom:
+            - configMapRef:
+                name: mysql-config
+            - secretRef:
+                name: mysql-secret
+          volumeMounts:
+            - name: backup
+              mountPath: /backup
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+      volumes:
+        - name: backup
+          emptyDir: {}

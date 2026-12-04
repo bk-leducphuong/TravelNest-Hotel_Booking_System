@@ -1,7 +1,10 @@
 ENV_FILE ?= server/.env.development
 ARGS ?=
 
-.PHONY: infra-mysql infra-redis infra-minio infra-check \
+.PHONY: infra-mysql infra-redis infra-minio infra-check secrets-check \
+	bootstrap-host bootstrap-cluster secrets-push preapply-secrets restore \
+	verify-prod \
+	secrets-push-cloudflared \
 	loadtest loadtest-local loadtest-smoke loadtest-funnel loadtest-funnel-pay \
 	loadtest-remote loadtest-cleanup loadtest-cleanup-local \
 	loadtest-capacity loadtest-matrix loadtest-compare \
@@ -17,6 +20,66 @@ infra-redis:
 
 infra-minio:
 	ENV_FILE="$(ENV_FILE)" server/scripts/infra/minio.sh $(ARGS)
+
+# Validate the prod secret templates against deploy/k8s/.env.prod without
+# needing the age key or writing anything. Check another file with
+#   make secrets-check ARGS=deploy/k8s/.env.prod.example
+secrets-check:
+	@./deploy/scripts/secrets/seal-prod-secrets.sh --check $(ARGS)
+
+# --- New-VPS bootstrap (see deploy/bootstrap/README.md) -------------------
+# Step 1 creates the server and lets cloud-init prepare it.
+#   make bootstrap-host SSH_KEY_NAME=my-key            (add DRY_RUN=1 to preview)
+# Step 2 installs Argo CD, hands over the age key and applies the root app.
+#   make bootstrap-cluster HOST=travelnest-test
+# Re-send only the age key:
+#   make secrets-push HOST=travelnest-test
+HOST ?=
+REF ?= master
+SSH_USER ?= deploy
+
+bootstrap-host:
+	@SSH_KEY_NAME="$(SSH_KEY_NAME)" NAME="$(NAME)" TYPE="$(TYPE)" IMAGE="$(IMAGE)" \
+		LOCATION="$(LOCATION)" SSH_ALLOW_CIDR="$(SSH_ALLOW_CIDR)" \
+		FIREWALL_NAME="$(FIREWALL_NAME)" CLOUD_INIT_TIMEOUT="$(CLOUD_INIT_TIMEOUT)" \
+		DRY_RUN="$(DRY_RUN)" ./deploy/bootstrap/bootstrap-host.sh $(ARGS)
+
+bootstrap-cluster:
+	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" REF="$(REF)" \
+		SKIP_SECRETS="$(SKIP_SECRETS)" ADOPT="$(ADOPT)" TIMEOUT="$(TIMEOUT)" \
+		./deploy/bootstrap/bootstrap-cluster.sh $(ARGS)
+
+secrets-push:
+	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" ROTATE="$(ROTATE)" DRY_RUN="$(DRY_RUN)" \
+		./deploy/scripts/secrets/push-sops-age.sh $(ARGS)
+
+# Copy the host tunnel credentials into the cluster for the in-cluster
+# cloudflared Deployment (see deploy/k8s/infra/cloudflared/README.md).
+secrets-push-cloudflared:
+	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" TUNNEL_ID="$(TUNNEL_ID)" DRY_RUN="$(DRY_RUN)" \
+		./deploy/scripts/secrets/push-cloudflared-credentials.sh $(ARGS)
+
+# bootstrap-cluster runs this automatically (PRE_APPLY=1). Use it directly to
+# unblock a sync that is already stuck on a PreSync hook.
+preapply-secrets:
+	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" DRY_RUN="$(DRY_RUN)" \
+		./deploy/scripts/secrets/preapply-prod-secrets.sh $(ARGS)
+
+# Restore a nightly dump. Stop api/worker first or Argo will keep writing:
+#   make restore HOST=travelnest-test DUMP=travelnest-20261201T021500Z.sql.gz \
+#     ALLOW_NONEMPTY=1 CONFIRM=travelnest
+restore:
+	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" DUMP="$(DUMP)" CONFIRM="$(CONFIRM)" \
+		ALLOW_NONEMPTY="$(ALLOW_NONEMPTY)" ALLOW_WRITERS="$(ALLOW_WRITERS)" \
+		FORCE="$(FORCE)" KEEP="$(KEEP)" TIMEOUT="$(TIMEOUT)" DRY_RUN="$(DRY_RUN)" \
+		./deploy/scripts/restore/restore-prod.sh $(ARGS)
+
+# Read-only end-to-end check of a deployed environment.
+#   make verify-prod HOST=travelnest-test EXPECTED_APPS=16
+verify-prod:
+	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" EXPECTED_APPS="$(EXPECTED_APPS)" \
+		SKIP_HTTP="$(SKIP_HTTP)" SKIP_METRICS="$(SKIP_METRICS)" \
+		SKIP_SOPS="$(SKIP_SOPS)" ./deploy/scripts/verify-prod.sh $(ARGS)
 
 infra-check:
 	@missing=0; \

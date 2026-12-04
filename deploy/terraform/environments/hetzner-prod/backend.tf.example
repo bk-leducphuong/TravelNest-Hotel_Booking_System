@@ -1,0 +1,10 @@
+# Optional remote state. Copy to backend.tf and run:
+#   cp backend.hcl.example backend.hcl    # edit with the real bucket/endpoint
+#   terraform init -backend-config=backend.hcl -migrate-state
+#
+# Without this file Terraform keeps terraform.tfstate next to the configuration
+# (gitignored). That is fine for a single operator; use remote state before a
+# second person or CI applies.
+terraform {
+  backend "s3" {}
+}

@@ -43,6 +43,12 @@ spec:
           - name: travelnest-reloader
             path: deploy/k8s/infra/reloader
             wave: "10"
+          # In-cluster Cloudflare Tunnel (two connectors). It reuses the
+          # locally-managed tunnel credentials, pushed out of band with
+          # `make secrets-push-cloudflared`. See deploy/k8s/infra/cloudflared.
+          - name: travelnest-cloudflared
+            path: deploy/k8s/infra/cloudflared
+            wave: "10"
           - name: travelnest-analytics
             path: deploy/k8s/apps/analytics/overlays/prod
             wave: "20"
