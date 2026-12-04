@@ -1,7 +1,8 @@
-%%{init: {"theme": "base", "themeVariables": {"fontSize": "14px"}, "flowchart": {"wrappingWidth": 330, "nodeSpacing": 45, "rankSpacing": 60}}}%%
 flowchart TB
   %% TravelNest — where each piece lives after setup.
-  %% Shows the split between the operator laptop, the VPS host, k3s and managed services.
+  %% Shows the operator laptop, the VPS host, k3s and the managed services.
+  %% The in-cluster tunnel is the primary connector; the host unit is the
+  %% cutover source and rollback path.
 
   classDef external fill:#f5f3ff,stroke:#7c3aed,stroke-width:1px,color:#2e1065
   classDef host fill:#fff7ed,stroke:#ea580c,stroke-width:1px,color:#431407
@@ -27,21 +28,31 @@ flowchart TB
   end
 
   subgraph VPS["Hetzner CAX21 · travelnest-test · Ubuntu 24.04 ARM64"]
-    cloudflared["cloudflared.service<br/>config.yml + credentials.json<br/>listens outbound only"]
-    portfwd["travelnest-portforward@mysql / @redis<br/>loopback 13306 / 16379"]
+    subgraph FALLBACK["Host fallback — cutover and rollback only"]
+      cfhost["cloudflared.service<br/>config.yml + credentials.json"]
+      portfwd["travelnest-portforward@mysql / @redis<br/>loopback 13306 / 16379"]
+    end
 
     subgraph K3S["k3s — single node, default local-path storage"]
+      cfpods["cloudflared Deployment · 2 replicas<br/>config ConfigMap + /ready probes"]
+      cfcreds["Secret cloudflared-credentials<br/>pushed from the host file"]
       traefik["Traefik<br/>published on host :80"]
+
       subgraph ARGONS["argocd namespace"]
         argo["Argo CD<br/>app-controller + repo-server"]
         ksops["KSOPS plugin<br/>SOPS_AGE_KEY_FILE"]
         sopsage["Secret sops-age<br/>age private key copy"]
         sopsage --> ksops --> argo
       end
+
       subgraph APPNS["travelnest namespace"]
         apps["frontend · admin-client · superadmin-client<br/>api · worker · analytics · media<br/>reloader"]
         infra[("mysql · redis · nats · keycloak<br/>PVCs on node disk")]
       end
+
+      cfcreds -.-> cfpods
+      cfpods -->|"HTTP + Host header"| traefik
+      cfpods -->|"raw TCP"| infra
       traefik --> apps
       apps --> infra
       argo -->|"apply rendered manifests"| apps
@@ -54,18 +65,20 @@ flowchart TB
   agekey -.->|"restored to"| sopsage
   seal -.->|"sealed secrets"| gh
   ghcr -->|"image pull"| apps
-  cfdns -->|"public traffic"| cloudflared
-  cloudflared -->|"HTTP + Host header"| traefik
-  cloudflared -->|"raw TCP"| portfwd
-  portfwd -->|"svc/mysql · svc/redis"| infra
+  cfdns -->|"public traffic"| cfpods
+  cfdns -.->|"fallback connector"| cfhost
+  cfhost -.->|"HTTP + Host header"| traefik
+  cfhost -.->|"raw TCP"| portfwd
+  portfwd -.-> infra
   cfdns -.->|"Access gate"| argo
   apps -->|"media + SQL dumps"| r2
   apps -->|"metrics"| gc
 
   class agekey,envprod,seal laptop
-  class agekey secret
+  class agekey,cfcreds,sopsage secret
   class gh,ghcr,cfdns,r2,gc external
-  class cloudflared,portfwd host
-  class traefik,argo,ksops cluster
-  class sopsage secret
+  class cfhost,portfwd host
+  class cfpods,traefik,argo,ksops cluster
   class apps,infra data
+
+  style FALLBACK fill:#fef2f2,stroke:#dc2626,stroke-dasharray: 5 5
