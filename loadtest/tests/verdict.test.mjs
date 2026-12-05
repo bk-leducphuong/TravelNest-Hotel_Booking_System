@@ -243,6 +243,10 @@ test("CLI writes verdict.json and keeps correctness not-applicable for a read ru
   assert.equal(verdict.overall.status, "pass");
   assert.equal(verdict.dimensions.correctness.status, "not-applicable");
   assert.equal(verdict.dimensions.evidence.status, "pass");
+  const manifest = JSON.parse(
+    readFileSync(path.join(dir, "manifest.json"), "utf8"),
+  );
+  assert.equal(manifest.artifacts.verdict, "verdict.json");
 });
 
 test("CLI marks a write run without verification inconclusive", () => {

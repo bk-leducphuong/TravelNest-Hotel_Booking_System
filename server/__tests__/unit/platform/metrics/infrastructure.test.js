@@ -1,3 +1,4 @@
+const { EventEmitter } = require('events');
 const { createMetrics } = require('@platform/metrics');
 const {
   acquisitionFailureReason,
@@ -5,7 +6,6 @@ const {
   instrumentSequelizeAcquisition,
 } = require('@platform/metrics/infrastructure/pool.metrics');
 const { instrumentWorker } = require('@platform/metrics/infrastructure/queue.metrics');
-const { EventEmitter } = require('events');
 const {
   QUEUE_STATES,
   createQueueGauges,

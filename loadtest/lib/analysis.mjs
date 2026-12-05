@@ -765,9 +765,12 @@ export function analyzeMatrix(matrix, { runs = [] } = {}) {
     schemaVersion: ANALYSIS_SCHEMA_VERSION,
     matrixId: matrix.matrixId ?? null,
     target: matrix.target ?? null,
+    variant: matrix.variant ?? null,
     lastPassingRate: matrix.lastPassingRate ?? null,
     firstFailingRate: matrix.firstFailingRate ?? null,
     lowerBoundOnly: matrix.lowerBoundOnly === true,
+    confirmation: matrix.confirmation ?? null,
+    mixedRates: matrix.mixedRates ?? [],
     rates: [...groups.entries()]
       .map(([rate, entries]) => ({
         rate: rate === "null" ? null : Number(rate),

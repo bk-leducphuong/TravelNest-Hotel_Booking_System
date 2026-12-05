@@ -12,7 +12,11 @@
  * single-process scalars, not distributions.
  */
 
-import { parsePromText, quantileFromBuckets } from "./vm-metrics.mjs";
+import {
+  parsePromText,
+  quantileFromBuckets,
+  summarizeMetrics,
+} from "./vm-metrics.mjs";
 
 function numeric(value) {
   const parsed = Number(value);
@@ -175,53 +179,82 @@ function summarizeWorker(samples) {
     return unavailable(error ?? "no worker samples");
   }
 
+  // Keep instances separate: a queue gauge is cluster-wide and must not be
+  // summed across workers, while CPU counters are per process and must be
+  // differenced per process before summing.
+  const byInstance = new Map();
+  for (const sample of ordered) {
+    const instance = sample.instance ?? "unknown";
+    if (!byInstance.has(instance)) byInstance.set(instance, []);
+    byInstance.get(instance).push({
+      ts: sample.ts,
+      parsed: parseWorkerMetrics(sample.body),
+    });
+  }
+
   const parsed = ordered.map((sample) => parseWorkerMetrics(sample.body));
-  const first = parsed[0];
-  const last = parsed[parsed.length - 1];
-  const seconds =
-    (Date.parse(ordered[ordered.length - 1].ts) - Date.parse(ordered[0].ts)) /
-    1000;
-
-  const cpuDelta =
-    first.cpuSeconds !== null && last.cpuSeconds !== null
-      ? last.cpuSeconds - first.cpuSeconds
-      : null;
-
   const max = (key) =>
     parsed.reduce((value, entry) => {
       const current = entry[key];
       return current !== null && current > value ? current : value;
     }, 0);
 
+  let cpuSeconds = 0;
+  let cpuCores = 0;
+  let cpuObserved = false;
+  let cpuReset = false;
   const waitBuckets = new Map();
-  for (const [le, count] of last.jobWaitBuckets) {
-    const previous = first.jobWaitBuckets.get(le) ?? 0;
-    waitBuckets.set(le, count >= previous ? count - previous : count);
+  const outcomes = {};
+
+  for (const entries of byInstance.values()) {
+    const first = entries[0].parsed;
+    const last = entries[entries.length - 1].parsed;
+    const seconds =
+      (Date.parse(entries[entries.length - 1].ts) - Date.parse(entries[0].ts)) /
+      1000;
+
+    if (first.cpuSeconds !== null && last.cpuSeconds !== null) {
+      const delta = last.cpuSeconds - first.cpuSeconds;
+      if (delta < 0) {
+        cpuReset = true;
+        cpuSeconds += last.cpuSeconds;
+      } else {
+        cpuSeconds += delta;
+        cpuObserved = true;
+        if (seconds > 0) cpuCores += delta / seconds;
+      }
+    }
+
+    for (const [le, count] of last.jobWaitBuckets) {
+      const previous = first.jobWaitBuckets.get(le) ?? 0;
+      const delta = count >= previous ? count - previous : count;
+      waitBuckets.set(le, (waitBuckets.get(le) ?? 0) + delta);
+    }
+
+    for (const status of new Set([
+      ...Object.keys(first.jobOutcomes),
+      ...Object.keys(last.jobOutcomes),
+    ])) {
+      const delta =
+        (last.jobOutcomes[status] ?? 0) - (first.jobOutcomes[status] ?? 0);
+      outcomes[status] =
+        (outcomes[status] ?? 0) +
+        (delta >= 0 ? delta : (last.jobOutcomes[status] ?? 0));
+    }
   }
+
   const waitBucketList = [...waitBuckets.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([le, count]) => ({ le, count }));
   const waitCount = waitBuckets.get(Infinity) ?? 0;
 
-  const outcomes = {};
-  for (const status of new Set([
-    ...Object.keys(first.jobOutcomes),
-    ...Object.keys(last.jobOutcomes),
-  ])) {
-    const delta =
-      (last.jobOutcomes[status] ?? 0) - (first.jobOutcomes[status] ?? 0);
-    outcomes[status] = delta >= 0 ? delta : (last.jobOutcomes[status] ?? 0);
-  }
-
   return {
     status: "observed",
     samples: ordered.length,
-    instances: [...new Set(ordered.map((sample) => sample.instance))],
-    cpuCores:
-      cpuDelta !== null && cpuDelta >= 0 && seconds > 0
-        ? cpuDelta / seconds
-        : null,
-    cpuCounterReset: cpuDelta !== null && cpuDelta < 0,
+    instances: [...byInstance.keys()],
+    cpuSeconds: cpuObserved ? cpuSeconds : null,
+    cpuCores: cpuObserved ? cpuCores : null,
+    cpuCounterReset: cpuReset,
     rssMaxMb: max("rssBytes") / (1024 * 1024),
     eventloopP99MaxMs: max("eventloopP99Seconds") * 1000,
     poolWaitingMax: parsed.reduce(
@@ -692,12 +725,37 @@ function summarizeContainers(samples) {
 }
 
 /**
+ * API pods are collected by `vm-metrics-scraper.sh` as `{pod,metrics}` lines,
+ * while worker/MySQL/Redis lines carry a `source`. Recognize the API shape here
+ * so one attach step can produce the evidence the verdict needs.
+ */
+function summarizeApi(samples) {
+  const raw = samples.filter((sample) => typeof sample.metrics === "string");
+  if (raw.length === 0) {
+    return unavailable("no per-pod API metrics samples");
+  }
+  const summary = summarizeMetrics(raw);
+  if (!summary.pods || summary.pods.length === 0) {
+    return unavailable("API samples were present but did not parse");
+  }
+  return {
+    status: "observed",
+    ...summary,
+  };
+}
+
+/**
  * @param {Array<{ts:string,source:string,instance?:string,body?:string,error?:string}>} samples
  * @param {{from?:string,to?:string}} [window]
  */
 export function summarizeTelemetry(samples, window = {}) {
   const selected = selectWindow(
-    samples.filter((sample) => sample && typeof sample.source === "string"),
+    samples.filter(
+      (sample) =>
+        sample &&
+        (typeof sample.source === "string" ||
+          typeof sample.metrics === "string"),
+    ),
     window,
   );
 
@@ -708,6 +766,7 @@ export function summarizeTelemetry(samples, window = {}) {
   }
 
   const sources = {
+    api: summarizeApi(selected),
     worker: summarizeWorker(bySource.get("worker") ?? []),
     mysql: summarizeMysql(bySource.get("mysql") ?? []),
     redis: summarizeRedis(bySource.get("redis") ?? []),

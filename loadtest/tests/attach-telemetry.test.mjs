@@ -65,6 +65,7 @@ test("attach copies collector files, summarizes the run window and links the art
   // The 09:59 sample is outside the manifest window.
   assert.equal(summary.sources.redis.usedMemoryMaxMb < 1, true);
   assert.deepEqual(summary.missing, [
+    "api",
     "worker",
     "containers",
     "node",

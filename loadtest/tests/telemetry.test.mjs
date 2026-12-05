@@ -181,6 +181,7 @@ test("worker summary turns the CPU counter into cores and keeps the worst tail",
   assert.equal(worker.jobWaitP95Ms, 1000);
   assert.deepEqual(worker.jobOutcomes, { completed: 10, failed: 1 });
   assert.deepEqual(summary.missing, [
+    "api",
     "mysql",
     "redis",
     "containers",
@@ -188,6 +189,43 @@ test("worker summary turns the CPU counter into cores and keeps the worst tail",
     "pods",
     "generator",
   ]);
+});
+
+test("worker summaries keep instances separate for CPU but not for cluster-wide queues", () => {
+  const samples = [
+    {
+      ts: "2026-12-06T10:00:00.000Z",
+      source: "worker",
+      instance: "w1",
+      body: workerBody({ cpu: 0, queue: 10, waittotal: 0 }),
+    },
+    {
+      ts: "2026-12-06T10:01:00.000Z",
+      source: "worker",
+      instance: "w1",
+      body: workerBody({ cpu: 60, queue: 10, waittotal: 1 }),
+    },
+    {
+      ts: "2026-12-06T10:00:00.000Z",
+      source: "worker",
+      instance: "w2",
+      body: workerBody({ cpu: 100, queue: 10, waittotal: 5 }),
+    },
+    {
+      ts: "2026-12-06T10:01:00.000Z",
+      source: "worker",
+      instance: "w2",
+      body: workerBody({ cpu: 160, queue: 10, waittotal: 8 }),
+    },
+  ];
+  const worker = summarizeTelemetry(samples).sources.worker;
+
+  assert.equal(worker.cpuCores, 2);
+  assert.equal(worker.cpuSeconds, 120);
+  // Each exposition has two queues at 10, so the worst instance is 20; a sum
+  // across the two worker instances would be 40.
+  assert.equal(worker.queuesMax.waiting, 20);
+  assert.equal(worker.jobWaitSamples, 4);
 });
 
 test("a MySQL Uptime that goes backwards is reported as a restart", () => {
@@ -280,6 +318,7 @@ test("failed sources are unavailable with a reason, never zero usage", () => {
   assert.equal(summary.sources.redis.status, "unavailable");
   assert.equal(summary.sources.redis.detail, "redis INFO failed");
   assert.deepEqual(summary.missing, [
+    "api",
     "worker",
     "mysql",
     "redis",
@@ -289,6 +328,7 @@ test("failed sources are unavailable with a reason, never zero usage", () => {
     "generator",
   ]);
   assert.deepEqual(telemetryStatuses(summary), {
+    api: "unavailable",
     worker: "unavailable",
     mysql: "unavailable",
     redis: "unavailable",
@@ -428,6 +468,37 @@ test("pod samples surface restarts and not-ready containers", () => {
   assert.deepEqual(pods.notReadyPods, []);
   assert.equal(pods.worstRestarts, 2);
   assert.equal(pods.podsObserved, 2);
+});
+
+test("API scraper lines become an observed api source in the same summary", () => {
+  const body = (requests) =>
+    [
+      "# TYPE http_requests_total counter",
+      `http_requests_total{method="GET",route="/a",status_code="200"} ${requests}`,
+      "# TYPE http_request_duration_seconds histogram",
+      `http_request_duration_seconds_bucket{le="0.1"} ${requests}`,
+      `http_request_duration_seconds_bucket{le="+Inf"} ${requests}`,
+    ].join("\n");
+
+  const summary = summarizeTelemetry([
+    {
+      ts: "2026-12-06T10:00:00.000Z",
+      pod: "api-1",
+      ip: "10.0.0.1",
+      metrics: body(100),
+    },
+    {
+      ts: "2026-12-06T10:01:00.000Z",
+      pod: "api-1",
+      ip: "10.0.0.1",
+      metrics: body(700),
+    },
+  ]);
+
+  assert.equal(summary.sources.api.status, "observed");
+  assert.equal(summary.sources.api.totals.requests, 600);
+  assert.equal(summary.sources.api.totals.rps, 10);
+  assert.equal(telemetryStatuses(summary).api, "observed");
 });
 
 test("summarizeTelemetry respects the window and keeps the worst container sample", () => {
