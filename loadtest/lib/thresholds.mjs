@@ -35,6 +35,8 @@ export const MIN_SAMPLES = Object.freeze({
   // Contention has few requests by design; correctness is verified from the
   // database, not from percentile sample size, so there is no minimum count.
   contention: 0,
+  // Refund runs are fixture-sized; correctness comes from the financial verifier.
+  refund: 0,
   // Endurance profiles need enough samples for a stable percentile over hours.
   soak: 2000,
   spike: 2000,

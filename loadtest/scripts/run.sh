@@ -80,6 +80,10 @@ if [[ "${suite}" == "contention" ]]; then
   exec "${SCRIPT_DIR}/run-contention.sh" "$@"
 fi
 
+if [[ "${suite}" == "refund" ]]; then
+  exec "${SCRIPT_DIR}/run-refund.sh" "$@"
+fi
+
 if [[ "${generator}" == "hetzner" ]]; then
   exec "${SCRIPT_DIR}/run-on-hetzner.sh" "$@"
 fi
