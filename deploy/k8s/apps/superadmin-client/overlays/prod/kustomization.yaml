@@ -9,4 +9,4 @@ images:
     newName: docker.io/leducphuong/travelnest-superadmin
     # Managed by CI promotion (deploy/scripts/ci/update-image-tag.sh):
     # rewritten to an immutable sha-<commit> tag. Do not hand-edit.
-    newTag: sha-9e3d457
+    newTag: sha-4549586
