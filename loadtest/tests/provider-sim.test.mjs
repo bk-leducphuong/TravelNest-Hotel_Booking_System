@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -10,6 +11,8 @@ import {
   parseJournal,
   verifyProviderEffects,
 } from "../lib/provider-journal.mjs";
+
+const require = createRequire(import.meta.url);
 
 function stateDir() {
   return mkdtempSync(path.join(tmpdir(), "tn-provider-"));
@@ -317,6 +320,75 @@ test("webhooks are signed with the real verification scheme", async () => {
 
   await simulator.close();
   await new Promise((resolve) => receiver.close(resolve));
+});
+
+test("the real Stripe SDK speaks to the simulator over HTTP", async () => {
+  const { simulator, base } = await start();
+  const stripe = require("stripe")("sk_test_simulator", {
+    host: "127.0.0.1",
+    port: simulator.port,
+    protocol: "http",
+    apiVersion: "2024-12-18.acacia",
+    maxNetworkRetries: 0,
+  });
+
+  const customer = await stripe.customers.create({
+    email: "loadtest@example.com",
+    name: "Load Test",
+    metadata: { fixture: "sdk" },
+  });
+  assert.match(customer.id, /^cus_sim_/);
+
+  const intent = await stripe.paymentIntents.create(
+    {
+      amount: 2500,
+      currency: "usd",
+      customer: customer.id,
+      metadata: { booking_id: "sdk-booking" },
+    },
+    { idempotencyKey: "sdk-pi-1" },
+  );
+  assert.equal(intent.status, "requires_payment_method");
+
+  const confirmed = await stripe.paymentIntents.confirm(intent.id, {
+    payment_method: "pm_card_visa",
+  });
+  assert.equal(confirmed.status, "succeeded");
+  assert.match(confirmed.latest_charge, /^ch_sim_/);
+
+  const refund = await stripe.refunds.create(
+    { charge: confirmed.latest_charge, amount: 1000 },
+    { idempotencyKey: "sdk-refund-1" },
+  );
+  assert.equal(refund.status, "succeeded");
+  assert.equal((await stripe.refunds.retrieve(refund.id)).id, refund.id);
+
+  const account = await stripe.accounts.create({
+    type: "express",
+    country: "US",
+    metadata: { owner: "loadtest" },
+  });
+  assert.match(account.id, /^acct_sim_/);
+  const transfer = await stripe.transfers.create(
+    {
+      amount: 900,
+      currency: "usd",
+      destination: account.id,
+      metadata: { payout_id: "payout-sdk" },
+    },
+    { idempotencyKey: "sdk-transfer-1" },
+  );
+  assert.equal(transfer.destination, account.id);
+  assert.equal((await stripe.transfers.retrieve(transfer.id)).id, transfer.id);
+
+  const journal = parseJournal(
+    readFileSync(simulator.store.journalPath, "utf8"),
+  );
+  assert.ok(journal.some((entry) => entry.operation === "refund.create"));
+  assert.ok(journal.some((entry) => entry.operation === "transfer.create"));
+
+  await simulator.close();
+  assert.ok(base.startsWith("http://127.0.0.1:"));
 });
 
 test("the journal verifier fails duplicate, unmatched and mispriced effects", () => {

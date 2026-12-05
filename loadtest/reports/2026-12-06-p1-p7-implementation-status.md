@@ -32,13 +32,17 @@ reports with their original caveats.
 - telemetry missing-data semantics, node/cgroup/OOM parsing, pod restarts, MySQL
   counter deltas and buffer-pool hit ratio;
 - simulator idempotency, conflicting keys, restart durability, lost responses,
-  deterministic faults, signed webhooks and the journal verifier;
+  deterministic faults, signed webhooks and the journal verifier; the **real
+  Stripe SDK** is exercised against the simulator over HTTP (customers, intents,
+  refunds, accounts and transfers);
 - hold latency/backlog/drain and inventory invariants;
 - refund verification (settled, unbalanced ledger, missing provider effect,
   uncancelled booking, leftover inventory);
 - payout verification (allocation, duplicate booking, missing transfer,
   unbalanced ledger, unresolved status);
-- matrix confirmation counts and mixed outcomes;
+- matrix confirmation counts, mixed outcomes and an end-to-end matrix run with a
+  stubbed generator (warm-up, sweep, interleaved passing/failing confirmations,
+  `matrix.json` and `analysis.json`);
 - fault timelines and mixed-run dry planning.
 
 Server-side Jest covers pool acquisition timing/error classification, queue wait

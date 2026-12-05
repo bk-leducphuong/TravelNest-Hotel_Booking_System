@@ -125,6 +125,26 @@ if [[ "${bookings}" -lt 1 ]]; then
   exit 2
 fi
 
+preflight="$(jqget '.config.preflight')"
+if [[ "${preflight}" == "true" ]]; then
+  printf 'preflight: checking %s for rate limiting... ' "${base_url}"
+  curl_args=(-s -D - -o /dev/null --max-time 10)
+  if [[ -n "${bypass_token}" ]]; then
+    curl_args+=(-H "X-Load-Test-Token: ${bypass_token}")
+  fi
+  if ! headers="$(curl "${curl_args[@]}" "${base_url}/api/v1/search/destinations/trending?limit=4" 2>&1)"; then
+    printf 'unreachable\n' >&2
+    printf 'cannot reach %s; start the target or pass --no-preflight\n' "${base_url}" >&2
+    exit 1
+  fi
+  if grep -qi '^ratelimit-limit' <<<"${headers}"; then
+    printf 'throttled\n' >&2
+    printf 'the target still applies the rate limiter to this client; fix BYPASS_TOKEN\n' >&2
+    exit 1
+  fi
+  printf 'ok\n'
+fi
+
 mkdir -p "${result_dir}"
 printf '%s' "${resolved}" | jq -c '.config' |
   node "${SCRIPT_DIR}/run-record.mjs" begin --run-dir "${result_dir}" --config - \
