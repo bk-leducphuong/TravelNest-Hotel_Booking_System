@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "name": "vm-scaling-shared",
   "suite": "read",
   "profile": "capacity",
@@ -19,6 +19,11 @@
   },
   "rates": [20, 30, 40, 60, 90, 120, 160, 180, 200],
   "candidateRepeats": 3,
+  "confirmation": {
+    "enabled": true,
+    "confirmFailing": true,
+    "interleave": true
+  },
   "stopOnFailure": true,
-  "notes": "Shared discovery ladder for A/B/C/D (P2.6.1), replacing per-variant ladders so variants are compared at identical offered rates. Each variant stops at its first non-passing step, so cheaper shapes finish sooner. 180/200 only run for shapes that cleanly pass 160. candidateRepeats is the TOTAL number of measured executions at the last passing rate (3 = the boundary run plus two repeats), not additional repeats. Those repeats currently run back-to-back on one overlay; independent fresh-overlay confirmation, rotated ordering and mixed outcomes are not implemented yet (next slice), so treat the third execution as provisional. Warm-up is fixed at 5/s for 2m; record in the report whether it was sufficient."
+  "notes": "Shared discovery ladder for A/B/C/D (P2.6.1), replacing per-variant ladders so variants are compared at identical offered rates. Each variant stops at its first non-passing step, so cheaper shapes finish sooner. 180/200 only run for shapes that cleanly pass 160. candidateRepeats is the TOTAL number of measured executions at each confirmed rate (3 = the sweep run plus two confirmation runs). Confirmation re-runs the last passing and the first failing rate, interleaved, so a single anomalous pass or failure is reported as a mixed outcome instead of a chosen best run. Fresh-overlay confirmation and rotated variant order still need an external orchestration step; record that limitation in any report."
 }

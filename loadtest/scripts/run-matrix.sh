@@ -32,6 +32,7 @@ LOADTEST_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 EXPERIMENT="${LOADTEST_DIR}/experiments/capacity.json"
 TARGET_ARG=""
 REPEAT_ARG=""
+VARIANT_ARG=""
 DRY_RUN="false"
 passthrough=()
 
@@ -45,6 +46,7 @@ while [[ $# -gt 0 ]]; do
     --experiment) EXPERIMENT="$2"; shift 2 ;;
     --target) TARGET_ARG="$2"; shift 2 ;;
     --repeat) REPEAT_ARG="$2"; shift 2 ;;
+    --variant) VARIANT_ARG="$2"; shift 2 ;;
     --dry-run) DRY_RUN="true"; shift ;;
     -h | --help) usage; exit 0 ;;
     *) passthrough+=("$1"); shift ;;
@@ -65,6 +67,10 @@ stop_on_failure="$(specget '.experiment.stopOnFailure')"
 warmup_enabled="$(specget '.experiment.warmup.enabled')"
 workload_city="$(specget '.experiment.workload.city // empty')"
 workload_dataset="$(specget '.experiment.workload.dataset // empty')"
+variant="${VARIANT_ARG:-${VARIANT:-$(specget '.experiment.variant // empty')}}"
+confirmation_enabled="$(specget '.experiment.confirmation.enabled // false')"
+confirm_failing="$(specget '.experiment.confirmation.confirmFailing // false')"
+interleave="$(specget '.experiment.confirmation.interleave // false')"
 
 matrix_id="${MATRIX_ID:-capacity-$(printf '%s' "${name}" | tr -c 'A-Za-z0-9._-' '-')-$(date -u +%Y%m%dT%H%M%SZ)}"
 matrix_dir="${LOADTEST_DIR}/results/${matrix_id}"
@@ -72,6 +78,7 @@ matrix_dir="${LOADTEST_DIR}/results/${matrix_id}"
 common_args=(--target "${target}" --profile capacity --duration "${duration}" --time-unit "${time_unit}")
 if [[ -n "${workload_city}" ]]; then common_args+=(--city "${workload_city}"); fi
 if [[ -n "${workload_dataset}" ]]; then common_args+=(--dataset "${workload_dataset}"); fi
+if [[ -n "${variant}" ]]; then common_args+=(--variant "${variant}"); fi
 
 rates="$(specget '.experiment.rates[]')"
 
@@ -92,7 +99,7 @@ runs_tsv="${matrix_dir}/runs.tsv"
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 record() {
-  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >>"${runs_tsv}"
+  printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" "$5" >>"${runs_tsv}"
 }
 
 # One warm-up at a low rate, so the measurement runs start on a warm cache. The
@@ -107,7 +114,7 @@ if [[ "${warmup_enabled}" == "true" ]]; then
     --run-id warmup --results-root "${matrix_dir}" </dev/null
   warmup_status=$?
   set -e
-  record "warmup" "${warmup_rate}" "$([[ ${warmup_status} -eq 0 ]] && echo passed || echo failed)" "${matrix_dir}/warmup"
+  record "warmup" "${warmup_rate}" "$([[ ${warmup_status} -eq 0 ]] && echo passed || echo failed)" "${matrix_dir}/warmup" "warmup"
   printf '\n'
 fi
 
@@ -127,10 +134,10 @@ while read -r rate; do
   set -e
 
   if [[ ${status} -eq 0 ]]; then
-    record "measurement" "${rate}" "passed" "${matrix_dir}/${run_id}"
+    record "measurement" "${rate}" "passed" "${matrix_dir}/${run_id}" "sweep"
     last_passing="${rate}"
   else
-    record "measurement" "${rate}" "failed" "${matrix_dir}/${run_id}"
+    record "measurement" "${rate}" "failed" "${matrix_dir}/${run_id}" "sweep"
     first_failing="${rate}"
     printf '\nrate %s/s failed (exit %s)\n' "${rate}" "${status}"
     if [[ "${stop_on_failure}" == "true" ]]; then
@@ -141,50 +148,58 @@ while read -r rate; do
   printf '\n'
 done <<<"${rates}"
 
-# Repeat the highest passing rate: one pass is not a capacity claim.
-if [[ -n "${last_passing}" && "${repeats}" -gt 1 ]]; then
-  for rep in $(seq 2 "${repeats}"); do
-    run_id="r${last_passing}-rep${rep}"
-    printf '=== repeating %s/s (repeat %s of %s) ===\n' "${last_passing}" "${rep}" "${repeats}"
-    set +e
-    "${SCRIPT_DIR}/run.sh" "${passthrough[@]}" "${common_args[@]}" \
-      --rate "${last_passing}" --run-id "${run_id}" --results-root "${matrix_dir}" </dev/null
-    status=$?
-    set -e
-    record "repeat" "${last_passing}" "$([[ ${status} -eq 0 ]] && echo passed || echo failed)" "${matrix_dir}/${run_id}"
-    printf '\n'
-  done
+# Confirm the boundary: total executions per rate = candidateRepeats, including
+# the sweep run itself. The first failing rate can be re-run too, because "it
+# failed once" is not a boundary any more than "it passed once" is capacity.
+run_confirmation() {
+  local rate="$1" role="$2" index="$3"
+  local run_id="r${rate}-confirm${index}"
+  printf '=== confirming %s/s (%s, execution %s of %s) ===\n' \
+    "${rate}" "${role}" "${index}" "${repeats}"
+  set +e
+  "${SCRIPT_DIR}/run.sh" "${passthrough[@]}" "${common_args[@]}" \
+    --rate "${rate}" --run-id "${run_id}" --results-root "${matrix_dir}" </dev/null
+  local status=$?
+  set -e
+  record "confirmation" "${rate}" \
+    "$([[ ${status} -eq 0 ]] && echo passed || echo failed)" \
+    "${matrix_dir}/${run_id}" "${role}"
+  printf '\n'
+}
+
+if [[ -n "${last_passing}" && "${repeats}" -gt 1 && "${confirmation_enabled}" == "true" ]]; then
+  if [[ "${interleave}" == "true" && "${confirm_failing}" == "true" && -n "${first_failing}" ]]; then
+    for rep in $(seq 2 "${repeats}"); do
+      run_confirmation "${last_passing}" "passing" "${rep}"
+      run_confirmation "${first_failing}" "failing" "${rep}"
+    done
+  else
+    for rep in $(seq 2 "${repeats}"); do
+      run_confirmation "${last_passing}" "passing" "${rep}"
+    done
+    if [[ "${confirm_failing}" == "true" && -n "${first_failing}" ]]; then
+      for rep in $(seq 2 "${repeats}"); do
+        run_confirmation "${first_failing}" "failing" "${rep}"
+      done
+    fi
+  fi
 fi
 
 finished_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-runs_json="$(
-  jq -Rn '
-    [inputs | select(length > 0) | split("\t")
-      | {kind: .[0], rate: (.[1] | tonumber), status: .[2], dir: .[3]}]
-  ' <"${runs_tsv}"
-)"
 
-jq -n \
-  --argjson experiment "$(specget '.experiment')" \
-  --arg matrixId "${matrix_id}" \
-  --arg target "${target}" \
-  --arg startedAt "${started_at}" \
-  --arg finishedAt "${finished_at}" \
-  --argjson runs "${runs_json}" \
-  --arg lastPassing "${last_passing}" \
-  --arg firstFailing "${first_failing}" \
-  '{
-    schemaVersion: 1,
-    matrixId: $matrixId,
-    target: $target,
-    startedAt: $startedAt,
-    finishedAt: $finishedAt,
-    experiment: $experiment,
-    runs: $runs,
-    lastPassingRate: (if $lastPassing == "" then null else ($lastPassing | tonumber) end),
-    firstFailingRate: (if $firstFailing == "" then null else ($firstFailing | tonumber) end),
-    lowerBoundOnly: ($firstFailing == "")
-  }' >"${matrix_dir}/matrix.json"
+node "${SCRIPT_DIR}/matrix-summary.mjs" \
+  --matrix-dir "${matrix_dir}" \
+  --matrix-id "${matrix_id}" \
+  --experiment "${EXPERIMENT}" \
+  --target "${target}" \
+  --variant "${variant}" \
+  --last-passing "${last_passing}" \
+  --first-failing "${first_failing}" \
+  --confirmation-enabled "${confirmation_enabled}" \
+  --confirm-failing "${confirm_failing}" \
+  --interleave "${interleave}" \
+  --started-at "${started_at}" \
+  --finished-at "${finished_at}"
 
 measurement_dirs=()
 while read -r dir; do
@@ -192,7 +207,7 @@ while read -r dir; do
   if [[ -f "${dir}/summary.json" && -f "${dir}/manifest.json" ]]; then
     measurement_dirs+=("${dir}")
   fi
-done < <(jq -r '.runs[] | select(.kind != "warmup") | .dir' "${matrix_dir}/matrix.json")
+done < <(jq -r '.runs[] | select(.kind == "measurement") | .dir' "${matrix_dir}/matrix.json")
 
 printf '\nmatrix result\n'
 printf '─────────────\n'
@@ -212,6 +227,10 @@ fi
 
 if [[ "${failed}" == "true" || -n "${first_failing}" ]]; then
   printf 'boundary: last passing %s/s, first failing %s/s\n' "${last_passing}" "${first_failing:-n/a}"
+  mixed="$(jq -c '.mixedRates' "${matrix_dir}/matrix.json")"
+  if [[ "${mixed}" != "[]" ]]; then
+    printf 'mixed outcomes at: %s/s — report the spread, not the best run\n' "${mixed}"
+  fi
 else
   printf 'no failing rate reached: report %s/s as a LOWER BOUND, not a maximum\n' "${last_passing}"
 fi

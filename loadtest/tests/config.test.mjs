@@ -273,6 +273,55 @@ test('run ids are validated and determine the artifact directory', () => {
   assert.ok(codes(bad).includes('invalid-run-id'));
 });
 
+test('a deployment variant is a validated label, not a free-form note', () => {
+  const result = resolve({ argv: ['--local', '--variant', 'C'] });
+  assert.equal(result.config.variant, 'C');
+
+  const fromEnv = resolve({ argv: ['--local'], env: { VARIANT: 'D' } });
+  assert.equal(fromEnv.config.variant, 'D');
+
+  const bad = resolve({ argv: ['--local', '--variant', 'variant C'] });
+  assert.ok(codes(bad).includes('invalid-variant'));
+});
+
+test('provider mode is recorded, and a simulator version is kept only for simulator runs', () => {
+  const stripe = resolve({ argv: ['--local', '--provider-mode', 'stripe-test'] });
+  assert.equal(stripe.config.provider.mode, 'stripe-test');
+  assert.equal(stripe.config.provider.simulatorVersion, null);
+
+  const simulator = resolve({
+    argv: ['--local', '--provider-mode', 'simulator'],
+    env: { PROVIDER_SIMULATOR_VERSION: '1.0.0' },
+  });
+  assert.deepEqual(simulator.config.provider, {
+    mode: 'simulator',
+    simulatorVersion: '1.0.0',
+  });
+
+  const bad = resolve({ argv: ['--local', '--provider-mode', 'sandbox'] });
+  assert.ok(codes(bad).includes('invalid-provider-mode'));
+});
+
+test('the refund suite is lab-only and fixture-driven', () => {
+  const ok = resolve({
+    argv: ['--refund', '--target', 'local', '--fixture', 'financial.json'],
+  });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.config.suite.name, 'refund');
+  assert.equal(ok.config.profile, 'refund');
+  assert.equal(ok.config.load.duration, '10m');
+  assert.equal(ok.config.fixture, 'financial.json');
+
+  const noFixture = resolve({ argv: ['--refund', '--target', 'local'] });
+  assert.ok(codes(noFixture).includes('missing-fixture'));
+
+  const staging = resolve({
+    argv: ['--refund', '--target', 'staging', '--fixture', 'financial.json'],
+    env: { BASE_URL: 'http://staging.local', KEYCLOAK_URL: 'http://staging.local:8080' },
+  });
+  assert.ok(codes(staging).includes('refund-target'));
+});
+
 test('the k6 environment never contains secret values', () => {
   const result = resolve({
     argv: ['--funnel', '--pay', '--target', 'local'],
