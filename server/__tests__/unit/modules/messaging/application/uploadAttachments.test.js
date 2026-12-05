@@ -1,12 +1,7 @@
-jest.mock('sharp', () => jest.fn());
-
-jest.mock('@config/minio.config', () => ({
-  bucketName: 'uploads',
-  minioClient: {
-    putObject: jest.fn(),
-    statObject: jest.fn(),
-    removeObject: jest.fn(),
-  },
+jest.mock('@modules/media', () => ({
+  uploadConversationAttachment: jest.fn(),
+  removeObject: jest.fn(),
+  statObject: jest.fn(),
 }));
 
 jest.mock('@modules/messaging/infrastructure/conversation.repository', () => ({
@@ -17,8 +12,7 @@ jest.mock('@modules/messaging/infrastructure/message.repository', () => ({
   findExistingAttachmentKeys: jest.fn(),
 }));
 
-const sharp = require('sharp');
-const { minioClient } = require('@config/minio.config');
+const mediaModule = require('@modules/media');
 const messageRepository = require('@modules/messaging/infrastructure/message.repository');
 const {
   storeImages,
@@ -39,11 +33,16 @@ function expectApiError(promise, code) {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  sharp.mockImplementation(() => ({
-    metadata: jest.fn().mockResolvedValue({ format: 'png' }),
-  }));
-  minioClient.putObject.mockResolvedValue({});
-  minioClient.removeObject.mockResolvedValue();
+  let uploadIndex = 0;
+  mediaModule.uploadConversationAttachment.mockImplementation(async ({ file }) => {
+    uploadIndex += 1;
+    return {
+      objectKey: `${PREFIX}upload-${uploadIndex}.png`,
+      mimeType: 'image/png',
+      sizeBytes: file.size,
+    };
+  });
+  mediaModule.removeObject.mockResolvedValue();
   messageRepository.findExistingAttachmentKeys.mockResolvedValue([]);
 });
 
@@ -56,9 +55,9 @@ describe('storeImages', () => {
     });
 
     expect(result).toHaveLength(2);
-    expect(result[0].objectKey).toMatch(new RegExp(`^${PREFIX}[0-9a-f-]{36}\\.png$`, 'i'));
+    expect(result[0].objectKey).toMatch(new RegExp(`^${PREFIX}upload-1\\.png$`, 'i'));
     expect(result[0]).toMatchObject({ mimeType: 'image/png', sizeBytes: 11 });
-    expect(minioClient.putObject).toHaveBeenCalledTimes(2);
+    expect(mediaModule.uploadConversationAttachment).toHaveBeenCalledTimes(2);
   });
 
   it('rejects more than five images', async () => {
@@ -70,16 +69,21 @@ describe('storeImages', () => {
       }),
       'TOO_MANY_ATTACHMENTS'
     );
-    expect(minioClient.putObject).not.toHaveBeenCalled();
+    expect(mediaModule.uploadConversationAttachment).not.toHaveBeenCalled();
   });
 
   it('rejects unsupported formats and removes images already stored', async () => {
-    sharp.mockImplementationOnce(() => ({
-      metadata: jest.fn().mockResolvedValue({ format: 'png' }),
-    }));
-    sharp.mockImplementationOnce(() => ({
-      metadata: jest.fn().mockResolvedValue({ format: 'svg' }),
-    }));
+    mediaModule.uploadConversationAttachment
+      .mockImplementationOnce(async ({ file }) => ({
+        objectKey: `${PREFIX}upload-1.png`,
+        mimeType: 'image/png',
+        sizeBytes: file.size,
+      }))
+      .mockImplementationOnce(async () => {
+        const error = new Error('unsupported');
+        error.code = 'UNSUPPORTED_IMAGE_FORMAT';
+        throw error;
+      });
 
     await expectApiError(
       storeImages({
@@ -89,15 +93,15 @@ describe('storeImages', () => {
       }),
       'ATTACHMENT_TYPE_UNSUPPORTED'
     );
-    expect(minioClient.removeObject).toHaveBeenCalledTimes(1);
+    expect(mediaModule.removeObject).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('resolveAttachmentKeys', () => {
   it('accepts keys owned by the conversation/uploader', async () => {
-    minioClient.statObject.mockResolvedValue({
+    mediaModule.statObject.mockResolvedValue({
       size: 20,
-      metaData: { 'content-type': 'image/png' },
+      contentType: 'image/png',
     });
 
     const result = await resolveAttachmentKeys({
@@ -123,7 +127,7 @@ describe('resolveAttachmentKeys', () => {
   });
 
   it('rejects missing objects', async () => {
-    minioClient.statObject.mockRejectedValue(new Error('not found'));
+    mediaModule.statObject.mockRejectedValue(new Error('not found'));
 
     await expectApiError(
       resolveAttachmentKeys({
@@ -136,9 +140,9 @@ describe('resolveAttachmentKeys', () => {
   });
 
   it('rejects keys already claimed by a message', async () => {
-    minioClient.statObject.mockResolvedValue({
+    mediaModule.statObject.mockResolvedValue({
       size: 20,
-      metaData: { 'content-type': 'image/png' },
+      contentType: 'image/png',
     });
     messageRepository.findExistingAttachmentKeys.mockResolvedValue([`${PREFIX}used.png`]);
 

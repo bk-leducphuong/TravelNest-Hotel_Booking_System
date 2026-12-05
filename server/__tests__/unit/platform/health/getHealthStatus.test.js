@@ -3,7 +3,6 @@ jest.mock('@platform/health/checks', () => ({
   checkMySQLConnection: jest.fn(),
   checkRedisConnection: jest.fn(),
   checkMinIOConnection: jest.fn(),
-  checkAnalyticsService: jest.fn(),
 }));
 
 const checks = require('@platform/health/checks');
@@ -16,7 +15,6 @@ function eachCheck() {
     checks.checkMySQLConnection,
     checks.checkRedisConnection,
     checks.checkMinIOConnection,
-    checks.checkAnalyticsService,
   ];
 }
 
@@ -31,7 +29,7 @@ describe('platform/health/application/getHealthStatus', () => {
     const result = await getHealthStatus();
 
     expect(result.status).toBe('healthy');
-    expect(Object.keys(result.services)).toEqual(['node', 'mysql', 'redis', 'minio', 'analytics']);
+    expect(Object.keys(result.services)).toEqual(['node', 'mysql', 'redis', 'minio']);
   });
 
   it('reports unhealthy when any dependency is unhealthy', async () => {
@@ -43,7 +41,7 @@ describe('platform/health/application/getHealthStatus', () => {
 
   it('reports degraded when nothing is unhealthy but not all are healthy', async () => {
     resolveAll('healthy');
-    checks.checkAnalyticsService.mockResolvedValue({ status: 'warning', message: 'slow' });
+    checks.checkMinIOConnection.mockResolvedValue({ status: 'warning', message: 'slow' });
 
     await expect(getHealthStatus()).resolves.toMatchObject({ status: 'degraded' });
   });

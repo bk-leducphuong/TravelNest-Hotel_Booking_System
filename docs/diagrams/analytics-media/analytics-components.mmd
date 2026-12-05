@@ -1,0 +1,55 @@
+flowchart TB
+  classDef caller fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef http fill:#d2e3fc,stroke:#1967d2,color:#202124
+  classDef app fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef infra fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef data fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef worker fill:#fce8e6,stroke:#d93025,color:#202124
+
+  subgraph Callers["Callers — API process"]
+    SearchController["search.controller.js<br/>searchHotels"]:::caller
+    HotelController["hotel.controller.js<br/>getHotelDetails"]:::caller
+    Catalog["catalog.getTrendingHotels"]:::caller
+    SearchModule["search.getTrendingDestinations"]:::caller
+  end
+
+  subgraph HTTP["Analytics HTTP edge"]
+    AnalyticsRoutes["analytics.routes.js<br/>Joi + auth"]:::http
+    AnalyticsController["analytics.controller.js"]:::http
+  end
+
+  subgraph App["Application services"]
+    AnalyticsService["analytics.service.js<br/>reads + Redis cache"]:::app
+    Mapper["analytics-event.mapper.js<br/>search/view → rows"]:::app
+    IngestRepo["analytics-ingestion.repository.js<br/>INSERT IGNORE"]:::app
+    Funnel["structured log<br/>+ Prometheus counters"]:::app
+  end
+
+  subgraph Worker["Worker process"]
+    PurgeJob["analyticsPurge<br/>repeatable hourly"]:::worker
+  end
+
+  subgraph Infra["Infrastructure"]
+    ReadRepo["analytics.repository.js<br/>6 read queries"]:::infra
+  end
+
+  subgraph Data["Data and cache"]
+    MySQL[("MySQL<br/>analytics_search_logs<br/>analytics_hotel_view_events")]:::data
+    Redis[("Redis<br/>trending cache<br/>2m / 5m")]:::data
+  end
+
+  AnalyticsRoutes --> AnalyticsController --> AnalyticsService
+  AnalyticsController --> Funnel
+  Catalog --> AnalyticsService
+  SearchModule --> AnalyticsService
+
+  AnalyticsService --> ReadRepo
+  AnalyticsService --> Redis
+  ReadRepo --> MySQL
+
+  SearchController --> Mapper
+  HotelController --> Mapper
+  Mapper --> IngestRepo
+  IngestRepo --> MySQL
+
+  PurgeJob --> MySQL

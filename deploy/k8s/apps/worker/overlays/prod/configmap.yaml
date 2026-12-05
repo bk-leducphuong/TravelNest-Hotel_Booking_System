@@ -7,9 +7,6 @@ data:
   DB_USER: travelnest
   DB_NAME: travelnest
   REDIS_DB: "1"
-  NATS_URL: nats://nats:4222
-  NATS_STREAM: TRAVELNEST_ANALYTICS
-  NATS_CLIENT_NAME: travelnest-worker
   WORKER_HEALTH_PORT: "4001"
   REDIS_USERNAME: ""
   # Payout automation is opt-in per environment. Enable generation first, then
@@ -23,11 +20,15 @@ data:
   PAYOUT_STALE_MINUTES: "60"
   PAYOUT_BATCH_SIZE: "500"
   PAYOUT_RECOVERY_BATCH_SIZE: "50"
+  # Analytics retention purge (hourly in the worker).
+  ANALYTICS_SEARCH_RETENTION_DAYS: "730"
+  ANALYTICS_VIEW_RETENTION_DAYS: "90"
+  ANALYTICS_PURGE_BATCH_SIZE: "5000"
   # Notification emails are rendered in the worker, so the public app origins
   # must be available here (not only on the API) or links fall back to localhost.
   CLIENT_HOST: https://trestay.com
   ADMIN_CLIENT_HOST: https://admin.trestay.com
-  # Notification input is committed to MySQL; NATS is used for realtime fanout only.
+  # Notification input is committed to MySQL; Redis pub/sub is used for realtime fanout only.
   NOTIFICATION_DELIVERY_ENABLED: "true"
   # Gmail SMTP requires the From address to match the authenticated account
   # (or a verified "Send mail as" alias). Keep this aligned with SMTP_USER.

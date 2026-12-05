@@ -16,14 +16,12 @@
   "mcp": {
     "servers": {
       // The only MCP we want here. Overrides the global `playwright` server.
+      // Headless Chromium: no browser extension or extension token needed.
+      // (`--extension` connects to a headed browser, so `--headless` cannot
+      // be combined with it.)
       "playwright": {
         "type": "local",
-        "command": ["npx", "@playwright/mcp@latest", "--extension"],
-        "environment": {
-          // Secret kept out of git (.opencode/secrets/ is gitignored, chmod 600).
-          // `{file:...}` resolves relative to this config file and works in V2.
-          "PLAYWRIGHT_MCP_EXTENSION_TOKEN": "{file:.opencode/secrets/playwright-token.txt}"
-        }
+        "command": ["npx", "@playwright/mcp@latest", "--headless"]
       },
 
       // Global enables this against AWS_PROFILE=prod, which is the *SessionUp*

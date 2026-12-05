@@ -1,5 +1,9 @@
 # TravelNest Kubernetes + Argo CD GitOps Deployment Plan
 
+> **Status update (2026-12):** analytics/media/notification are Node-owned and
+> NATS was removed; the live cluster now runs `api`, `worker`, frontends, MySQL,
+> Redis, Keycloak and R2. The phase-1 list below is kept as the historical plan.
+
 ## Summary
 
 Deploy the current TravelNest microservice system to a single-node `k3s` VPS
@@ -50,8 +54,5 @@ Before first deployment:
 ## Notes
 
 - The legacy Docker Compose stack has been retired; `deploy/k8s/` is the only deploy path.
-- `notification` is the current service name in code and manifests.
-- NATS is provisioned with the current stream split used by the codebase:
-  - `TRAVELNEST_ANALYTICS`
-  - `TRAVELNEST_MEDIA`
-  - `TRAVELNEST_EVENTS`
+- Notifications, analytics and media are Node modules today; there is no
+  `notification`/`analytics`/`media` workload and no NATS.

@@ -396,7 +396,7 @@
  *       400:
  *         description: |
  *           No file uploaded (BAD_REQUEST, `fields.avatar = "File is required"`), or the
- *           file was rejected by multer (not an image / exceeds 5 MB).
+ *           file was rejected by multer (not an image / exceeds 10 MB).
  *         content:
  *           application/json:
  *             schema:
@@ -414,13 +414,7 @@
  *                 message:
  *                   type: string
  *       500:
- *         description: Avatar upload failed (INTERNAL_ERROR when the upstream Cloudinary upload fails, otherwise UPLOAD_FAILED)
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       502:
- *         description: Media service unavailable (MEDIA_SERVICE_UNAVAILABLE)
+ *         description: Avatar upload failed (UPLOAD_FAILED)
  *         content:
  *           application/json:
  *             schema:

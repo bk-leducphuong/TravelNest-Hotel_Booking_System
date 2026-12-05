@@ -1,15 +1,16 @@
 const { v4: uuidv4 } = require('uuid');
 
-const { publish, INTEGRATION_EVENTS } = require('@platform/events');
 const logger = require('@config/logger.config');
+const { recordDirectionsClick } = require('../infrastructure/metrics');
 
 const MODES = new Set(['walking', 'driving', 'transit']);
 const SOURCES = new Set(['gps', 'ip', 'none']);
 
 /**
- * Publish a "directions clicked" event. Coordinates are intentionally not
+ * Record a "directions clicked" event. Coordinates are intentionally not
  * included: the destination is derivable from the hotel id and we never log
- * the guest's origin.
+ * the guest's origin. There is no storage table (by design): structured log
+ * plus a Prometheus counter.
  */
 async function publishDirectionsClick({
   hotelId,
@@ -21,23 +22,21 @@ async function publishDirectionsClick({
 
   try {
     const eventId = uuidv4();
+    const safeMode = MODES.has(mode) ? mode : 'walking';
+    const safeSource = SOURCES.has(source) ? source : 'none';
 
-    await publish(
-      INTEGRATION_EVENTS.DIRECTIONS_CLICKED,
-      {
-        hotelId,
-        mode: MODES.has(mode) ? mode : 'walking',
-        source: SOURCES.has(source) ? source : 'none',
-        userId,
-      },
-      { eventId }
+    logger.info(
+      { eventId, hotelId, mode: safeMode, source: safeSource, userId },
+      'analytics.directions'
     );
+    recordDirectionsClick(safeMode, safeSource, 'accepted');
 
     return { eventId };
   } catch (error) {
+    recordDirectionsClick(mode, source, 'failed');
     logger.error(
       { err: error?.message, hotelId, mode, source },
-      'Failed to publish directions click event'
+      'Failed to record directions click'
     );
     return null;
   }

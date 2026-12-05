@@ -738,7 +738,7 @@
  *     summary: Get trending destinations
  *     description: |
  *       Returns a list of popular/trending destinations (cities) based on analytics data.
- *       Analytics rankings are served by the analytics service and enriched by the API gateway.
+ *       Analytics rankings are served by the in-process analytics module and enriched by the API.
  *     tags:
  *       - Search
  *     parameters:

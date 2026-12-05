@@ -1,0 +1,67 @@
+flowchart TB
+  classDef http fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef app fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef worker fill:#fce8e6,stroke:#d93025,color:#202124
+  classDef infra fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef data fill:#f3e8fd,stroke:#9334e6,color:#202124
+
+  subgraph API["API process"]
+    Routes["HTTP routes<br/>POST /images · PUT primary · DELETE image<br/>PATCH /user/avatar · POST /join/photos<br/>POST /conversations/:id/attachments"]:::http
+    Services["Media upload services and orchestration<br/>image.service: entity uploads + join staging<br/>avatar.service: stage · enqueue · wait<br/>conversation-attachment.service: store · row · enqueue<br/>user.service: avatar orchestration<br/>messaging uploadAttachments: validate · save links"]:::app
+  end
+
+  subgraph Shared["Shared media code"]
+    Processing["image-processing.service.js<br/>inspect · mediumWebp · AVIF<br/>used by API and worker"]:::app
+  end
+
+  subgraph WorkerProc["Worker process"]
+    ProcessImage["processImage.js<br/>entity + attachment"]:::worker
+    ProcessJoin["processJoinPhoto.js<br/>AVIF + primary"]:::worker
+    ProcessAvatar["processAvatar.js<br/>AVIF + stable key"]:::worker
+    Reconcile["reconcileStuckImages<br/>all four profiles"]:::worker
+  end
+
+  subgraph Queues["BullMQ"]
+    QImage["mediaImageProcess"]:::infra
+    QJoin["mediaJoinPhotoProcess"]:::infra
+    QAvatar["mediaAvatarProcess"]:::infra
+    QReconcile["mediaImageReconcile<br/>every 5 minutes"]:::infra
+  end
+
+  subgraph Infra["Repositories and storage"]
+    ImageRepo["ImageRepository<br/>images · image_variants"]:::infra
+    ProcessingRepo["ImageProcessingRepository<br/>activation · variants · reconcile queries"]:::infra
+    Storage["media.storage.js<br/>put · get · remove · stat · presign · publicUrl"]:::infra
+    UserRepo["UserRepository<br/>profile_picture_url"]:::infra
+    MessageRepo["MessageRepository<br/>message_attachments"]:::infra
+  end
+
+  subgraph Data["Data and objects"]
+    MySQL[("MySQL<br/>images.processing_profile<br/>image_variants<br/>message_attachments<br/>users.profile_picture_url")]:::data
+    R2[("R2 / MinIO<br/>originals · medium_webp · AVIF<br/>staging objects")]:::data
+  end
+
+  Routes --> Services
+  Services --> Processing
+  Services --> ImageRepo
+  Services --> ProcessingRepo
+  Services --> Storage
+  Services --> UserRepo
+  Services --> MessageRepo
+  Services --> QImage
+  Services --> QJoin
+  Services --> QAvatar
+
+  QImage --> ProcessImage
+  QJoin --> ProcessJoin
+  QAvatar --> ProcessAvatar
+  QReconcile --> Reconcile
+
+  ProcessImage & ProcessJoin & ProcessAvatar --> Processing
+  ProcessImage & ProcessJoin & ProcessAvatar --> ProcessingRepo
+  ProcessImage & ProcessJoin & ProcessAvatar --> Storage
+  Reconcile --> ProcessingRepo
+  Reconcile --> QImage & QJoin & QAvatar
+
+  ImageRepo & ProcessingRepo & UserRepo & MessageRepo --> MySQL
+  Storage --> R2

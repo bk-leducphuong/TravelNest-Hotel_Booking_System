@@ -20,19 +20,15 @@ spec:
   generators:
     - list:
         elements:
-          # Self-contained cluster (single-node k3s): MySQL, Redis, NATS and
-          # Keycloak all run in-cluster. Object storage is Cloudflare
-          # R2 (not in-cluster); its credentials arrive through the sealed prod
-          # secrets. Hotel search is MySQL-backed, so there is no external
-          # search engine to configure.
+          # Self-contained cluster (single-node k3s): MySQL, Redis and Keycloak
+          # all run in-cluster. Object storage is Cloudflare R2 (not in-cluster);
+          # its credentials arrive through the sealed prod secrets. Hotel search
+          # is MySQL-backed, so there is no external search engine to configure.
           - name: travelnest-mysql
             path: deploy/k8s/infra/mysql/overlays/prod
             wave: "10"
           - name: travelnest-redis
             path: deploy/k8s/infra/redis/overlays/prod
-            wave: "10"
-          - name: travelnest-nats
-            path: deploy/k8s/infra/nats
             wave: "10"
           - name: travelnest-keycloak
             path: deploy/k8s/infra/keycloak/overlays/prod
@@ -49,12 +45,6 @@ spec:
           - name: travelnest-cloudflared
             path: deploy/k8s/infra/cloudflared
             wave: "10"
-          - name: travelnest-analytics
-            path: deploy/k8s/apps/analytics/overlays/prod
-            wave: "20"
-          - name: travelnest-media
-            path: deploy/k8s/apps/media/overlays/prod
-            wave: "20"
           - name: travelnest-api
             path: deploy/k8s/apps/api/overlays/prod
             wave: "30"

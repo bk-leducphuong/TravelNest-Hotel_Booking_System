@@ -1,6 +1,10 @@
 # System Topology
 
-Gateway, services, event backbone and the data stores each context owns.
+Current runtime and the target shape. Analytics and media were migrated back
+into the Node modular monolith and NATS was removed; the extraction plan now
+applies only to search, catalog, booking/inventory, payments and identity.
+
+## Current runtime
 
 ```mermaid
 flowchart TB
@@ -11,27 +15,24 @@ flowchart TB
   end
 
   subgraph E["Edge — thin, no domain rules"]
-    gw["Node.js API Gateway / BFF<br/>stable /api/v1/*<br/>auth · rate-limit · proxy · response enrichment"]
+    gw["Node.js API<br/>stable /api/v1/*<br/>auth · rate-limit · validation"]
     kc["Keycloak<br/>identity provider"]
+    worker["Node BullMQ worker<br/>notifications · payouts · analytics purge · image processing"]
   end
 
-  subgraph S["Go services (services/)"]
-    identity["identity<br/>users · auth · roles · permissions"]
-    catalog["catalog<br/>hotels · rooms · amenities · policies"]
-    search["search<br/>queries + own projections"]
-    booking["booking + inventory<br/>holds · room inventory · bookings"]
-    payments["payments / ledger<br/>intents · transactions · refunds · payouts"]
-    notifications["notifications<br/>in-app + email"]
-    media["media<br/>images + variants"]
-    analytics["analytics<br/>search logs · views · trends"]
+  subgraph M["Node modular monolith"]
+    identity["identity"]
+    catalog["catalog + media"]
+    search["search"]
+    booking["booking + inventory"]
+    payments["payments / ledger"]
+    notifications["notifications"]
+    analytics["analytics"]
   end
 
-  bus[("NATS JetStream<br/>durable · at-least-once · replay")]
-
-  subgraph D["Data — exactly one writer per table"]
-    mysql[("MySQL<br/>owned table sets, per service")]
-    analyticsdb[("MySQL<br/>analytics")]
-    redis[("Redis<br/>cache + holds")]
+  subgraph D["Data"]
+    mysql[("MySQL<br/>one owner per table")]
+    redis[("Redis<br/>cache · holds · sessions<br/>BullMQ · pub/sub fanout")]
     minio[("S3-compatible object store<br/>Cloudflare R2 in prod<br/>MinIO locally")]
   end
 
@@ -39,34 +40,32 @@ flowchart TB
   admin --> gw
   staff --> gw
   gw --> kc
-  gw --> identity & catalog & search & booking & payments & notifications & media & analytics
+  gw --> M
 
-  identity --- bus
-  catalog --- bus
-  search --- bus
-  booking --- bus
-  payments --- bus
-  notifications --- bus
-  media --- bus
-  analytics --- bus
+  worker --> M
+  worker -- "redis pub/sub" --> redis
+  gw -- "subscribe" --> redis
 
-  identity --> mysql
-  catalog --> mysql
-  booking --> mysql
-  payments --> mysql
-  notifications --> mysql
-  search --> mysql
-  analytics --> analyticsdb
-  media --> minio
-  media -. "metadata read" .-> mysql
-  booking --> redis
+  M --> mysql
+  M --> redis
+  catalog --> minio
 ```
+
+## Target architecture (deferred per context)
+
+The Node API remains a modular monolith. Extracting a context is only justified
+when it needs an independent runtime; analytics and media were evaluated and
+reverted because BullMQ + MySQL removed the extra workloads without changing
+the API contract. The remaining candidates are, in order: `search`, `catalog`,
+`booking + inventory`, `payments`, `identity`.
+
+No durable event bus is deployed. In-process domain events stay on the
+`@platform/events` port; the only cross-process events are realtime socket
+hints over Redis pub/sub (fire-and-forget, with MySQL as the source of truth).
 
 ## Notes
 
-- The gateway preserves `/api/v1/*` response shapes during migration; it
-  proxies route groups to services as they reach parity and enriches responses
-  (e.g. analytics returns hotel IDs, the gateway loads hotel cards).
-- Dotted edges are read-only and documented in `wiki/Table-Ownership.md`;
-  they are transitional and disappear once each service owns its projections.
-- `services/{analytics,media,notification}` already exist in this repo.
+- The gateway preserves `/api/v1/*` response shapes; modules call each other
+  through their public `index.js` interfaces.
+- `wiki/Table-Ownership.md` is authoritative for which module owns each table.
+- Notifications are Node-owned; there is no separate Go notification service.

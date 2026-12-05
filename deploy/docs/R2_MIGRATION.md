@@ -20,7 +20,7 @@ and has no egress fees.
 
 **Complete.** The copy ran on 2026-10-31 and the in-cluster MinIO was retired on
 2026-11-01 (#170): prod's `ApplicationSet` has no `minio` entry, and
-`api`, `worker`, `media` and the MySQL backup CronJob all read/write R2.
+`api`, `worker` and the MySQL backup CronJob all read/write R2.
 
 |               |                                                            |
 | ------------- | ---------------------------------------------------------- |
@@ -34,8 +34,8 @@ Current production wiring:
 
 - `api` / `worker` secrets set `MINIO_ENDPOINT=<ACCOUNT_ID>.r2.cloudflarestorage.com`,
   `MINIO_PORT=443`, `MINIO_USE_SSL=true`, `MINIO_REGION=auto`.
-- `media` sets `MINIO_ENDPOINT` (from `MEDIA_MINIO_ENDPOINT`) plus
-  `PUBLIC_OBJECT_BASE_URL=https://media.deployserver.work`.
+- The API config sets `PUBLIC_OBJECT_BASE_URL=https://media.deployserver.work`
+  (and `https://media.trestay.com` in the current production config).
 - The `mysql-backup` CronJob uploads through `S3_ENDPOINT` from `backup-secret`,
   not the old `http://minio:9000`.
 - MinIO manifests remain only in `deploy/k8s/infra/minio/overlays/local` for the
@@ -149,7 +149,7 @@ curl -sI https://media.deployserver.work/<object_key>   # 200, image/avif
 
 ## Phase 3 — Cut over (done)
 
-1. Scale `media` and `worker` to 0, run a final delta `rclone copy`, re-verify.
+1. Scale `worker` to 0, run a final delta `rclone copy`, re-verify.
 2. Update `deploy/k8s/.env.prod`:
 
 ```ini
@@ -158,21 +158,20 @@ MINIO_PORT=443
 MINIO_USE_SSL=true
 MINIO_REGION=auto
 MINIO_BUCKET=uploads
-MEDIA_MINIO_ENDPOINT=<ACCOUNT_ID>.r2.cloudflarestorage.com
 PUBLIC_OBJECT_BASE_URL=https://media.deployserver.work
 MINIO_ACCESS_KEY=<R2_TOKEN_ID>
 MINIO_SECRET_KEY=<R2_TOKEN_SECRET>
 ```
 
 3. Reseal secrets: `./deploy/scripts/secrets/seal-prod-secrets.sh`.
-4. Media service must send a region to minio-go (`services/media/internal/storage/minio.go`;
-   without `MINIO_REGION=auto` it signs with `us-east-1`). Done.
+4. The Node S3 client must send a region (`MINIO_REGION=auto`);
+   without it, requests sign with `us-east-1` and R2 rejects them. Done.
 5. Update GitHub repo variables `VITE_MINIO_URL` and `NUXT_PUBLIC_MEDIA_BASE` to
    `https://media.deployserver.work`, then rebuild client/admin/superadmin —
    these are baked in at build time.
 6. The backup CronJob now reads `S3_ENDPOINT` from `backup-secret`
    (`deploy/k8s/infra/mysql/overlays/prod/backup-cronjob.yaml`). Done.
-7. Scale `media`/`worker` back up and confirm Argo CD is synced.
+7. Scale `worker` back up and confirm Argo CD is synced.
 
 ## Phase 4 — Remove the volume (done)
 

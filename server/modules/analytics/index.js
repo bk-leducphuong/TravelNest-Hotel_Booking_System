@@ -1,23 +1,30 @@
-const analyticsService = require('./infrastructure/analytics-service.client');
+const analyticsService = require('./application/analytics.service');
 const hotelViewEvents = require('./application/hotel-view-event.service');
+const { recordSearchLog } = require('./application/record-search-log');
 const locationEvents = require('./application/location-event.service');
 const directionsEvents = require('./application/directions-event.service');
 const analyticsRoutes = require('./api/analytics.routes');
+const jobs = require('./jobs');
 
 /**
  * Analytics module - public interface.
  *
- * `analytics` is the HTTP client for the analytics service (trending, demand,
- * per-user searches); `hotelViewEvents` records deduplicated hotel views and
- * publishes them as integration events. The HTTP edge is mounted by
- * routes/v1/index.js.
+ * `analytics` reads analytics tables in-process (trending, demand, per-user
+ * searches); `hotelViewEvents` records deduplicated hotel views. The HTTP edge
+ * is mounted by routes/v1/index.js.
  */
 module.exports = {
   // HTTP edge.
   analyticsRoutes,
 
-  // Analytics service client (analytics-service.client.js).
+  // Analytics read service (analytics.service.js).
   analytics: analyticsService,
+
+  // Analytics ingestion (search events).
+  recordSearchLog,
+
+  // Analytics retention worker queues.
+  jobs,
 
   // Hotel view event recorder (hotel-view-event.service.js).
   hotelViewEvents,

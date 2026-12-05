@@ -8,9 +8,14 @@
 > retired in #170. Production now stores media and MySQL backups in **Cloudflare
 > R2**; `deploy/k8s/infra/minio/` survives only for the local k3d environment.
 > See `deploy/docs/R2_MIGRATION.md` for the current state.
+>
+> **Runtime update (2026-12).** The Go analytics/media services were migrated
+> back into the Node API + worker, and NATS was removed. The cluster now runs
+> MySQL, Redis and Keycloak in-cluster; media uploads go straight from Node to
+> R2.
 
 > Target: [Hetzner CAX21](https://www.hetzner.com/cloud) · Ubuntu 24.04 · k3s + Argo CD + KSOPS
-> Elasticsearch = Elastic Cloud trial · MySQL / Redis / MinIO / NATS / Keycloak in-cluster
+> MySQL / Redis / Keycloak in-cluster · R2 object storage
 > Domains: `deployserver.work` + subdomains · Public IPv4 + IPv6
 
 ---
@@ -118,8 +123,8 @@ See section 3.
 
 `environments/prod` now deploys the self-contained stack:
 
-- _in-cluster infra (wave 10):_ `infra/mysql/overlays/prod`, `infra/redis`, `infra/minio/overlays/prod`, `infra/nats`, `infra/keycloak/overlays/prod`
-- _apps (waves 20–40):_ analytics, media, api, worker, frontend, admin-client, superadmin-client (prod overlays, correct domains)
+- _in-cluster infra (wave 10):_ `infra/mysql/overlays/prod`, `infra/redis`, `infra/keycloak/overlays/prod`
+- _apps (waves 30–40):_ api, worker, frontend, admin-client, superadmin-client (prod overlays, correct domains)
 - **no** in-cluster Elasticsearch (external)
 
 The existing `infra/mysql/overlays/prod` backup CronJob already targets **in-cluster MinIO** (`http://minio:9000`), so it works self-contained — no AWS dependency.
@@ -127,8 +132,7 @@ The existing `infra/mysql/overlays/prod` backup CronJob already targets **in-clu
 ### Phase 4 — Secrets
 
 - `deploy/k8s/.env.prod` (copy of the updated `.env.prod.example`) now uses **in-cluster** values:
-  - `DB_HOST=mysql`, `REDIS_HOST=redis`, `MINIO_ENDPOINT=minio`, `MINIO_PORT=9000`, `MINIO_USE_SSL=false`, `MEDIA_MINIO_ENDPOINT=minio:9000`
-  - `MYSQL_DSN=travelnest_analytics:<DB_PASSWORD>@tcp(mysql:3306)/travelnest?parseTime=true&loc=UTC`
+  - `DB_HOST=mysql`, `REDIS_HOST=redis`, R2 credentials for `MINIO_*`
   - `KC_DB_URL_HOST=mysql`
   - `ELASTICSEARCH_ENDPOINT/HOSTS/API_KEY` = Elastic Cloud
   - JWT/session secrets, Keycloak admin, etc.

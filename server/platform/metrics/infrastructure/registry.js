@@ -114,6 +114,20 @@ function createMetrics({ collectDefault = true } = {}) {
     registers: [registry],
   });
 
+  const analyticsLocationEvents = new client.Counter({
+    name: 'analytics_location_events_total',
+    help: 'Geolocation funnel events, labelled by event, source and outcome',
+    labelNames: ['event', 'source', 'outcome'],
+    registers: [registry],
+  });
+
+  const analyticsDirectionsClicks = new client.Counter({
+    name: 'analytics_directions_clicks_total',
+    help: 'Directions clicks, labelled by mode, source and outcome',
+    labelNames: ['mode', 'source', 'outcome'],
+    registers: [registry],
+  });
+
   return {
     registry,
     httpDuration,
@@ -127,6 +141,8 @@ function createMetrics({ collectDefault = true } = {}) {
     notificationEvents,
     notificationDeliveries,
     notificationOutstanding,
+    analyticsLocationEvents,
+    analyticsDirectionsClicks,
   };
 }
 

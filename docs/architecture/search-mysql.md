@@ -2,8 +2,9 @@
 
 Status: implemented. Elasticsearch is no longer part of the search path, the
 health checks, the internal task registry, the seeders or the deployment
-manifests. Analytics events live in MySQL (`analytics_*` tables); Redis remains session/cache/
-hold state; NATS/Go analytics is unchanged.
+manifests. Analytics events live in MySQL (`analytics_*` tables) and are read
+and written in-process by the analytics module; Redis remains session/cache/hold
+state. There is no NATS or Go analytics service.
 
 ## Request flow
 

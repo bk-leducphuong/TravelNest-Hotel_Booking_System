@@ -2,7 +2,6 @@ const sequelize = require('@config/database.config');
 const redisClient = require('@config/redis.config');
 const { minioClient, bucketName } = require('@config/minio.config');
 const logger = require('@config/logger.config');
-const { analytics: analyticsService } = require('@modules/analytics');
 
 const { formatBytes } = require('./format');
 const { getUptime } = require('./uptime');
@@ -172,38 +171,9 @@ async function checkMinIOConnection() {
   }
 }
 
-async function checkAnalyticsService() {
-  const startTime = Date.now();
-  try {
-    const result = await analyticsService.healthz();
-
-    if (result?.status !== 'ok') {
-      throw new Error('Analytics service health check failed');
-    }
-
-    return {
-      status: 'healthy',
-      message: 'Analytics service is healthy',
-      details: {
-        url: process.env.ANALYTICS_SERVICE_URL || 'http://localhost:8081',
-      },
-      responseTime: Date.now() - startTime,
-    };
-  } catch (error) {
-    logger.error('Analytics service health check failed:', error);
-    return {
-      status: 'unhealthy',
-      message: 'Analytics service connection failed',
-      error: error.message,
-      responseTime: Date.now() - startTime,
-    };
-  }
-}
-
 module.exports = {
   checkNodeProcess,
   checkMySQLConnection,
   checkRedisConnection,
   checkMinIOConnection,
-  checkAnalyticsService,
 };

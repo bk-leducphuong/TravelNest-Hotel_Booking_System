@@ -36,21 +36,3 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/memory
         value: 1Gi
-  # The analytics Go service is not deployed in this single-node VM: it is a
-  # separate workload, out of scope for measuring API capacity, and the admin
-  # client that would exercise it is excluded too. The API is designed to serve
-  # the trending widget from cache/empty when analytics is down, so point the
-  # client at a closed loopback port to make that failure immediate.
-  #
-  # Left at the default `http://analytics:8081`, every trending request pays a
-  # ~5s DNS failure (this VM's CoreDNS cannot resolve names that do not exist in
-  # the cluster, so the query is forwarded and times out) followed by the 2s
-  # HTTP timeout, which trips the trending p95 threshold and aborts every run.
-  # That is a VM DNS artefact, not an API limit.
-  - target:
-      kind: ConfigMap
-      name: api-config
-    patch: |-
-      - op: replace
-        path: /data/ANALYTICS_SERVICE_URL
-        value: http://127.0.0.1:8081

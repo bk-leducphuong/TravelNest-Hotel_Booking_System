@@ -75,7 +75,7 @@ restore:
 		./deploy/scripts/restore/restore-prod.sh $(ARGS)
 
 # Read-only end-to-end check of a deployed environment.
-#   make verify-prod HOST=travelnest-test EXPECTED_APPS=16
+#   make verify-prod HOST=travelnest-test EXPECTED_APPS=10
 verify-prod:
 	@HOST="$(HOST)" SSH_USER="$(SSH_USER)" EXPECTED_APPS="$(EXPECTED_APPS)" \
 		SKIP_HTTP="$(SKIP_HTTP)" SKIP_METRICS="$(SKIP_METRICS)" \

@@ -39,7 +39,6 @@ server/
       jobs/                # BullMQ queues + worker factories (only where needed)
       index.js             # PUBLIC interface - the only cross-module surface
   platform/                # cross-cutting: events, audit, realtime, health, internal, validation
-  events/                  # NATS transport adapter (platform/events is the in-process port)
   workers/                 # worker-process entrypoint (composition root)
   models/                  # central registry that scans module/platform model dirs
   shared utils: config, middlewares, utils, constants
@@ -90,8 +89,9 @@ used by platform code, scripts and tests.
 ### Domain event bus (`platform/events`)
 
 A thin in-process `EventEmitter` wrapper (`eventBus.publish/subscribe`) so modules react
-to each other without importing internals. It is transport-agnostic and can be swapped
-for NATS later. Handler failures are logged and never break the publisher's request.
+to each other without importing internals. In-process delivery is the default; the only
+cross-process transport is Redis pub/sub for realtime socket hints. Handler failures are
+logged and never break the publisher's request.
 
 Known events (see `platform/events/index.js`):
 
@@ -101,7 +101,7 @@ Known events (see `platform/events/index.js`):
 | `payment.refund_created` / `_succeeded` / `_failed` | Payment | Payment (guest notification on `refund_succeeded`) |
 | `booking.status_changed` / `booking.cancelled` / `booking.completed` | Booking | — (published; no in-process subscriber) |
 | `inventory.changed` | Inventory | — (published; no in-process subscriber) |
-| `payout.batch_generated` / `payout.paid` / `payout.failed` | Payout | — (published; owner notifications are sent by the Go payout service) |
+| `payout.batch_generated` / `payout.paid` / `payout.failed` | Payout | — (published; owner notifications are created by the payout module) |
 
 Subscribers are registered once per process from each module's `index.js`.
 
@@ -160,8 +160,9 @@ authorised from the **union of their global and hotel-role permissions**
 
 - **Stage 0 (now):** modular monolith; schema per cohesion cluster (booking + inventory +
   payment share the transactional core).
-- **Stage 1:** extract stateless domains first (notification/media/analytics already Go;
-  then review, catalog).
+- **Stage 1:** evaluate extraction only when a context needs an independent runtime;
+  analytics/media/notification remain Node-owned after review. Next candidates: review,
+  catalog, search.
 - **Stage 2:** extract booking/payment/inventory together with outbox + saga, and split
   guest/admin BFFs.
 

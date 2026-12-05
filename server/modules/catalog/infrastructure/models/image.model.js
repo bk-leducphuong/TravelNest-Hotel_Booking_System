@@ -12,7 +12,15 @@ module.exports = function (sequelize, DataTypes) {
         defaultValue: () => uuidv7(),
       },
       entity_type: {
-        type: DataTypes.ENUM('hotel', 'user_avatar', 'room', 'review', 'city', 'country'),
+        type: DataTypes.ENUM(
+          'hotel',
+          'user_avatar',
+          'room',
+          'review',
+          'city',
+          'country',
+          'conversation'
+        ),
         allowNull: false,
       },
       entity_id: {
@@ -76,6 +84,11 @@ module.exports = function (sequelize, DataTypes) {
         allowNull: true,
         defaultValue: 'processing',
       },
+      processing_profile: {
+        type: DataTypes.STRING(32),
+        allowNull: false,
+        defaultValue: 'entity',
+      },
       // Timestamps
       uploaded_at: {
         type: DataTypes.DATE,
@@ -112,6 +125,11 @@ module.exports = function (sequelize, DataTypes) {
           name: 'idx_bucket_key',
           using: 'BTREE',
           fields: [{ name: 'bucket_name' }, { name: 'object_key' }],
+        },
+        {
+          name: 'idx_media_profile_status',
+          using: 'BTREE',
+          fields: [{ name: 'processing_profile' }, { name: 'status' }, { name: 'uploaded_at' }],
         },
         {
           name: 'unique_primary',

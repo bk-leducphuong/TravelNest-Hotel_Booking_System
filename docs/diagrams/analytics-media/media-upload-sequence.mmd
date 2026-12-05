@@ -1,0 +1,50 @@
+sequenceDiagram
+  autonumber
+  participant C as Client
+  participant API as API route<br/>images · avatar · join · chat
+  participant M as Media service
+  participant DB as MySQL
+  participant Q as BullMQ
+  participant W as Media worker
+  participant S as R2 / MinIO
+
+  Note over C,S: All uploads share one contract: store the original or staging<br/>object, insert an images row with a processing_profile, then enqueue.
+
+  C->>API: upload request
+  API->>M: validate + store
+  M->>S: PUT original or staging object
+  M->>DB: INSERT images (status = processing, processing_profile)
+  M->>Q: enqueue profile queue (jobId = imageId)
+  M-->>API: imageId + intended URL or object key
+
+  alt entity or attachment — mediaImageProcess
+    API-->>C: 201 status = processing
+    Q->>W: process image
+    W->>S: GET original
+    W->>W: sharp resize inside 800px, WebP q80
+    W->>S: PUT {base}_medium.webp
+    W->>DB: upsert medium_webp variant
+    W->>DB: UPDATE images SET status = active
+    Note over API,DB: On send, messaging writes message_attachments.<br/>Message reads presign the original object.
+  else join photo — mediaJoinPhotoProcess
+    API-->>C: 201 status = processing + intended AVIF URLs
+    Q->>W: convert join photo
+    W->>S: GET staging original
+    W->>W: sharp AVIF encode
+    W->>S: PUT {base}.avif
+    W->>DB: UPDATE images (active, AVIF, dimensions)
+    W->>DB: clear other active primaries if this row is primary
+    W->>S: DELETE staging original
+  else avatar — mediaAvatarProcess
+    Q->>W: convert avatar
+    W->>S: GET staging original
+    W->>W: sharp AVIF encode
+    W->>S: PUT users/avatars/{userId}.avif
+    W->>DB: UPDATE images (active, AVIF, stable key)
+    W->>S: DELETE staging original
+    API->>DB: poll images until active (60s timeout)
+    API->>DB: UPDATE users.profile_picture_url
+    API-->>C: 200 profilePictureUrl
+  end
+
+  Note over Q,DB: mediaImageReconcile runs every 5 minutes and re-enqueues<br/>entity, attachment, join_avif and avatar_avif rows that have<br/>stayed in processing for more than 15 minutes.

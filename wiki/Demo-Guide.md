@@ -9,7 +9,6 @@ A repeatable path to bring up TravelNest and run a full guest + host demo.
   repo's infra scripts (`make infra-*`) or your own instances.
 - **Keycloak** — the app authenticates with Keycloak (realm `travelnest`; clients
   `travelnest-web` for the guest app and `travelnest-admin` for the admin app).
-- Optional: **Go 1.22+** if you want to run the analytics / media / notification services.
 
 ```bash
 yarn install
@@ -43,11 +42,7 @@ yarn workspace @travelnest/server seed:all:quick
 yarn dev:server          # API            http://localhost:3000
 yarn dev:guest          # guest app      http://localhost:5173
 yarn dev:admin           # admin console  http://localhost:8000
-yarn dev:bullmq-worker   # background jobs + notification delivery
-
-# optional microservices
-yarn dev:analytics
-yarn dev:media
+yarn dev:bullmq-worker   # background jobs + notification delivery + image processing
 ```
 
 ## 5. Demo accounts
@@ -78,7 +73,7 @@ the matching Keycloak users, realm roles, `hotel_users` memberships and `hotels.
 - **Auth is Keycloak-only.** Make sure the realm/clients exist and the seeded accounts are
   provisioned before the demo; otherwise login fails. Set `SEED_TEST_PASSWORD` to a known
   value and re-run `seed:hotel_staff`.
-- **External services** (MySQL/Redis/MinIO/NATS/Keycloak) must be up.
+- **External services** (MySQL/Redis/MinIO/Keycloak) must be up.
   Hotel search is MySQL-only; the hotel search-snapshot pipeline is seeded,
   not event-driven.
 - **Stripe** must be in test mode with valid test keys for the payment step.

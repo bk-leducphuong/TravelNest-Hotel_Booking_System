@@ -15,7 +15,7 @@ module.exports = function (sequelize, DataTypes) {
     {
       tableName: 'analytics_hotel_view_events',
       timestamps: false,
-      // Owned by the Go analytics service; Node only seeds it in development.
+      // Owned by the Node analytics module.
       indexes: [
         { name: 'idx_analytics_view_hotel_time', fields: ['hotel_id', 'viewed_at'] },
         { name: 'idx_analytics_view_time_hotel', fields: ['viewed_at', 'hotel_id'] },

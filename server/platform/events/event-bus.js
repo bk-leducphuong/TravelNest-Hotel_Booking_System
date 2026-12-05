@@ -7,7 +7,8 @@ const logger = require('@config/logger.config');
  *
  * This is intentionally thin: modules publish domain events and other modules
  * subscribe without importing each other's internals. Today the transport is
- * in-process; it can be swapped for NATS later without changing callers.
+ * in-process; module seams let a durable bus be reintroduced later if a second
+ * service actually needs one.
  *
  * Handlers are awaited but isolated - a failing subscriber is logged and never
  * breaks the publisher's request.

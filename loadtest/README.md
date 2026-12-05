@@ -422,6 +422,6 @@ wasting ten minutes.
 ## What this does not answer
 
 The VPS is a single CAX21 with one API replica capped at 1 CPU, sharing the box
-with MySQL, Redis, MinIO, MongoDB, NATS and Keycloak. A load test tells you where
+with MySQL, Redis and Keycloak. A load test tells you where
 _that_ deployment bends. It is not a capacity plan, and it does not replace
 traffic from real users — there are none.

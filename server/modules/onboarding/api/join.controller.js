@@ -54,13 +54,15 @@ const uploadPhotos = async (req, res) => {
     });
   }
 
-  const imageUrls = await joinService.uploadPhotos(req.user.id, hotel_id, room_id, req.files);
+  const result = await joinService.uploadPhotos(req.user.id, hotel_id, room_id, req.files);
 
   res.status(201).json({
     data: {
-      message: 'Photos uploaded and processed successfully',
-      imageUrls,
-      count: imageUrls.length,
+      message: 'Photos uploaded and queued for AVIF processing',
+      imageUrls: result.imageUrls,
+      imageIds: result.imageIds,
+      count: result.count,
+      status: result.status,
     },
   });
 };

@@ -1,4 +1,4 @@
-const { presignClient, bucketName } = require('@config/minio.config');
+const mediaModule = require('@modules/media');
 
 const DEFAULT_TTL_SECONDS = 60 * 60;
 
@@ -16,7 +16,7 @@ async function presignAttachmentUrl(objectKey) {
     return null;
   }
   try {
-    return await presignClient.presignedGetObject(bucketName, objectKey, ttlSeconds());
+    return await mediaModule.presignedUrl(objectKey, ttlSeconds());
   } catch {
     return null;
   }

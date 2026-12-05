@@ -3,13 +3,11 @@ const { v4: uuidv4 } = require('uuid');
 /**
  * Build the canonical event envelope shared by every transport adapter.
  *
- * The field names intentionally match the wire format the Go services already
- * consume (`eventId`, `eventType`, `version`, `occurredAt`, `producer`,
- * `correlationId`, `idempotencyKey`, `payload`) so moving a producer behind the
- * event port does not change what downstream consumers see.
+ * The field names are the wire format consumers already see (`eventId`,
+ * `eventType`, `version`, `occurredAt`, `producer`, `correlationId`,
+ * `idempotencyKey`, `payload`).
  *
- * @param {string} topic - Logical event topic (for integration events this is
- *   also the NATS subject).
+ * @param {string} topic - Logical event topic.
  * @param {object} payload - Event body.
  * @param {object} meta - Envelope overrides (eventId, occurredAt, ...).
  * @returns {object} Envelope

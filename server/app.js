@@ -16,8 +16,7 @@ const { initSocket } = require('@platform/realtime');
 const { initBucket } = require('@config/minio.config');
 const { setupSwagger } = require('@config/swagger.config');
 const { registerTransport, INBOUND_EVENTS, HOLD_EVENTS } = require('@platform/events');
-const natsTransport = require('@events/nats.adapter');
-const redisHoldTransport = require('@platform/events/transports/redis-hold');
+const redisPubsubTransport = require('@platform/events/transports/redis-pubsub');
 const { handleRealtimeNotification } = require('@platform/events/consumers/realtimeNotification');
 const { handleHoldExpired } = require('@platform/events/consumers/holdExpiry');
 
@@ -67,9 +66,7 @@ const createApp = async () => {
   require('@models/index.js');
   logger.info('Database connected successfully');
 
-  registerTransport(natsTransport);
-  registerTransport(redisHoldTransport);
-  await natsTransport.connect();
+  registerTransport(redisPubsubTransport);
 
   const app = express();
 
@@ -102,9 +99,12 @@ const createApp = async () => {
   initSocket(server);
   app.set('httpServer', server);
 
-  // Inbound events: transport adapters deliver to the socket consumers.
-  await natsTransport.subscribe(INBOUND_EVENTS.REALTIME_DISPATCH, handleRealtimeNotification);
-  await redisHoldTransport.subscribe(HOLD_EVENTS.HOLD_EXPIRED, handleHoldExpired);
+  // Inbound events: Redis pub/sub delivers to the socket consumers.
+  await redisPubsubTransport.subscribe(
+    INBOUND_EVENTS.REALTIME_DISPATCH,
+    handleRealtimeNotification
+  );
+  await redisPubsubTransport.subscribe(HOLD_EVENTS.HOLD_EXPIRED, handleHoldExpired);
 
   const normalizeOrigin = (origin) => origin && origin.replace(/\/$/, '');
   const allowedOrigins = [

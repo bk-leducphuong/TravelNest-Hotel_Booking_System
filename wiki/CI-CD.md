@@ -1,6 +1,6 @@
 # CI/CD Pipeline
 
-TravelNest uses **GitHub Actions** for CI/CD. Seven workflows build and push
+TravelNest uses **GitHub Actions** for CI/CD. Five workflows build and push
 container images, and one validates the deployment manifests.
 
 ---
@@ -13,8 +13,6 @@ container images, and one validates the deployment manifests.
 | **Frontend Image CI** | `frontend.yml` | `client/**` changes | Lint, build, validate preview, build & push `travelnest-frontend` |
 | **Admin Client CI** | `admin-client.yml` | `admin-client/**` changes | Lint, build, build & push `travelnest-admin` |
 | **Superadmin Client CI** | `superadmin-client.yml` | `superadmin-client/**` changes | Lint, build, build & push `travelnest-superadmin` |
-| **Analytics Service CI** | `analytics-service.yml` | `services/analytics/**` changes | Go lint, test, build & push `travelnest-analytics` |
-| **Media Service CI** | `media-service.yml` | `services/media/**` changes | Go lint, test, build & push `travelnest-media` |
 | **Validate Deploy Manifests** | `deploy-validate.yml` | `deploy/**` changes | Render every Kustomize overlay and schema-check with `kubeconform` |
 
 ## CI/CD Flow

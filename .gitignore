@@ -60,7 +60,6 @@ server/infra/minio-data-test/
 server/secrets/*
 
 # Services
-services/*/.env
 
 # Wiki clone (nested .wiki directory)
 *.wiki/
@@ -85,7 +84,6 @@ deploy/k8s/.env.local
 *.timestamp-*.mjs
 
 # Compiled Go service binaries
-/services/analytics/analytics/
 
 # Load-test local config (secrets) and run output
 /loadtest/.env

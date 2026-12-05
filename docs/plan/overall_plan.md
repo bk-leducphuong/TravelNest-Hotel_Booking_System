@@ -1,5 +1,12 @@
 # TravelNest Go Microservices Migration Plan
 
+> **Status update (2026-12):** this plan is largely superseded. Analytics and
+> media were migrated back into the Node modular monolith, notifications were
+> already Node-owned, and NATS was removed. See
+> `../architecture/README.md` and `../../.local/migrate-analytics-media-to-node.md`.
+> The remaining extraction candidates below are deferred until a context needs an
+> independent runtime.
+
 ## Goal
 
 Migrate TravelNest from a Node.js/Express monolith toward Go-based microservices with NATS domain events, while keeping the existing frontend API stable during the transition.

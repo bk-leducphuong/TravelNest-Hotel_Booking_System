@@ -7,9 +7,7 @@ jest.mock('@platform/database', () => ({
 }));
 
 jest.mock('@modules/media', () => ({
-  mediaProxy: {
-    uploadJoinPhotos: jest.fn(),
-  },
+  uploadJoinPhotos: jest.fn(),
 }));
 
 jest.mock('@modules/catalog', () => ({
@@ -33,7 +31,7 @@ jest.mock('@modules/identity', () => ({
 }));
 
 const { sequelize } = require('@platform/database');
-const { mediaProxy } = require('@modules/media');
+const mediaModule = require('@modules/media');
 const catalog = require('@modules/catalog');
 const inventory = require('@modules/inventory');
 const identity = require('@modules/identity');
@@ -154,7 +152,7 @@ describe('JoinService.uploadPhotos', () => {
       joinService.uploadPhotos('user-1', 'hotel-1', 'room-1', [{ originalname: 'a.jpg' }])
     ).rejects.toMatchObject({ statusCode: 403, code: 'HOTEL_ACCESS_DENIED' });
 
-    expect(mediaProxy.uploadJoinPhotos).not.toHaveBeenCalled();
+    expect(mediaModule.uploadJoinPhotos).not.toHaveBeenCalled();
   });
 
   it('rejects when the room does not belong to the hotel', async () => {
@@ -169,13 +167,13 @@ describe('JoinService.uploadPhotos', () => {
   it('uploads photos for an authorized owner', async () => {
     identity.userHasHotelAccess.mockResolvedValue(true);
     catalog.getRoomForHotel.mockResolvedValue({ id: 'room-1' });
-    mediaProxy.uploadJoinPhotos.mockResolvedValue({ imageUrls: ['u1', 'u2'] });
+    mediaModule.uploadJoinPhotos.mockResolvedValue({ imageUrls: ['u1', 'u2'] });
 
-    const urls = await joinService.uploadPhotos('user-1', 'hotel-1', 'room-1', [
+    const result = await joinService.uploadPhotos('user-1', 'hotel-1', 'room-1', [
       { originalname: 'a.jpg' },
     ]);
 
-    expect(urls).toEqual(['u1', 'u2']);
+    expect(result.imageUrls).toEqual(['u1', 'u2']);
   });
 
   it('rejects when no files are provided', async () => {

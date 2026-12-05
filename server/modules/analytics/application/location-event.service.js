@@ -1,7 +1,7 @@
 const { v4: uuidv4 } = require('uuid');
 
-const { publish, INTEGRATION_EVENTS } = require('@platform/events');
 const logger = require('@config/logger.config');
+const { recordLocationEvent } = require('../infrastructure/metrics');
 
 const LOCATION_EVENTS = new Set([
   'permission_prompted',
@@ -13,11 +13,13 @@ const LOCATION_EVENTS = new Set([
 ]);
 
 /**
- * Publish a geolocation funnel event for the analytics pipeline.
+ * Record a geolocation funnel event.
  *
  * The browser owns the permission prompt; this event lets the product measure
  * the drop-off between requesting a location, granting it, and falling back to
- * the network-level hint. Best-effort: returns null on failure.
+ * the network-level hint. Best-effort: returns null on failure. There is no
+ * storage table for these events (by design): they are structured logs plus a
+ * Prometheus counter.
  */
 async function publishLocationEvent({
   event,
@@ -30,22 +32,18 @@ async function publishLocationEvent({
   try {
     const eventId = uuidv4();
 
-    await publish(
-      INTEGRATION_EVENTS.LOCATION_PERMISSION,
-      {
-        event,
-        source,
-        errorCode: errorCode || null,
-        userId,
-      },
-      { eventId }
+    logger.info(
+      { eventId, event, source, errorCode: errorCode || null, userId },
+      'analytics.location'
     );
+    recordLocationEvent(event, source, 'accepted');
 
     return { eventId };
   } catch (error) {
+    recordLocationEvent(event, source, 'failed');
     logger.error(
       { err: error?.message, event, source },
-      'Failed to publish geolocation funnel event'
+      'Failed to record geolocation funnel event'
     );
     return null;
   }

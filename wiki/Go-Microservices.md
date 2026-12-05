@@ -1,85 +1,37 @@
-# Go Microservices
+# Go Microservices (retired)
 
-TravelNest has three Go microservices under `services/`, communicating with the Node.js backend via NATS JetStream.
+TravelNest no longer runs Go services. This page is kept as a historical note
+for the migration.
 
-## Overview
+## What existed
 
-```
-┌──────────────────────┐
-│  Express API (Node)  │
-└──────┬───────────────┘
-       │ NATS JetStream
-       │
-┌──────┼──────┬──────┬──┘
-│      │      │      │
-│ ┌────┴──┐ ┌─┴───┐ ┌┴────────┐
-│ │Analyt.│ │Media│ │Notific. │
-│ │ (Go)  │ │(Go) │ │  (Go)   │
-│ └───────┘ └─────┘ └─────────┘
-│
-│ Data Stores:
-│ ┌────────┐ ┌──────┐ ┌────────┐
-│ │ MySQL  │ │R2/S3 │ │ MySQL  │
-│ └────────┘ └──────┘ └────────┘
-```
+- `services/analytics` — read analytics tables and consumed NATS events for
+  search logs and hotel views.
+- `services/media` — proxied image uploads and wrote `images` /
+  `image_variants`; image "processing" was placeholder bytes.
+- `services/notification` — already removed earlier in favour of the Node
+  notification module.
 
-## Analytics Service (`services/analytics/`)
+## Why they were removed
 
-Handles search analytics and hotel view tracking.
+- Analytics became direct MySQL reads/writes plus a Redis trending cache and a
+  BullMQ retention purge.
+- Media became a Node module: originals upload to MinIO/S3, `sharp` builds the
+  `medium_webp` variant in the existing worker, and avatars/join photos are real
+  AVIF.
+- NATS was the only remaining cross-process bus; realtime socket hints now use
+  Redis pub/sub, so the StatefulSet, PVC, streams, consumers and npm package
+  were removed.
 
-- **Language**: Go 1.22
-- **Dependencies**: NATS, Redis, MySQL
-- **Events consumed**: search.queries, hotel.views
-- **Storage**: MySQL (`analytics_search_logs`, `analytics_hotel_view_events`)
+## Where the work lives now
 
-## Media Service (`services/media/`)
+- `server/modules/analytics` — reads, direct inserts, location/directions
+  metrics, retention worker.
+- `server/modules/media` — uploads, variant processing, avatars, join photos.
+- `server/modules/notification` — inbox + delivery outbox.
+- `server/platform/events` — in-process bus and the Redis pub/sub transport.
 
-Handles image processing and media management.
-
-- **Language**: Go 1.22
-- **Dependencies**: NATS, S3-compatible storage (MinIO locally), MySQL
-- **Events consumed**: media.process, image.resize
-- **Storage**: S3-compatible object storage (Cloudflare R2 in prod), MySQL (metadata)
-
-## Developing a New Service
-
-1. Create a new directory under `services/`
-2. Follow the existing structure:
-   ```
-   services/your-service/
-   ├── cmd/api/         Entry point
-   ├── internal/
-   │   ├── config/     Configuration
-   │   ├── events/     NATS handlers
-   │   ├── model/      Domain models
-   │   ├── service/    Business logic
-   │   └── ...         Service-specific packages
-   ├── Dockerfile
-   ├── go.mod
-   └── .env.format
-   ```
-3. Add NATS event subscriptions in the internal/events package
-4. Add a Dockerfile for containerized deployment
-5. Register the service in `deploy/k8s/apps/` manifests
-6. Add a GitHub Actions workflow (see existing examples in `.github/workflows/`)
-
-## Running Locally
-
-```bash
-cd services/analytics
-cp .env.format .env
-go mod download
-go run ./cmd/api
-```
-
-## Commands (from repo root)
-
-```bash
-yarn dev:analytics       # Start analytics service
-yarn dev:media           # Start media service
-yarn build:analytics     # Build binary
-yarn build:media
-```
-
-Notifications are handled by the Node worker (`yarn dev:bullmq-worker`), not a
-Go service.
+The former `yarn dev:analytics` / `dev:media` / `build:*` scripts and the Go CI
+workflows, Kubernetes overlays, images and DB accounts are gone. If a context
+ever needs an independent runtime, extract along the module seams documented in
+`docs/architecture/README.md`.

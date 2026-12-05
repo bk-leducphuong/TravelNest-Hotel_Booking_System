@@ -1,6 +1,10 @@
 # Service Extraction Order
 
-## 1. Analytics Service
+> **Status update (2026-12):** the analytics, media and notification steps are
+> reverted. They are Node modules today; NATS was removed. The remaining list is
+> historical/deferred and applies only if a context needs its own runtime.
+
+## 1. Analytics Service (reverted — Node-owned)
 
 Extract first.
 
@@ -26,7 +30,7 @@ Replaces:
 - `server/workers/hotelViewEvent.worker.js`
 - Mongo analytics repository reads over time
 
-## 2. Media Service
+## 2. Media Service (reverted — Node-owned)
 
 Owns:
 
@@ -47,7 +51,7 @@ Migration approach:
 - Move processing worker first.
 - Later move image APIs to Go and proxy from Node.
 
-## 3. Notification Service
+## 3. Notification Service (removed — Node-owned)
 
 Owns:
 

@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 
-const { mediaProxy: mediaProxyService } = require('@modules/media');
+const mediaModule = require('@modules/media');
 const { AuthAccounts } = require('@platform/database');
 const ApiError = require('@utils/ApiError');
 const userRepository = require('../infrastructure/user.repository');
@@ -90,7 +90,11 @@ class UserService {
    */
   async updateAvatar(userId, file) {
     try {
-      const result = await mediaProxyService.updateAvatar(userId, file);
+      const result = await mediaModule.uploadAvatar(userId, file);
+      await mediaModule.waitForImageActive(result.imageId);
+      await userRepository.updateById(userId, {
+        profile_picture_url: result.profilePictureUrl,
+      });
       return result.profilePictureUrl;
     } catch (error) {
       if (error instanceof ApiError) {

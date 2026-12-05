@@ -14,17 +14,15 @@ async function getHealthStatus() {
     checks.checkMySQLConnection(),
     checks.checkRedisConnection(),
     checks.checkMinIOConnection(),
-    checks.checkAnalyticsService(),
   ]);
 
-  const [nodeCheck, mysqlCheck, redisCheck, minioCheck, analyticsCheck] = settled;
+  const [nodeCheck, mysqlCheck, redisCheck, minioCheck] = settled;
 
   const services = {
     node: formatCheckResult(nodeCheck),
     mysql: formatCheckResult(mysqlCheck),
     redis: formatCheckResult(redisCheck),
     minio: formatCheckResult(minioCheck),
-    analytics: formatCheckResult(analyticsCheck),
   };
 
   const allHealthy = Object.values(services).every((service) => service.status === 'healthy');

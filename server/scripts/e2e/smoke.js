@@ -3,10 +3,9 @@
 /**
  * End-to-end API smoke test for the TravelNest server.
  *
- * This script starts nothing: it assumes the dependencies (MySQL, Redis, NATS,
- * MinIO, and optionally Keycloak / the Go services)
- * are running, the API is listening, and the database has been seeded
- * (`npm run seed:all`).
+ * This script starts nothing: it assumes the dependencies (MySQL, Redis, MinIO,
+ * and optionally Keycloak) are running, the API is listening, and the database
+ * has been seeded (`npm run seed:all`).
  *
  * It walks the mounted HTTP surface, prints a pass/fail table, and exits
  * non-zero if any check fails.

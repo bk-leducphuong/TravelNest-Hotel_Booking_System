@@ -18,13 +18,8 @@ data:
   DB_USER: travelnest
   DB_NAME: travelnest
   REDIS_DB: "1"
-  NATS_URL: nats://nats:4222
-  NATS_STREAM: TRAVELNEST_ANALYTICS
-  NATS_CLIENT_NAME: travelnest-api
-  ANALYTICS_SERVICE_URL: http://analytics:8081
-  MEDIA_SERVICE_URL: http://media:8082
-  ANALYTICS_SERVICE_TIMEOUT_MS: "2000"
-  MEDIA_SERVICE_TIMEOUT_MS: "30000"
+  ANALYTICS_TRENDING_HOTELS_TTL_MS: "120000"
+  ANALYTICS_TRENDING_DESTINATIONS_TTL_MS: "300000"
   API_BASE_URL: https://api.trestay.com/api/v1
   EXTERNAL_BASE_URL: https://api.trestay.com
   KEYCLOAK_ISSUER: https://keycloak.trestay.com/realms/travelnest
@@ -39,6 +34,7 @@ data:
   KEYCLOAK_INTERNAL_URL: http://keycloak:8080/realms/travelnest
   WORKER_HEALTH_PORT: "4001"
   REDIS_USERNAME: ""
+  PUBLIC_OBJECT_BASE_URL: https://media.trestay.com
   # One trusted hop (Traefik) in front of the API. Visitor identity for rate
   # limiting does NOT come from here — it comes from CF-Connecting-IP, because
   # cloudflared sits between Cloudflare and Traefik (see
