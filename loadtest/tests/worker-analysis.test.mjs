@@ -37,6 +37,23 @@ test("hold releases report latency quantiles, drain time and backlog", () => {
   );
 });
 
+test("naive MySQL DATETIME values are treated as UTC, not local time", () => {
+  const analysis = summarizeHoldReleases(
+    [
+      {
+        holdId: "h1",
+        dueAt: "2026-12-06 10:00:00",
+        releasedAt: "2026-12-06 10:00:05",
+        status: "expired",
+      },
+    ],
+    { producedAt: "2026-12-06T10:00:02Z", now: new Date(due(10)) },
+  );
+
+  assert.equal(analysis.latencyMs.max, 5000);
+  assert.equal(analysis.postProducerDrainSeconds, 3);
+});
+
 test("a fully released cohort is observed with zero unresolved", () => {
   const records = [
     { holdId: "h1", dueAt: due(0), releasedAt: due(1), status: "expired" },

@@ -10,7 +10,17 @@
  */
 
 function parseMs(value) {
-  const ms = Date.parse(value);
+  if (typeof value !== "string") {
+    const fallback = Date.parse(value);
+    return Number.isFinite(fallback) ? fallback : null;
+  }
+  // `mysql -B` returns DATETIME without an offset. Sequelize stores these in
+  // UTC (the connection timezone), so treating the naive string as local time
+  // would shift it by the operator's TZ and corrupt drain/recovery timing.
+  const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$/.test(value)
+    ? `${value.replace(" ", "T")}Z`
+    : value;
+  const ms = Date.parse(normalized);
   return Number.isFinite(ms) ? ms : null;
 }
 

@@ -76,8 +76,12 @@ function sqlList(ids) {
 
 function tokenFromEnvironment(fixture) {
   if (process.env.AUTH_TOKEN) return process.env.AUTH_TOKEN;
-  if (!process.env.LOADTEST_PASSWORD || !process.env.LOADTEST_USERNAME)
-    return null;
+  // Fixture identities are verified at creation and are the intended source;
+  // fall back to exported credentials only when the fixture has no identity.
+  const identity = fixture.identities?.[0];
+  const username = identity?.username ?? process.env.LOADTEST_USERNAME;
+  const password = identity?.password ?? process.env.LOADTEST_PASSWORD;
+  if (!username || !password) return null;
   const keycloak = fixture.keycloak ?? {};
   return execFileSync(path.resolve(import.meta.dirname, "get-token.sh"), [], {
     encoding: "utf8",
@@ -87,8 +91,8 @@ function tokenFromEnvironment(fixture) {
         keycloak.url ?? process.env.KEYCLOAK_URL ?? "http://localhost:8080",
       KEYCLOAK_REALM: keycloak.realm ?? "travelnest",
       CLIENT_ID: keycloak.clientId ?? "travelnest-loadtest",
-      LOADTEST_USERNAME: process.env.LOADTEST_USERNAME,
-      LOADTEST_PASSWORD: process.env.LOADTEST_PASSWORD,
+      LOADTEST_USERNAME: username,
+      LOADTEST_PASSWORD: password,
     },
   }).trim();
 }
