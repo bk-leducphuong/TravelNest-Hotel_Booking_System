@@ -1,0 +1,128 @@
+# Load-test program audit and coverage (P0)
+
+Date: 2026-12-06. Scope: audit of the existing harness and the two historical
+reports, as specified by `.local/load-testing-program-improvement-plan.md` §4.
+No new load tests, infrastructure changes or provider calls were executed to
+produce this audit; every claim below comes from source inspection or from
+artifacts already produced on 2026-12-03/04.
+
+## Measurement contract
+
+Business units are separate from transport noise (HTTP requests, retries,
+polling, scan jobs). A completed scan can process zero records and is not
+completion.
+
+| Workload    | Offered-load unit                                              | Useful-completion unit                      |
+| ----------- | -------------------------------------------------------------- | ------------------------------------------- |
+| Browsing    | API requests/s (one request per iteration)                     | Valid responses/s                           |
+| Booking     | Booking attempts/min                                           | Correctly created or confirmed bookings/min |
+| Hold expiry | Holds becoming eligible/s                                      | Distinct holds correctly released/s         |
+| Refund      | Distinct refund obligations/min                                | Obligations correctly settled/min           |
+| Payout      | Eligible payouts or bookings per batch, plus trigger frequency | Correctly settled payout transfers/min      |
+
+Only browsing is currently measured in business units. Funnel and contention
+runs issue HTTP requests whose count is not a bookings/min figure; that gap is
+listed below rather than hidden.
+
+## Coverage matrix
+
+Statuses are distinct: `implemented` (code exists), `exercised` (a real run
+happened), `correctness-verified` (invariants checked against the database or a
+provider), `capacity-measured` (a boundary or lower bound exists),
+`endurance-tested` (long hold), `recovery-tested` (a fault was injected and
+recovery measured).
+
+| Area                                  | implemented                 | exercised                               | correctness-verified                                | capacity-measured              | endurance | recovery |
+| ------------------------------------- | --------------------------- | --------------------------------------- | --------------------------------------------------- | ------------------------------ | --------- | -------- |
+| Browsing read path (5 endpoints)      | yes                         | yes                                     | partial (status/envelope only)                      | yes (2026-12-04)               | no        | no       |
+| Capacity profile + matrix runner      | yes                         | yes                                     | n/a                                                 | yes                            | n/a       | n/a      |
+| Soak / spike / recovery profiles      | yes                         | partial (2-min soak, no injected fault) | n/a                                                 | n/a                            | no        | no       |
+| Booking funnel (no payment)           | yes                         | yes                                     | partial (booking rows, no financial reconciliation) | no (attempts/min not reported) | no        | no       |
+| Paid funnel (Stripe test mode)        | yes                         | once, via CLI forwarding                | no                                                  | no                             | no        | no       |
+| Six contention cases                  | yes                         | yes                                     | yes (inventory)                                     | n/a (correctness suite)        | no        | no       |
+| Hold-expiry worker throughput/backlog | no dedicated driver         | no                                      | no                                                  | no                             | no        | no       |
+| Refund/cancellation under load        | no (integration tests only) | no                                      | partial (Jest)                                      | no                             | no        | no       |
+| Payout throughput/reconciliation      | no (integration tests only) | no                                      | partial (Jest)                                      | no                             | no        | no       |
+| Mixed workload                        | no                          | no                                      | no                                                  | no                             | no        | no       |
+| Provider simulator                    | no                          | no                                      | no                                                  | n/a                            | n/a       | no       |
+
+Telemetry coverage (what a report can use to explain a boundary):
+
+| Layer                                                      | Status                                                      |
+| ---------------------------------------------------------- | ----------------------------------------------------------- |
+| API per-pod `/metrics` (CPU, event loop, pool, histograms) | observed via `vm-metrics-scraper.sh` + `lib/vm-metrics.mjs` |
+| Worker metrics                                             | not collected                                               |
+| MySQL (threads, buffer pool, I/O, restarts)                | hand-inspected during the D incident; not collected per run |
+| Redis                                                      | not collected                                               |
+| Generator CPU/memory/network                               | not collected (only k6's own summary)                       |
+| Container/node throttling, OOM, restarts                   | not collected as a series (events read manually for D)      |
+
+Artifacts: `manifest.json`, `summary.json`, `console.log`, `phases.json` and
+`verification.json` (contention) exist. `environment.json` is new in this slice
+(opt-in). `faults.json`, `provider-journal.json` and `analysis.json` do not exist
+yet.
+
+## Audit findings
+
+1. **B at 120/s did not fail a latency threshold.** The 2026-12-04 report said
+   the failure was "by the dropped-iteration and latency thresholds". The
+   recorded client p95s were search 460 ms (limit 2000), detail 319 ms (1500),
+   rooms 1014 ms (1500) and availability 448 ms (1000): every ceiling was met.
+   The run failed on `dropped_iterations` (892) alone; login rate and error rate
+   passed. Under the harness policy that makes the **offered-rate claim
+   inconclusive**, while the latency rise (and the server-side pool waiters, 787) remains valid evidence of saturation. Corrected in the report with a
+   provenance note.
+2. **`candidateRepeats` is a total execution count.** `run-matrix.sh` loops
+   `seq 2 .. repeats`, so `3` means the boundary run plus two repeats. This
+   matches the plan's normalization; it is now documented in the experiment
+   schema comment, the runbook and a unit test.
+3. **The experiment validator planned a warm-up before every rate** while the
+   runner warms up once. `plannedRuns()` now returns one warm-up followed by one
+   run per rate, with a test. This affected only the advertised plan
+   (`validate-experiment.mjs` output), never an executed run.
+4. **A and C are lower bounds, B's 90/s is a boundary.** A's and C's matrices
+   ended without a failing rate; B passed 90/s and its 120/s step is
+   inconclusive. Comparing 160/s (C, lower bound) with 90/s (B, boundary) is
+   "at least 1.8x", not a measured capacity ratio; the report now says so.
+5. **D's 200/s run is incident-contaminated, not a capacity boundary.** MySQL was
+   terminated and restarted mid-run (liveness probe, 1 s timeout, 1 CPU, 128 MB
+   buffer pool). Two later 160/s runs failed while MySQL was settling; after
+   recovery, two independent 10-minute 160/s passes (plus 3-minute and 1-minute
+   probes) were clean. The 2026-12-04 report documents the timeline and the
+   re-tests; 200/s with a healthy database is still untested.
+6. **Thresholds are versioned.** `ACCEPTANCE_POLICY_VERSION = 1` and the values
+   live in `lib/thresholds.mjs`; `summary.json` embeds the values in force, so a
+   historical run can be re-read without the current file. No threshold was
+   relaxed to obtain a pass.
+7. **Raw artifacts are local.** `loadtest/results/` is gitignored, so the run
+   directories cited by the 2026-12-04 report exist only on the KVM host
+   (`~/travelnest-loadtest/loadtest/results/`). Reports cite run IDs; anyone
+   re-checking numbers needs that host (or a copied directory). Marked as an
+   evidence gap rather than reconstructed.
+
+## Changes in this slice
+
+- `lib/environment.mjs` + `scripts/capture-environment.mjs`: observed
+  environment capture with per-source `observed`/`unavailable` status, declared
+  vs observed mismatch reporting, and refusal to write secret-like fields.
+- `run.sh`: opt-in capture (`LOADTEST_CAPTURE_ENV=1`) that writes
+  `environment.json` before k6 starts and never fails the run.
+- `manifest.json`: `artifacts.environment` (null by default, linked when the file
+  exists, including for older runs that add it later).
+- `experiments/vm-scaling-shared.json`: the shared A–D ladder
+  (20/30/40/60/90/120/160/180/200) with `candidateRepeats: 3`.
+- `plannedRuns()` warm-up fix and its test.
+- 2026-12-04 report: B verdict correction, "at least" wording, corrections
+  appendix.
+
+## Remaining gaps before P1 is complete
+
+- Environment capture records what it can observe; it does not yet collect
+  worker/MySQL/Redis/generator time series, nor probe `/metrics` availability
+  (telemetry statuses stay `unknown` unless passed in).
+- Verdicts are still one k6 pass/fail. Separate performance, correctness,
+  environment and evidence verdicts with an overall status are not implemented.
+- Independent fresh-overlay confirmation runs and rotated ordering (P2) require
+  orchestration; `candidateRepeats` currently repeats back-to-back on one
+  overlay, which the shared experiment's notes state explicitly.
+- No write/financial telemetry, fixtures or provider simulator (P3–P6).
