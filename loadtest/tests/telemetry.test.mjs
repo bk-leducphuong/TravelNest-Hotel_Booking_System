@@ -74,6 +74,24 @@ test("parseWorkerMetrics exposes counters, pool waiters and queue depth", () => 
   assert.equal(parsed.queues.active, 1);
 });
 
+test("an absent queue metric is null, not an empty queue", () => {
+  const body = [
+    "# TYPE process_cpu_seconds_total counter",
+    "process_cpu_seconds_total 5",
+    "# TYPE process_resident_memory_bytes gauge",
+    "process_resident_memory_bytes 1024",
+  ].join("\n");
+  const parsed = parseWorkerMetrics(body);
+  assert.equal(parsed.queuesObserved, false);
+  assert.equal(parsed.queues, null);
+
+  const summary = summarizeTelemetry([
+    { ts: "2026-12-06T10:00:00.000Z", source: "worker", body },
+  ]);
+  assert.equal(summary.sources.worker.queuesObserved, false);
+  assert.equal(summary.sources.worker.queuesMax, null);
+});
+
 test("parseTopPods converts millicores and binary units", () => {
   const pods = parseTopPods("api-1  250m  512Mi\nmysql-0  1  3Gi\n");
   assert.equal(pods["api-1"].cpuMillicores, 250);

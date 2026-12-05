@@ -85,7 +85,8 @@ if (format === "json") {
     `| worker | ${worker.status} | ${worker.samples ?? 0} | ` +
       (worker.status === "observed"
         ? `cpu ${round(worker.cpuCores, 2)} cores, eventloop p99 ${round(worker.eventloopP99MaxMs)} ms, ` +
-          `pool waiting ${worker.poolWaitingMax}, queue waiting ${worker.queuesMax.waiting} |`
+          `pool waiting ${worker.poolWaitingMax}, queue waiting ` +
+          `${worker.queuesMax ? worker.queuesMax.waiting : "n/a (metric absent)"} |`
         : `${worker.detail} |`) +
       "\n",
   );

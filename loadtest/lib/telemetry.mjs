@@ -56,10 +56,16 @@ export function parseWorkerMetrics(text) {
     return samples.reduce((max, sample) => Math.max(max, sample.value), 0);
   };
 
-  const queues = Object.fromEntries(QUEUE_STATES.map((state) => [state, 0]));
+  // Registered-but-empty gauges emit HELP/TYPE and no samples, so presence is
+  // detected from the exposition header. A missing metric is `null`, not zero:
+  // "queue empty" and "queue depth not instrumented" are different facts.
+  const queuesObserved = /^# TYPE bullmq_queue_jobs\b/m.test(String(text));
+  const queues = queuesObserved
+    ? Object.fromEntries(QUEUE_STATES.map((state) => [state, 0]))
+    : null;
   for (const sample of metrics.get("bullmq_queue_jobs") ?? []) {
     const state = sample.labels.state;
-    if (state in queues) queues[state] += sample.value;
+    if (queues && state in queues) queues[state] += sample.value;
   }
 
   const poolWaiting = (metrics.get("db_pool_connections") ?? [])
@@ -72,6 +78,7 @@ export function parseWorkerMetrics(text) {
     eventloopP99Seconds: gauge("nodejs_eventloop_lag_p99_seconds"),
     poolWaiting,
     queues,
+    queuesObserved,
   };
 }
 
@@ -177,15 +184,18 @@ function summarizeWorker(samples) {
       (value, entry) => Math.max(value, entry.poolWaiting),
       0,
     ),
-    queuesMax: Object.fromEntries(
-      QUEUE_STATES.map((state) => [
-        state,
-        parsed.reduce(
-          (value, entry) => Math.max(value, entry.queues[state]),
-          0,
-        ),
-      ]),
-    ),
+    queuesObserved: parsed.some((entry) => entry.queuesObserved),
+    queuesMax: parsed.some((entry) => entry.queuesObserved)
+      ? Object.fromEntries(
+          QUEUE_STATES.map((state) => [
+            state,
+            parsed.reduce(
+              (value, entry) => Math.max(value, entry.queues?.[state] ?? 0),
+              0,
+            ),
+          ]),
+        )
+      : null,
   };
 }
 
