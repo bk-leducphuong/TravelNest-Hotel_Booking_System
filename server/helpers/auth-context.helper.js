@@ -13,7 +13,6 @@ function getTrackingSessionId(req) {
     getAuthenticatedSubject(req) ||
     req.get('x-anonymous-session-id') ||
     req.cookies?.anon_session_id ||
-    req.id ||
     null
   );
 }

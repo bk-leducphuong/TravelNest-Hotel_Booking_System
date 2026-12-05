@@ -2,12 +2,12 @@
 
 ## Current Focus
 
-### Migration to Microservices
-- ✅ Analytics, media, notification extracted to Go services
-- ✅ NATS JetStream event bus operational
+### Architecture
+- ✅ Analytics, media, and notifications owned by Node modules (Go services retired)
+- ✅ No NATS; Redis pub/sub carries realtime socket hints
 - ✅ Kubernetes + Argo CD GitOps deployment active
-- 🔄 Full decomposition of monolith into domain services
-- ⏳ Keycloak migration for unified authentication
+- ⏳ Further service extraction deferred until a context needs an independent runtime
+- ✅ Keycloak migration for unified authentication
 
 ### Testing
 - ✅ Server: Jest + Testcontainers unit/integration tests

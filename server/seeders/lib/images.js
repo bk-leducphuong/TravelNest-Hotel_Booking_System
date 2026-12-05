@@ -2,10 +2,10 @@
  * Fast image seeder: writes objects straight to MinIO and bulk-inserts the
  * `images` + `image_variants` metadata rows.
  *
- * This bypasses the API/media-service/NATS pipeline used by
- * `seeders/database/images.seed.js`. It mirrors the media service's resulting
+ * This bypasses the API/worker pipeline used by
+ * `seeders/database/images.seed.js`. It mirrors the media module's resulting
  * state (object keys, `is_primary` semantics, `medium_webp` variant, active
- * status) without the per-image HTTP round trips or the consumer's
+ * status) without the per-image HTTP round trips or the worker's
  * download-and-re-upload.
  */
 

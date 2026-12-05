@@ -1,5 +1,5 @@
 const { getAuthenticatedUserId } = require('@helpers/auth-context.helper');
-const analyticsService = require('../infrastructure/analytics-service.client');
+const analyticsService = require('../application/analytics.service');
 const { publishLocationEvent } = require('../application/location-event.service');
 const { publishDirectionsClick } = require('../application/directions-event.service');
 

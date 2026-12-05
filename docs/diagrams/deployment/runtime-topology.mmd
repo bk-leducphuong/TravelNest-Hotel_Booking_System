@@ -46,8 +46,8 @@ flowchart TB
       end
 
       subgraph APPNS["travelnest namespace"]
-        apps["frontend · admin-client · superadmin-client<br/>api · worker · analytics · media<br/>reloader"]
-        infra[("mysql · redis · nats · keycloak<br/>PVCs on node disk")]
+        apps["frontend · admin-client · superadmin-client<br/>api · worker<br/>reloader"]
+        infra[("mysql · redis · keycloak<br/>PVCs on node disk")]
       end
 
       cfcreds -.-> cfpods

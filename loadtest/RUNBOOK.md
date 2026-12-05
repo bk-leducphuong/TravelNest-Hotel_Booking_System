@@ -162,6 +162,34 @@ planned steps and impact, and exits without HTTP, token minting, Docker or a VM.
 Experiments (`--profile capacity` and friends) require an explicit target. An
 implicit prod run is refused.
 
+### IP-based targets (k3s VM, port-forward, remote host)
+
+When the ingress host name is not in the generator's `/etc/hosts` (for example a
+KVM VM reached through a loopback port-forward), keep the host name in
+`BASE_URL` and override DNS only:
+
+```bash
+BASE_URL=http://api.travelnest.local:8080 \
+HOST_ALIAS_IP=127.0.0.1 \
+DOCKER_CPUSET=12-19 \
+make loadtest-capacity TARGET=local RATE=20 DURATION=10m
+```
+
+- `HOST_ALIAS_IP` makes k6 resolve the URL host to that IP (`options.hosts`) while
+  still sending the ingress `Host` header; the shell preflight uses
+  `curl --resolve`. It must be a literal IP.
+- `DOCKER_CPUSET` pins the k6 container to a CPU set (the VM experiment reserves
+  the P-cores for the cluster and gives the generator the E-cores).
+- `DEPLOYMENT_JSON` records the verified deployment in `manifest.json` for scaling
+  comparisons, e.g.
+  `DEPLOYMENT_JSON='{"verified":true,"replicas":2,"resources":{"cpu":"1"},"image":"sha256:…","revision":"<git sha>"}'`.
+  It is validated as JSON before the run starts.
+
+For the KVM/k3s experiment the API app uses
+`deploy/k8s/apps/api/overlays/vm-experiment` (digest-pinned image, explicit
+replica/CPU patch) and per-pod metrics are collected inside the VM with
+`loadtest/scripts/vm-metrics-scraper.sh`.
+
 ### One-time setup
 
 ```bash

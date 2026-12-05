@@ -1,0 +1,34 @@
+flowchart TB
+  classDef client fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef node fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef store fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef external fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef removed fill:#fce8e6,stroke:#d93025,color:#202124,stroke-dasharray: 5 5
+
+  Clients["Clients<br/>Guest SPA · Property Admin · Super Admin"]:::client
+  CF["Cloudflare<br/>DNS · TLS · WAF · Access"]:::external
+
+  subgraph Node["Node modular monolith — one codebase, two deployments"]
+    API["API process<br/>Express 5<br/>all HTTP routes"]:::node
+    Worker["BullMQ worker<br/>media entity/attachment · join AVIF · avatar AVIF · reconcile<br/>analytics purge · notifications · payouts"]:::node
+  end
+
+  subgraph Data["Data and state"]
+    MySQL[("MySQL 8<br/>core tables<br/>analytics_*<br/>images · image_variants<br/>message_attachments")]:::store
+    Redis[("Redis 7<br/>trending cache · sessions<br/>BullMQ media queues<br/>pub/sub realtime hints")]:::store
+    Keycloak["Keycloak 26<br/>OIDC"]:::store
+  end
+
+  R2[("Cloudflare R2<br/>uploads bucket<br/>media.trestay.com")]:::external
+
+  Clients --> CF
+  CF --> API
+  API -->|"analytics rows<br/>image metadata"| MySQL
+  API -->|"trending cache<br/>sessions · enqueue"| Redis
+  API -->|"put / get objects"| R2
+  API -->|"OIDC"| Keycloak
+  Worker -->|"variant/AVIF rows<br/>analytics purge"| MySQL
+  Worker -->|"BullMQ jobs<br/>realtime pub/sub"| Redis
+  Worker -->|"get originals/staging<br/>put variants/AVIF"| R2
+
+  Removed["Removed by this migration:<br/>Go analytics · Go media · NATS JetStream"]:::removed

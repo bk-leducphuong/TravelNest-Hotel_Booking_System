@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "name": "vm-scaling",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [
+    160,
+    200,
+    240,
+    280
+  ],
+  "candidateRepeats": 2,
+  "stopOnFailure": true,
+  "notes": "Ladder for D (4x1). A passed 30/s, B (1x2) passed 90/s and hit a single event-loop wall at 120/s, C (2x1) passed 160/s outright. Horizontal scaling is clearly the lever, so D starts at C's ceiling (160) and ascends to 280; 160 is the shared point for the C/D comparison."
+}

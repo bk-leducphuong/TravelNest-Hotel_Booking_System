@@ -1,0 +1,37 @@
+sequenceDiagram
+  autonumber
+  participant C as Client
+  participant API as API / analytics.controller
+  participant S as analytics.service
+  participant Redis as Redis
+  participant R as analytics.repository
+  participant DB as MySQL
+
+  alt Trending (cached)
+    C->>API: GET /hotels/trending
+    API->>S: getTrendingHotels(limit, days)
+    S->>Redis: GET analytics:trending:hotels:...
+    alt cache hit
+      Redis-->>S: JSON rows
+      S-->>API: rows
+    else cache miss
+      S->>R: getTrendingHotels(limit, days)
+      R->>DB: SELECT ... GROUP BY hotel_id
+      DB-->>R: rows
+      R-->>S: rows
+      S->>Redis: SET key TTL 2m
+      S-->>API: rows
+    end
+    API-->>C: 200 enriched hotel cards
+  else Demand / user searches
+    C->>API: GET /analytics/search/demand<br/>or /analytics/users/me/searches
+    API->>S: getSearchDemand / getUserSearches
+    S->>R: query
+    R->>DB: SELECT
+    DB-->>R: rows
+    R-->>S: rows
+    S-->>API: rows
+    API-->>C: 200
+  end
+
+  Note over S,DB: Trending errors fall back to cached/empty data.<br/>Demand/user errors propagate to the API error middleware.

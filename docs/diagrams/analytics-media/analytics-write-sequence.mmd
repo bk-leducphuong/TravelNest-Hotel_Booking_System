@@ -1,0 +1,34 @@
+sequenceDiagram
+  autonumber
+  participant C as Client
+  participant API as search/hotel controller
+  participant A as analytics.service
+  participant M as analytics-event.mapper
+  participant R as analytics-ingestion.repository
+  participant DB as MySQL
+  participant Redis as Redis
+
+  alt Search performed
+    C->>API: GET /search/hotels
+    API-->>C: 200 search results
+    API-)A: saveSearchLog(...)<br/>fire-and-forget
+    A->>M: map search payload
+    M-->>A: analytics_search_logs row
+    A->>R: insertSearchLog(row)
+    R->>DB: INSERT IGNORE
+  else Hotel viewed
+    C->>API: GET /hotels/:id
+    API-->>C: 200 hotel details
+    API-)A: publishHotelViewEvent(...)<br/>fire-and-forget
+    A->>Redis: SET view:key NX EX (dedupe)
+    alt first view in window
+      A->>M: map view payload
+      M-->>A: analytics_hotel_view_events row
+      A->>R: insertHotelViewEvent(row)
+      R->>DB: INSERT IGNORE
+    else duplicate view
+      A-->>API: null
+    end
+  end
+
+  Note over A,DB: Insert failures are logged and<br/>never fail the user response.

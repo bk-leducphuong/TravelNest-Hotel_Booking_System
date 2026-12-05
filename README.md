@@ -4,8 +4,6 @@
 [![Frontend CI](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/frontend.yml/badge.svg)](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/frontend.yml)
 [![Admin Client CI](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/admin-client.yml/badge.svg)](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/admin-client.yml)
 [![Superadmin Client CI](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/superadmin-client.yml/badge.svg)](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/superadmin-client.yml)
-[![Analytics Service CI](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/analytics-service.yml/badge.svg)](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/analytics-service.yml)
-[![Media Service CI](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/media-service.yml/badge.svg)](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/media-service.yml)
 [![Validate Deploy Manifests](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/deploy-validate.yml/badge.svg)](https://github.com/bk-leducphuong/TravelNest-Hotel_Booking_System/actions/workflows/deploy-validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -32,7 +30,7 @@ exposed through a **Cloudflare Tunnel**.
 | **Media storage (R2)** | [media.trestay.com](https://media.trestay.com)                                                                                                      |
 | **Argo CD**            | [argocd.trestay.com](https://argocd.trestay.com) (behind Cloudflare Access)                                                                         |
 
-MySQL, Redis, NATS and Keycloak all run in-cluster; media and MySQL backups live
+MySQL, Redis and Keycloak all run in-cluster; media and MySQL backups live
 in **Cloudflare R2**. Hotel search is **MySQL-only** (no external search engine) —
 see [docs/architecture/search-mysql.md](docs/architecture/search-mysql.md).
 
@@ -84,11 +82,11 @@ the only public domain.
 | **Admin App**        | Nuxt 4, Pinia, Tailwind CSS, Element Plus, TypeScript                 |
 | **Backend API**      | Node.js, Express.js, Sequelize ORM (MySQL)                            |
 | **Background Jobs**  | BullMQ (Redis-backed queues)                                          |
-| **Microservices**    | Go services: analytics, media (NATS messaging)                        |
+| **Architecture**     | Node modular monolith (analytics/media/notifications in-process)      |
 | **Primary Database** | MySQL 8.0                                                             |
 | **Hotel Search**     | MySQL (`hotel_search_snapshots` + `room_inventory`)                   |
-| **Analytics**        | MySQL event tables (`analytics_*`)                                    |
-| **Cache & Queues**   | Redis 7                                                               |
+| **Analytics**        | MySQL event tables (`analytics_*`), Redis trending cache              |
+| **Cache & Queues**   | Redis 7 (cache, BullMQ, pub/sub realtime hints)                       |
 | **Object Storage**   | Cloudflare R2 (S3-compatible; MinIO locally)                          |
 | **Payments**         | Stripe                                                                |
 | **Notifications**    | Nodemailer, Infobip (SMS), Socket.IO                                  |
@@ -105,7 +103,6 @@ travelnest-monorepo/
 ├── admin-client/     Nuxt 4 admin dashboard
 ├── superadmin-client/ Nuxt 4 superadmin console
 ├── server/           Express API, workers, data access, integrations
-├── services/         Go microservices (analytics, media)
 ├── deploy/           Kubernetes manifests, Terraform, scripts, docs
 ├── scrape_data/      Data scraping utilities
 ├── docs/             Documentation and images
@@ -204,7 +201,7 @@ Comprehensive documentation lives in the **[GitHub Wiki](https://github.com/bk-l
 - [Getting Started](https://github.com/bk-leducphuong/TravelNest/wiki/Getting-Started)
 - [Backend Development](https://github.com/bk-leducphuong/TravelNest/wiki/Backend-Development)
 - [Frontend Development](https://github.com/bk-leducphuong/TravelNest/wiki/Frontend-Development)
-- [Go Microservices](https://github.com/bk-leducphuong/TravelNest/wiki/Go-Microservices)
+- [Go Microservices (retired)](https://github.com/bk-leducphuong/TravelNest/wiki/Go-Microservices)
 - [API Reference](https://github.com/bk-leducphuong/TravelNest/wiki/API-Reference)
 - [Database Schema](https://github.com/bk-leducphuong/TravelNest/wiki/Database-Schema)
 - [Deployment](https://github.com/bk-leducphuong/TravelNest/wiki/Deployment)

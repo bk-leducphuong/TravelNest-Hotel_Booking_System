@@ -83,6 +83,7 @@ export const options = {
       gracefulStop: '10s',
     },
   },
+  hosts: cfg.hosts,
   thresholds: {
     checks: ['rate>0.99'],
     contention_unexpected: ['count<1'],

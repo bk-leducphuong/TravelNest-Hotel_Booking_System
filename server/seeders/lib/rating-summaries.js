@@ -2,7 +2,7 @@
  * Set-based rebuild of `hotel_rating_summaries`.
  *
  * The review module maintains this projection through `recomputeHotelRatingSummary`,
- * which is driven by NATS events on review create/update. Bulk-loading reviews
+ * which is driven by in-process review events. Bulk-loading reviews
  * with `LOAD DATA` bypasses those events, so the table would otherwise stay empty
  * — and it is the *only* rating source in the project: `hotels` has no rating
  * columns, and `hotel_search_snapshots.avg_rating` is populated from here via

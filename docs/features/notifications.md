@@ -11,7 +11,7 @@ Booking / payment / payout / review transaction
   -> one domain handler selects recipients, templates and channels
   -> transaction: event receipt + inbox rows + delivery outbox
   -> delivery worker claims rows with an expiring lease
-       -> realtime hint over NATS -> API Socket.IO bridge (/user, /property, /admin)
+       -> realtime hint over Redis pub/sub -> API Socket.IO bridge (/user, /property, /admin)
        -> Nodemailer SMTP (Mailpit locally)
 
 Guest / property UI -> /api/v1/notifications -> repository -> MySQL
@@ -86,7 +86,7 @@ All live inputs use `recordDomainEvent(eventKey, eventType, payload, { transacti
 
 `events/domain-handlers.js` is the single live handler registry. The worker polls inbound records every five seconds; failures retain their retry state in MySQL. All local money payloads use major currency units. Stripe adapters convert payment/payout minor units at the boundary.
 
-The worker uses only MySQL inbound events for notification ingestion. NATS remains for realtime fanout and the other Go services. No notification JetStream consumers, envelope decoders, legacy drain command, or standalone email-event handlers are shipped.
+The worker uses only MySQL inbound events for notification ingestion. Redis pub/sub carries realtime fanout; there are no Go services or NATS. No notification JetStream consumers, envelope decoders, legacy drain command, or standalone email-event handlers are shipped.
 
 Receipt/inbox/delivery uniqueness remains active because it protects retries and concurrent processing. Existing notification, delivery, receipt, and historical quarantine data is not deleted by this code cleanup. Old broker work is not consumed automatically; deployment must reconcile any existing pending events externally before cutover. The preference-key migration changes settings keys only, not rendered deliveries or inbox history.
 
@@ -94,7 +94,7 @@ Receipt/inbox/delivery uniqueness remains active because it protects retries and
 
 `application/deliverPending.js` claims due rows with `FOR UPDATE SKIP LOCKED`, then:
 
-- `in_app`: publishes a realtime dispatch on `notification.realtime.dispatch.v1`. The NATS adapter now owns that subject for publishing (it was previously inbound-only), and a no-op/broker-unavailable publish throws so the row stays retryable. Targets are personal rooms (`user_<id>`, `property_user_<id>`, `admin_<id>`), never hotel-wide broadcasts.
+- `in_app`: publishes a realtime dispatch on `notification.realtime.dispatch.v1`. The Redis pub/sub transport owns that subject for publishing and the API subscribes to channel `notification-realtime`; a no-op/broker-unavailable publish throws so the row stays retryable. Targets are personal rooms (`user_<id>`, `property_user_<id>`, `admin_<id>`), never hotel-wide broadcasts.
 - `email`: sends through SMTP with a stable Message-ID and plain-text alternative. SMTP being absent/unreachable leaves the row pending/retrying rather than acknowledging and discarding mail.
 
 What “sent” means: `accepted_at` / “accepted by SMTP” means the provider accepted the message. It does **not** prove inbox delivery, open, or that the address belongs to the recipient. Bounces are provider-side and are not currently fed back into the outbox.
@@ -166,8 +166,8 @@ Required in production:
 | `CLIENT_HOST` | API config + worker config | Guest origin used to build booking/review links in email. |
 | `ADMIN_CLIENT_HOST` | API config + worker config | Property origin used to build payout/refund/review links in email. |
 | `NOTIFICATION_DELIVERY_ENABLED` | worker config | Must be `true` in production. |
-| `NATS_URL` | API + worker config | Realtime fanout only. If NATS is down, inbox/email creation still works and realtime rows retry. |
-| `DB_*`, `REDIS_*` | existing secrets/config | Inbound, delivery and reminder queues. |
+| `REDIS_*` | API + worker config | Realtime pub/sub fanout, inbound/delivery/reminder queues, sessions. If Redis is down, inbox/email creation still works and realtime rows retry. |
+| `DB_*` | existing secrets/config | Inbound, delivery and reminder state. |
 
 Optional tuning (defaults shown in `server/.env.format`):
 
@@ -192,9 +192,13 @@ The Go notification service has been removed:
 - API `NOTIFICATION_SERVICE_URL` / `NOTIFICATION_SERVICE_TIMEOUT_MS`
 - the dedicated `travelnest_notification` bootstrap user and grants
 
-The normal worker uses MySQL inbound records and reuses the API's SMTP secret. Notification JetStream intake and its maintenance tooling have been removed. This change does not delete broker streams or cursor state. Rollback is a Git revert plus redeploy of the previous images; it must not delete notification history or reset streams. If a rollback reintroduces Go, disable Node ingestion first and reconcile any partially processed email deliveries.
+The normal worker uses MySQL inbound records and reuses the API's SMTP secret. Notification JetStream intake and its maintenance tooling have been removed. This change does not delete notification history. Rollback is a Git revert plus redeploy of the previous images; it must not delete notification history or reset streams. If a rollback reintroduces Go, disable Node ingestion first and reconcile any partially processed email deliveries.
 
 Existing live databases may still contain the `travelnest_notification` MySQL user/grant; remove it separately during an approved maintenance window. Changing the bootstrap init SQL does not alter an existing database.
+
+## NATS retirement
+
+Realtime fanout moved from NATS JetStream to Redis pub/sub (`server/platform/events/transports/redis-pubsub.js`) after analytics and media were migrated back into Node. There is no NATS dependency, workload, stream, consumer, or env var. A missed realtime hint is recovered by the client refetching after reconnect; the MySQL inbox stays authoritative.
 
 ## Verification
 
@@ -221,7 +225,7 @@ cd server && NOTIFICATION_MAILPIT_TEST=1 \
   npx jest __tests__/unit/modules/notification/infrastructure/email-mailpit --runInBand
 ```
 
-Current verification (2026-11-30): the server unit suite passed 172 suites / 1,006 tests, with two optional standalone Mailpit tests skipped. The local-pipeline integration suite passed three tests against disposable MySQL/Redis/Mailpit: transactional rollback, preference-key normalization/idempotency with current-key precedence, and one event creating inbox plus both channel deliveries with actual SMTP capture. Only realtime publishing and the BullMQ wake-up are stubbed; this is not a browser or real-NATS end-to-end test.
+Current verification (2026-11-30): the server unit suite passed 172 suites / 1,006 tests, with two optional standalone Mailpit tests skipped. The local-pipeline integration suite passed three tests against disposable MySQL/Redis/Mailpit: transactional rollback, preference-key normalization/idempotency with current-key precedence, and one event creating inbox plus both channel deliveries with actual SMTP capture. Only realtime publishing and the BullMQ wake-up are stubbed; this is not a browser or real-Redis end-to-end test.
 
 ```bash
 yarn workspace @travelnest/server test:integration --runTestsByPath __tests__/integration/notification-local-pipeline.test.js --runInBand --forceExit
@@ -231,6 +235,6 @@ Targeted ESLint, architecture checks, and `git diff --check` passed. Jest used `
 
 ## Legacy code removal
 
-Removed the unused notification JetStream consumer/decoder pipeline, drain command, durable-consumer helpers in the Node NATS adapter, the unused quarantine model, obsolete owner lookup, and direct socket emitter. The NATS publisher and live realtime subscriptions remain. English/Vietnamese confirmation and failure mail bodies now use only the business template keys. No runtime alias/fallback, email-only creation branch, or legacy channel-suppression flag remains.
+Removed the unused notification JetStream consumer/decoder pipeline, drain command, durable-consumer helpers in the Node NATS adapter, the unused quarantine model, obsolete owner lookup, and direct socket emitter. The Redis pub/sub publisher and live realtime subscriptions remain. English/Vietnamese confirmation and failure mail bodies now use only the business template keys. No runtime alias/fallback, email-only creation branch, or legacy channel-suppression flag remains.
 
 Apply migration `20261130020000-canonical-notification-preference-keys.js` with the usual deployment migration process before relying on normalized per-template preferences. It preserves existing opt-outs, gives current-key settings precedence, and is repeatable. No database migration or broker mutation is performed just by removing this source code.

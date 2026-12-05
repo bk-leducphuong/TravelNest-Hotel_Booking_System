@@ -6,11 +6,12 @@ const {
   getTransports,
   resetTransports,
 } = require('./publisher');
-const { INTEGRATION_EVENTS, INTEGRATION_TOPICS, INBOUND_EVENTS, HOLD_EVENTS } = require('./topics');
+const { INBOUND_EVENTS, HOLD_EVENTS } = require('./topics');
 
 /**
- * In-process domain event names. These are delivered locally only; cross-service
- * events live in `INTEGRATION_EVENTS` and go through a transport adapter.
+ * In-process domain event names. These are delivered locally only; cross-process
+ * events live in `INBOUND_EVENTS` / `HOLD_EVENTS` and go through a transport
+ * adapter.
  */
 const DOMAIN_EVENTS = {
   REVIEW_CREATED: 'review.created',
@@ -46,9 +47,7 @@ module.exports = {
   registerTransport,
   getTransports,
   resetTransports,
-  // Cross-service event catalog.
-  INTEGRATION_EVENTS,
-  INTEGRATION_TOPICS,
+  // Cross-process event catalog.
   INBOUND_EVENTS,
   HOLD_EVENTS,
 };

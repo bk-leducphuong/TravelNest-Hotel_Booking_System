@@ -5,7 +5,6 @@ const logger = require('./config/logger.config');
 const { validateEnv } = require('./config/validate-env');
 const createApp = require('./app');
 const { startMetricsServer } = require('./platform/metrics');
-const natsTransport = require('./events/nats.adapter');
 const PORT = process.env.PORT || 3000;
 
 let httpServer;
@@ -43,7 +42,6 @@ async function shutdown(signal) {
     await new Promise((resolve) => httpServer.close(resolve));
   }
 
-  await natsTransport.close();
   process.exit(0);
 }
 

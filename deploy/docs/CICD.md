@@ -16,8 +16,6 @@ Application image pipelines:
 - `.github/workflows/frontend.yml` → `travelnest-frontend`
 - `.github/workflows/admin-client.yml` → `travelnest-admin`
 - `.github/workflows/superadmin-client.yml` → `travelnest-superadmin`
-- `.github/workflows/analytics-service.yml` → `travelnest-analytics`
-- `.github/workflows/media-service.yml` → `travelnest-media`
 - `.github/workflows/keycloak.yml` → `travelnest-keycloak` (upstream Keycloak
   26.0 plus the login themes in `server/infra/keycloak/themes`)
 
@@ -75,8 +73,6 @@ Expected image repositories:
 - `travelnest-frontend`
 - `travelnest-admin`
 - `travelnest-superadmin`
-- `travelnest-analytics`
-- `travelnest-media`
 - `travelnest-keycloak` (public — the cluster has no image pull secrets)
 
 Each workflow pushes a `sha-<short-commit>` tag for every build and `latest` on
@@ -97,7 +93,7 @@ KSOPS — see [`SECRETS.md`](SECRETS.md).
 
 ## Operational Notes
 
-- A single-node k3s cluster runs MySQL, Redis, NATS and Keycloak **in-cluster**.
+- A single-node k3s cluster runs MySQL, Redis and Keycloak **in-cluster**.
   Object storage (media + MySQL backups) is **Cloudflare R2**, not in-cluster.
   Hotel search is MySQL-only; there is no external search engine.
 - Cloudflare Tunnel provides public ingress and is kept outside the cluster for

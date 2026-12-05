@@ -1,7 +1,9 @@
 const logger = require('@config/logger.config');
 const redisClient = require('@config/redis.config');
 const { v4: uuidv4 } = require('uuid');
-const { publish, INTEGRATION_EVENTS } = require('@platform/events');
+
+const mapper = require('./analytics-event.mapper');
+const { insertHotelViewEvent } = require('../infrastructure/analytics-ingestion.repository');
 
 const DEFAULT_DEDUP_WINDOW_SECONDS = parseInt(
   process.env.HOTEL_VIEW_DEDUP_WINDOW_SECONDS || '600',
@@ -27,7 +29,7 @@ class HotelViewEventService {
   }
 
   /**
-   * Publish hotel view events for analytics.
+   * Record a deduplicated hotel view in MySQL.
    * @returns {Promise<{ eventId: string } | null>}
    */
   async publishHotelViewEvent({
@@ -45,33 +47,25 @@ class HotelViewEventService {
       const shouldCount = await this.shouldCountView({ viewerKey, hotelId });
       if (!shouldCount) return null;
 
-      const event = {
-        eventId: uuidv4(),
-        hotelId,
-        userId,
-        sessionId,
-        viewedAt,
-        ipAddress,
-        userAgent,
-      };
+      const eventId = uuidv4();
 
-      await publish(
-        INTEGRATION_EVENTS.HOTEL_VIEWED,
-        {
+      await insertHotelViewEvent(
+        mapper.view({
+          eventId,
+          occurredAt: viewedAt,
           hotelId,
           userId,
           sessionId,
           ipAddress,
           userAgent,
-        },
-        { eventId: event.eventId, occurredAt: viewedAt }
+        })
       );
 
-      return { eventId: event.eventId };
+      return { eventId };
     } catch (error) {
       logger.error(
         { error: error.message, stack: error.stack, hotelId, userId, sessionId },
-        'Failed to publish hotel view event'
+        'Failed to write hotel view event'
       );
       return null;
     }

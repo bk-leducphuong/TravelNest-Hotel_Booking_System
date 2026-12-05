@@ -2,7 +2,7 @@ const { analytics: analyticsService } = require('@modules/analytics');
 const catalog = require('@modules/catalog');
 
 /**
- * Top popular/trending destinations from the analytics service, enriched with
+ * Top popular/trending destinations from the analytics module, enriched with
  * the primary city image when available.
  */
 async function getTrendingDestinations({ limit = 5, days = 30 } = {}) {

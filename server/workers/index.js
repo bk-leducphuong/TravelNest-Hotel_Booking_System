@@ -3,8 +3,7 @@ require('../register-aliases');
 const http = require('http');
 const logger = require('@config/logger.config');
 const { registerTransport } = require('@platform/events');
-const natsTransport = require('@events/nats.adapter');
-const redisHoldTransport = require('@platform/events/transports/redis-hold');
+const redisPubsubTransport = require('@platform/events/transports/redis-pubsub');
 const { jobs } = require('@modules/booking');
 const paymentModule = require('@modules/payment');
 const promotionModule = require('@modules/promotion');
@@ -12,11 +11,15 @@ const superadminModule = require('@modules/superadmin');
 const { getMetrics, instrumentQueueDepths, instrumentWorker } = require('@platform/metrics');
 const payoutModule = require('@modules/payout');
 const notificationModule = require('@modules/notification');
+const analyticsModule = require('@modules/analytics');
+const mediaModule = require('@modules/media');
 
 notificationModule.registerSubscribers();
 
 const payoutJobs = payoutModule.jobs.payouts;
 const notificationJobs = notificationModule.jobs;
+const analyticsJobs = analyticsModule.jobs;
+const mediaJobs = mediaModule.jobs;
 
 const workers = [
   jobs.holdExpiry.createWorker(),
@@ -31,6 +34,11 @@ const workers = [
   notificationJobs.createInboundWorker(),
   notificationJobs.createDeliveryWorker(),
   notificationJobs.createRemindersWorker(),
+  analyticsJobs.createPurgeWorker(),
+  mediaJobs.createProcessWorker(),
+  mediaJobs.createJoinPhotoWorker(),
+  mediaJobs.createAvatarWorker(),
+  mediaJobs.createReconcileWorker(),
 ];
 
 // Job duration histograms, scraped from the same port as the health check.
@@ -87,9 +95,7 @@ function startHealthServer() {
 
 async function startWorkers() {
   try {
-    registerTransport(natsTransport);
-    registerTransport(redisHoldTransport);
-    await natsTransport.connect();
+    registerTransport(redisPubsubTransport);
 
     await jobs.holdExpiry.schedule();
     await jobs.bookingExpiry.schedule();
@@ -98,6 +104,8 @@ async function startWorkers() {
     await superadminModule.jobs.platformStatsRefresh.schedule();
     await payoutJobs.schedule();
     await notificationJobs.schedule();
+    await analyticsJobs.schedule();
+    await mediaJobs.schedule();
 
     // Queue depth is scraped from the health port. Queues hold Redis
     // connections, so reuse the instances the workers already use.
@@ -114,6 +122,11 @@ async function startWorkers() {
       notificationJobs.getQueue(notificationJobs.QUEUES.INBOUND),
       notificationJobs.getQueue(notificationJobs.QUEUES.DELIVERY),
       notificationJobs.getQueue(notificationJobs.QUEUES.REMINDERS),
+      analyticsJobs.getQueue(analyticsJobs.QUEUES.ANALYTICS_PURGE),
+      mediaJobs.getQueue(mediaJobs.QUEUES.IMAGE_PROCESS),
+      mediaJobs.getQueue(mediaJobs.QUEUES.JOIN_PHOTO_PROCESS),
+      mediaJobs.getQueue(mediaJobs.QUEUES.AVATAR_PROCESS),
+      mediaJobs.getQueue(mediaJobs.QUEUES.IMAGE_RECONCILE),
     ];
     instrumentQueueDepths(() => queues);
 
@@ -153,13 +166,13 @@ async function shutdownWorkers() {
     );
 
     await notificationJobs.closeQueues();
+    await analyticsJobs.closeQueues();
+    await mediaJobs.closeQueues();
 
     if (healthServer) {
       await new Promise((resolve) => healthServer.close(resolve));
       logger.info('BullMQ worker health server closed');
     }
-
-    await natsTransport.close();
 
     logger.info('All workers shut down successfully');
   } catch (error) {

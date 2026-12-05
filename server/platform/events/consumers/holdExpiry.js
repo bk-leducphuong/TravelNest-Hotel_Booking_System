@@ -5,7 +5,7 @@ const { sendHoldExpired } = require('@platform/realtime');
  * Inbound consumer for `hold.expired`.
  *
  * Emits the hold-expired event to the owning user's socket room. The
- * redis-hold transport delivers the envelope to this handler.
+ * redis-pubsub transport delivers the envelope to this handler.
  */
 function handleHoldExpired(envelope) {
   const payload = envelope?.payload;

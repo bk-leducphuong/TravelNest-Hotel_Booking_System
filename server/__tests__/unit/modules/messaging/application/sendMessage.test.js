@@ -2,6 +2,10 @@ jest.mock('@config/database.config', () => ({
   transaction: jest.fn(async (callback) => callback('tx')),
 }));
 
+jest.mock('@modules/media', () => ({
+  presignedUrl: jest.fn(async (key) => `https://media.example.com/${key}`),
+}));
+
 jest.mock('@modules/messaging/infrastructure/conversation.repository', () => ({
   findAccessContext: jest.fn(),
   findByIdForUpdate: jest.fn(),

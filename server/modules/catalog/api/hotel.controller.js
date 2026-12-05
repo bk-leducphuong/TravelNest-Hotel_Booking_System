@@ -134,7 +134,7 @@ const getRecentlyViewedHotels = async (req, res) => {
 
 /**
  * GET /api/v1/hotels/trending
- * Get trending hotels (public, from analytics service)
+ * Get trending hotels (public, from the analytics module)
  */
 const getTrendingHotels = async (req, res) => {
   const { limit, days } = req.query;

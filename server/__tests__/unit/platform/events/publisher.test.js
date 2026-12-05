@@ -34,7 +34,10 @@ describe('platform/events/publisher', () => {
   });
 
   it('routes claimed topics to the transport with a built envelope', async () => {
-    const transport = makeTransport('nats', (topic) => topic === 'payment.refund.created.v1');
+    const transport = makeTransport(
+      'redis-pubsub',
+      (topic) => topic === 'payment.refund.created.v1'
+    );
     registerTransport(transport);
 
     const outcome = await publish(
@@ -56,11 +59,11 @@ describe('platform/events/publisher', () => {
         payload: { refundAmount: 5 },
       })
     );
-    expect(outcome.responses).toEqual([{ transport: 'nats', result: { ok: true } }]);
+    expect(outcome.responses).toEqual([{ transport: 'redis-pubsub', result: { ok: true } }]);
   });
 
   it('does not route unclaimed (in-process) topics to any transport', async () => {
-    const transport = makeTransport('nats', () => false);
+    const transport = makeTransport('redis-pubsub', () => false);
     registerTransport(transport);
 
     const outcome = await publish('review.published', { reviewId: 'r2' });
@@ -71,7 +74,7 @@ describe('platform/events/publisher', () => {
 
   it('isolates a failing transport and still resolves', async () => {
     const transport = {
-      name: 'nats',
+      name: 'redis-pubsub',
       handles: () => true,
       publish: jest.fn().mockRejectedValue(new Error('boom')),
     };
@@ -80,12 +83,12 @@ describe('platform/events/publisher', () => {
     const outcome = await publish('analytics.hotel.viewed.v1', { hotelId: 'h1' });
 
     expect(outcome.responses[0]).toEqual(
-      expect.objectContaining({ transport: 'nats', result: null, error: 'boom' })
+      expect.objectContaining({ transport: 'redis-pubsub', result: null, error: 'boom' })
     );
   });
 
   it('registers each transport name once and validates the contract', () => {
-    const transport = makeTransport('nats', () => true);
+    const transport = makeTransport('redis-pubsub', () => true);
     registerTransport(transport);
     registerTransport(transport);
 

@@ -1,0 +1,38 @@
+# KVM experiment overlay: the local environment with the API image pinned by
+# digest and an explicit replica/limit patch so every capacity configuration is
+# a committed, auditable change.
+#
+# The disposable VM cluster's ApplicationSet points `travelnest-api` here; the
+# k3d local environment and prod continue to use their own overlays.
+#
+# Variants (edit the patch below, commit, let Argo sync):
+#   A  replicas 1  cpu "1"   memory 1Gi
+#   B  replicas 1  cpu "2"   memory 1Gi
+#   C  replicas 2  cpu "1"   memory 1Gi
+#   D  replicas 4  cpu "1"   memory 1Gi
+#
+# Pinned digest is the CI `latest` built from the merge that contains the
+# atomic-hold fix. Never change it between compared runs.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: travelnest
+resources:
+  - ../local
+images:
+  - name: docker.io/leducphuong/travelnest-api
+    newName: docker.io/leducphuong/travelnest-api
+    digest: sha256:81b84b7611dfaa41c5c4077d46a9fd54c58e5c447f73fd86157d766531f7b432
+patches:
+  - target:
+      kind: Deployment
+      name: api
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 4
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: "1"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: 1Gi

@@ -23,7 +23,6 @@ server/
 │       ├── jobs/             BullMQ queues + worker factories (only where needed)
 │       └── index.js          PUBLIC interface - the only cross-module surface
 ├── platform/           Cross-cutting: events, audit, realtime, health, internal, validation
-├── events/             NATS transport adapter (platform/events is the in-process port)
 ├── workers/            Worker-process entrypoint (composition root)
 ├── routes/v1/index.js  Guest v1 route composition root
 ├── models/index.js     Central Sequelize registry (scans module/platform model dirs)
@@ -82,12 +81,13 @@ Each module owns its own queues and worker definitions; the worker process compo
   transports, schedules repeat jobs, serves health). Started via `npm run start:bullmq-worker`
   (prod) or `npm run dev:bullmq-worker` (dev).
 
-## Events (NATS)
+## Events (in-process + Redis pub/sub)
 
 `platform/events/` is the in-process **EventPublisher port** (bus + producers + consumers).
-`events/nats.adapter.js` is the NATS JetStream transport adapter that bridges to the Go
-microservices; it is registered as a transport by the worker process. Modules publish and
-subscribe under `modules/<module>/events/` via `@platform/events`.
+`platform/events/transports/redis-pubsub.js` carries the only cross-process events — realtime
+socket hints and hold expiry — on Redis channels `notification-realtime` and `hold-events`.
+Modules publish and subscribe under `modules/<module>/events/` via `@platform/events`.
+There is no NATS adapter.
 
 ## Real-time (Socket.IO)
 

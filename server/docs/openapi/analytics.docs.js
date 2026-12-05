@@ -4,9 +4,9 @@
  * Kept separate from the router so route files read as routing. swagger-jsdoc
  * discovers this file through the `apis` glob in config/swagger.config.js.
  *
- * These endpoints proxy the analytics service through
- * modules/analytics/infrastructure/analytics-service.client.js. When the upstream
- * service is unreachable the client throws ApiError(502, 'ANALYTICS_SERVICE_UNAVAILABLE').
+ * These endpoints read the analytics tables in-process through
+ * modules/analytics/application/analytics.service.js. The tables are owned by
+ * the Node API; there is no upstream analytics service.
  */
 
 /**
@@ -93,8 +93,8 @@
  *   get:
  *     summary: Get upcoming search demand
  *     description: |
- *       Returns aggregated search demand for upcoming check-in dates, proxied from the
- *       analytics service. Results are grouped by check-in date and destination and sorted
+ *       Returns aggregated search demand for upcoming check-in dates, read from the
+ *       analytics tables. Results are grouped by check-in date and destination and sorted
  *       by search count. This endpoint is public (no authentication required).
  *     tags:
  *       - Analytics
@@ -139,8 +139,8 @@
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/Error'
- *       502:
- *         description: Analytics service is unavailable
+ *       500:
+ *         description: Internal server error
  *         content:
  *           application/json:
  *             schema:
@@ -154,9 +154,9 @@
  *     summary: Get the current user's search summary
  *     description: |
  *       Returns an aggregate summary of the authenticated user's searches (total searches,
- *       locations visited, first/last search times), proxied from the analytics service.
- *       When the user has no searches, the summary contains `totalSearches: 0`,
- *       `locationsVisited: []` and `uniqueLocations: 0`.
+ *       locations visited, first/last search times). When the user has no searches, the
+ *       summary contains `totalSearches: 0`, `locationsVisited: []` and
+ *       `uniqueLocations: 0`.
  *     tags:
  *       - Analytics
  *     security:
@@ -189,8 +189,8 @@
  *                   example: false
  *                 message:
  *                   type: string
- *       502:
- *         description: Analytics service is unavailable
+ *       500:
+ *         description: Internal server error
  *         content:
  *           application/json:
  *             schema:
@@ -203,8 +203,7 @@
  *   get:
  *     summary: Get the current user's recent searches
  *     description: |
- *       Returns the authenticated user's most recent searches, newest first, proxied from
- *       the analytics service.
+ *       Returns the authenticated user's most recent searches, newest first.
  *     tags:
  *       - Analytics
  *     security:
@@ -254,8 +253,8 @@
  *                   example: false
  *                 message:
  *                   type: string
- *       502:
- *         description: Analytics service is unavailable
+ *       500:
+ *         description: Internal server error
  *         content:
  *           application/json:
  *             schema:

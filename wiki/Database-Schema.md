@@ -124,8 +124,9 @@ Country              City                 Destination
 
 ## Analytics Events (MySQL)
 
-Owned by the Go analytics service. Rows are written from NATS events and
-expired by a batched purge loop (730 days for searches, 90 days for views).
+Owned by the Node analytics module. Search and hotel-view events are inserted
+directly (`INSERT IGNORE`) after the response; a BullMQ worker purges expired
+rows hourly (730 days for searches, 90 days for views).
 
 ```
 analytics_search_logs

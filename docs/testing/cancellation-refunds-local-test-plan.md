@@ -34,12 +34,11 @@ Use Node and Yarn versions declared in the root `package.json`, Docker Compose, 
 | Redis                | `6379`                                                             |
 | MinIO API / console  | `9000` / `9001`                                                    |
 | Keycloak             | `8080`                                                             |
-| NATS / monitoring    | `4222` / `8222`                                                    |
 | Mailpit SMTP / inbox | `1025` / `http://localhost:8025`                                   |
 
 Check port conflicts before starting services. Do not terminate unrelated applications. Some older infrastructure instructions say MySQL uses 3307; the checked-in Compose file currently publishes 3306. Match the running service and local environment rather than assuming either port.
 
-Privately verify `server/.env.development` points to local dependencies, including host-reachable MySQL/Redis addresses and `NATS_URL=nats://localhost:4222`. NATS is required by the worker. Do not copy environment files or tokens into test evidence.
+Privately verify `server/.env.development` points to local dependencies, including host-reachable MySQL/Redis addresses. Redis backs the worker queues and realtime pub/sub. Do not copy environment files or tokens into test evidence.
 
 For guest port 5174, configure `CLIENT_HOST=http://localhost:5174` for the API and allow the same origin/redirect URI in local Keycloak. Configure the guest's existing Keycloak variables for the local realm. The admin API variable is `NUXT_PUBLIC_API_BASE`, not `NITRO_PUBLIC_API_BASE`.
 
@@ -52,7 +51,7 @@ These steps change the local database and create sandbox financial records. Conf
 ```bash
 docker compose --env-file server/.env.development \
   -f server/infra/docker-compose.yml \
-  up -d mysql redis minio nats mailpit keycloak
+  up -d mysql redis minio mailpit keycloak
 
 make infra-check
 make infra-mysql ARGS="-e 'SELECT DATABASE(), @@hostname, @@port;'"
@@ -99,7 +98,7 @@ curl --fail --silent --show-error http://localhost:4001/health
 
 Health output should include `refundRecovery` and `refundReconciliation`; do not assert an old fixed worker count. The Compose worker does not publish host port 4001.
 
-For notification delivery testing, also start the Node worker (`yarn dev:bullmq-worker`) with the local MySQL/Redis/NATS/SMTP fixtures. Optional Go services are available through the same Compose file (`up -d --build analytics media`). Financial correctness must be checked separately from email delivery.
+For notification delivery testing, also start the Node worker (`yarn dev:bullmq-worker`) with the local MySQL/Redis/SMTP fixtures. Financial correctness must be checked separately from email delivery.
 
 ## 4. Prepare fixtures and record IDs
 

@@ -18,8 +18,8 @@ KSOPS config change through Git too.
 | Terraform (managed cloud tier)  | `deploy/terraform/` (AWS) | Optional / alternate |
 
 The live cluster is a single-node **k3s** cluster on a Hetzner CAX21 VPS (ARM64).
-MySQL, Redis, NATS and Keycloak run **in-cluster**; media and MySQL backups live
-in **Cloudflare R2** (external, S3-compatible). Hotel search is MySQL-only, so
+MySQL, Redis and Keycloak run **in-cluster**; media and MySQL backups live in
+**Cloudflare R2** (external, S3-compatible). Hotel search is MySQL-only, so
 there is no external search engine. Public traffic arrives through a
 **Cloudflare Tunnel**.
 
@@ -29,19 +29,15 @@ there is no external search engine. Public traffic arrives through a
 deploy/k8s/
 ├── apps/                  Application workloads (base + local/prod overlays)
 │   ├── admin-client/      Nuxt 4 admin dashboard
-│   ├── analytics/         Go analytics microservice
 │   ├── api/               Express API
 │   ├── frontend/          Vue 3 user app
-│   ├── media/             Go media microservice
-│   ├── notification/      Go notification microservice
 │   ├── superadmin-client/ Nuxt 4 superadmin console
 │   └── worker/            BullMQ worker
 ├── infra/                 In-cluster stateful services (base + overlays)
 │   ├── keycloak/          Identity provider
 │   ├── minio/             Object storage (local environment only)
 │   ├── mysql/             Primary database (+ prod backup CronJob)
-│   ├── nats/              Message bus
-│   └── redis/             Cache and queues
+│   └── redis/             Cache, queues and pub/sub
 ├── environments/          One root per cluster
 │   ├── base/              Shared namespace + AppProject
 │   ├── prod/              Prod root kustomization + ApplicationSet
@@ -54,8 +50,8 @@ deploy/k8s/
 Each cluster applies **one environment root** (`environments/<env>`), which
 renders the namespace, the shared `AppProject`, and a single `ApplicationSet`.
 The application-set controller turns each list element into an `Application`,
-labelled by sync-wave (`10` infra → `20` services → `30` api/worker → `40`
-frontends); the children converge via `selfHeal`.
+labelled by sync-wave (`10` infra → `30` api/worker → `40` frontends); the
+children converge via `selfHeal`.
 
 To bootstrap Argo CD on a cluster:
 
@@ -98,7 +94,6 @@ manifest-level detail and [`deploy/docs/CICD.md`](docs/CICD.md) for the pipeline
 | **MySQL 8.0**     | in-cluster | Primary application database                         |
 | **Redis 7**       | in-cluster | Caching, sessions, BullMQ queues                     |
 | **Cloudflare R2** | external   | S3-compatible object storage (media + MySQL backups) |
-| **NATS**          | in-cluster | JetStream event bus for microservices                |
 | **Keycloak**      | in-cluster | Identity and access management                       |
 
 MinIO is **not** part of production. `deploy/k8s/infra/minio/` is used only by the

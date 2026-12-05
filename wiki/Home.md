@@ -43,11 +43,11 @@ exposed through a **Cloudflare Tunnel**.
 | Admin App        | Nuxt 4, Pinia, Tailwind CSS, Element Plus, TypeScript                 |
 | Backend API      | Node.js, Express.js, Sequelize ORM (MySQL)                            |
 | Background Jobs  | BullMQ (Redis-backed queues)                                          |
-| Microservices    | Go services: analytics, media, notification (NATS messaging)          |
+| Architecture     | Node modular monolith (analytics/media/notifications in-process)      |
 | Primary Database | MySQL 8.0                                                             |
 | Hotel Search     | MySQL (no external engine)                                            |
-| Analytics        | MySQL event tables (`analytics_*`)                                    |
-| Cache & Queues   | Redis 7                                                               |
+| Analytics        | MySQL event tables (`analytics_*`), Redis trending cache              |
+| Cache & Queues   | Redis 7 (cache, BullMQ, pub/sub realtime hints)                       |
 | Object Storage   | Cloudflare R2 (S3-compatible; MinIO locally)                          |
 | Payments         | Stripe                                                                |
 | Notifications    | Nodemailer, Infobip (SMS), Socket.IO                                  |
@@ -62,7 +62,6 @@ travelnest-monorepo/
 ├── admin-client/     Nuxt 4 admin dashboard
 ├── superadmin-client/ Nuxt 4 superadmin console
 ├── server/           Express API, workers, data access, integrations
-├── services/         Go microservices (analytics, media, notification)
 ├── deploy/           Kubernetes manifests, Terraform, scripts, docs
 ├── scrape_data/      Data scraping utilities
 ├── docs/             Documentation and images

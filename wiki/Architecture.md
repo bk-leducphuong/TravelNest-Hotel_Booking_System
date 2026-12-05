@@ -8,7 +8,7 @@
 
 ## System Overview
 
-TravelNest follows a **monorepo architecture** with a Node.js/Express backend, a Vue 3 guest app, two Nuxt 4 consoles (admin + superadmin), and evolving Go microservices. The system is migrating from a monolith to a microservices architecture using NATS JetStream as the event bus.
+TravelNest follows a **monorepo architecture** with a Node.js/Express modular monolith, a Vue 3 guest app, two Nuxt 4 consoles (admin + superadmin), and a BullMQ worker. Analytics and media were migrated back from Go into Node modules; NATS was removed. Cross-process communication is limited to realtime socket hints over Redis pub/sub.
 
 The whole stack runs on a single-node **k3s** cluster on a Hetzner VPS (ARM64), exposed through a **Cloudflare Tunnel** and reconciled by **Argo CD**. All stateful dependencies run in-cluster; hotel search is MySQL-only, with no external search engine.
 
@@ -30,27 +30,19 @@ The whole stack runs on a single-node **k3s** cluster on a Hetzner VPS (ARM64), 
     └─────────┘  └─────────┘  └─────┬─────┘
                                     │
          ┌──────────────────────────┼──────────────────────┐
-         │          │                      │              │
-    ┌────┴────┐ ┌───┴────┐          ┌──────┴───┐     ┌────┴───┐
-    │  MySQL  │ │ Redis  │          │  MySQL   │     │ R2/S3  │
-    │(SQL+srch)│ │(Cache) │          │(Analyt.) │     │(Stor.) │
-    └─────────┘ └───┬────┘          └──────────┘     └────────┘
-                    │
-              ┌─────┴─────┐
-              │  BullMQ   │
-              │ (Workers) │
-              └───────────┘
-
-         ┌──────────────────────────┐
-         │     NATS JetStream       │
-         │     (Event Bus)          │
-         └────┬──────┬──────┬───────┘
-              │      │      │
-        ┌─────┴┐ ┌───┴──┐ ┌┴────────┐
-        │Analyt.│ │Media │ │Notific. │
-        │  (Go) │ │ (Go) │ │  (Go)   │
-        └───────┘ └──────┘ └─────────┘
+         │                          │                      │
+    ┌────┴────┐              ┌──────┴───┐           ┌──────┴───┐
+    │  MySQL  │              │  Redis   │           │  R2/S3   │
+    │(SQL+srch)│             │cache/queue│          │(storage) │
+    └─────────┘              └────┬─────┘           └──────────┘
+                                  │
+                            ┌─────┴─────┐
+                            │  BullMQ   │
+                            │  Worker   │
+                            └───────────┘
 ```
+
+Realtime fanout: worker → Redis channel `notification-realtime` → API → Socket.IO. Hold expiry uses channel `hold-events`.
 
 ## Component Breakdown
 
@@ -62,15 +54,15 @@ The whole stack runs on a single-node **k3s** cluster on a Hetzner VPS (ARM64), 
 
 ### Backend Layer
 
-- **API Server** (`server/`): Express.js REST API, Socket.IO realtime, BullMQ background workers
-- **Go Microservices** (`services/`): Analytics, media processing, and notification services
-- **Message Bus**: NATS JetStream for async communication between Node.js and Go services
+- **API Server** (`server/`): Express.js REST API, Socket.IO realtime, modular monolith
+- **BullMQ Worker** (`server/workers`): notifications, payouts, analytics retention, image variant processing
+- **Event transport**: in-process domain bus; Redis pub/sub for realtime socket hints
 
 ### Data Layer
 
 - **MySQL 8.0**: Primary relational database (Sequelize ORM, 47+ models)
-- **Redis 7**: Caching, session storage, BullMQ queue backend
-- **MySQL analytics tables**: Search logs and hotel view events (`analytics_*`)
+- **Redis 7**: Caching, session storage, BullMQ queue backend, pub/sub fanout
+- **Analytics tables**: Search logs and hotel view events (`analytics_*`), written directly by Node
 - **Object storage**: S3-compatible (Cloudflare R2 in production, MinIO locally) for images and media
 
 ### External Integrations
@@ -82,13 +74,12 @@ The whole stack runs on a single-node **k3s** cluster on a Hetzner VPS (ARM64), 
 
 ## Migration Path
 
-The project is actively migrating from a Node.js monolith toward Go microservices:
-
-1. ✅ **Phase 1**: Extract analytics, media, and notification into Go services
-2. 🔄 **Phase 2**: Adopt NATS JetStream for event-driven communication
-3. ✅ **Phase 3**: Migrate from Docker Compose to Kubernetes + Argo CD
+1. ✅ **Phase 1**: Modular monolith boundaries under `server/modules`
+2. ✅ **Phase 2**: Notifications moved into Node with a MySQL delivery outbox
+3. ✅ **Phase 3**: Kubernetes + Argo CD
 4. ✅ **Phase 4**: Keycloak integration for unified auth
-5. ⏳ **Phase 5**: Full microservice decomposition
+5. ✅ **Phase 5**: Analytics and media migrated back into Node; NATS removed
+6. ⏳ **Deferred**: further service extraction (search/catalog/booking/payments/identity) until a context needs an independent runtime
 
 ## Request Flow
 

@@ -183,8 +183,9 @@
  *   post:
  *     summary: Upload hotel and room photos for a join submission
  *     description: |
- *       Uploads and processes hotel/room photos through the media service. Accepts
- *       `multipart/form-data` with up to 30 image files (image/* MIME types, max 5MB each).
+ *       Uploads hotel/room photos. Accepts `multipart/form-data` with up to 10 image files
+ *       (image/* MIME types, max 10MB each, 120MB total). Originals are stored and queued
+ *       for AVIF conversion in the worker; photos become active asynchronously.
  *       Requires authentication.
  *     tags:
  *       - Onboarding
@@ -203,11 +204,11 @@
  *             properties:
  *               images:
  *                 type: array
- *                 maxItems: 30
+ *                 maxItems: 10
  *                 items:
  *                   type: string
  *                   format: binary
- *                 description: Image files (image/* only, max 5MB each)
+ *                 description: Image files (image/* only, max 10MB each, 120MB total)
  *               hotel_id:
  *                 type: string
  *                 format: uuid
@@ -216,7 +217,7 @@
  *                 format: uuid
  *     responses:
  *       201:
- *         description: Photos uploaded and processed successfully
+ *         description: Photos uploaded and queued for AVIF processing
  *         content:
  *           application/json:
  *             schema:
@@ -227,20 +228,34 @@
  *                   properties:
  *                     message:
  *                       type: string
- *                       example: Photos uploaded and processed successfully
+ *                       example: Photos uploaded and queued for AVIF processing
  *                     imageUrls:
  *                       type: array
  *                       items:
  *                         type: string
  *                         format: uri
+ *                       description: Intended final AVIF URLs; objects appear as the worker activates each row
+ *                     imageIds:
+ *                       type: array
+ *                       items:
+ *                         type: string
+ *                         format: uuid
  *                     count:
  *                       type: integer
- *                       description: Number of uploaded image URLs
+ *                     status:
+ *                       type: string
+ *                       enum: [processing]
+ *       413:
+ *         description: Upload exceeds the 120MB total limit
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  *       400:
  *         description: |
  *           Validation or upload error. Body is `{ error: { code, message, fields } }`.
  *           Possible codes: `VALIDATION_ERROR` (with `fields`), `MISSING_PARAMETERS`,
- *           `NO_FILES_UPLOADED`.
+ *           `NO_FILES_UPLOADED`, `TOO_MANY_FILES`, `INVALID_FILE_UPLOAD`.
  *         content:
  *           application/json:
  *             schema:
@@ -257,8 +272,8 @@
  *                   example: false
  *                 message:
  *                   type: string
- *       502:
- *         description: Media service is unavailable
+ *       500:
+ *         description: Image processing or storage failed
  *         content:
  *           application/json:
  *             schema:

@@ -1,20 +1,21 @@
-jest.mock('@config/logger.config', () => ({ error: jest.fn() }));
-jest.mock('@platform/events', () => ({
-  publish: jest.fn().mockResolvedValue(undefined),
-  INTEGRATION_EVENTS: { DIRECTIONS_CLICKED: 'analytics.directions.clicked.v1' },
+jest.mock('@config/logger.config', () => ({ error: jest.fn(), warn: jest.fn(), info: jest.fn() }));
+jest.mock('@modules/analytics/infrastructure/metrics', () => ({
+  recordLocationEvent: jest.fn(),
+  recordDirectionsClick: jest.fn(),
 }));
 
-const { publish, INTEGRATION_EVENTS } = require('@platform/events');
+const logger = require('@config/logger.config');
+const { recordDirectionsClick } = require('@modules/analytics/infrastructure/metrics');
 const {
   publishDirectionsClick,
 } = require('@modules/analytics/application/directions-event.service');
 
-describe('directions click event service', () => {
+describe('directions event service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('publishes the hotel, mode and source without coordinates', async () => {
+  it('records an accepted click without coordinates', async () => {
     const result = await publishDirectionsClick({
       hotelId: 'hotel-1',
       mode: 'driving',
@@ -23,27 +24,26 @@ describe('directions click event service', () => {
     });
 
     expect(result.eventId).toBeTruthy();
-    expect(publish).toHaveBeenCalledWith(
-      INTEGRATION_EVENTS.DIRECTIONS_CLICKED,
-      {
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventId: result.eventId,
         hotelId: 'hotel-1',
         mode: 'driving',
         source: 'gps',
-        userId: 'user-1',
-      },
-      expect.objectContaining({ eventId: result.eventId })
+      }),
+      'analytics.directions'
     );
-    expect(JSON.stringify(publish.mock.calls[0][1])).not.toMatch(/latitude|longitude/);
+    expect(recordDirectionsClick).toHaveBeenCalledWith('driving', 'gps', 'accepted');
+  });
+
+  it('normalizes unknown modes and sources', async () => {
+    await publishDirectionsClick({ hotelId: 'hotel-1', mode: 'flying', source: 'carrier-pigeon' });
+
+    expect(recordDirectionsClick).toHaveBeenCalledWith('walking', 'none', 'accepted');
   });
 
   it('ignores a missing hotel id', async () => {
-    await expect(publishDirectionsClick({ mode: 'walking' })).resolves.toBeNull();
-    expect(publish).not.toHaveBeenCalled();
-  });
-
-  it('never breaks the request when publishing fails', async () => {
-    publish.mockRejectedValueOnce(new Error('transport down'));
-
-    await expect(publishDirectionsClick({ hotelId: 'hotel-1' })).resolves.toBeNull();
+    await expect(publishDirectionsClick({})).resolves.toBeNull();
+    expect(logger.info).not.toHaveBeenCalled();
   });
 });

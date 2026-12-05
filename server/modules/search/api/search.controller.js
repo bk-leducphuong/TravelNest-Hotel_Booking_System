@@ -275,7 +275,7 @@ const saveSearchInformation = async (req, res) => {
 
 /**
  * GET /api/v1/search/destinations/trending
- * Get top popular/trending destinations from analytics service
+ * Get top popular/trending destinations from the analytics module
  */
 const getTrendingDestinations = async (req, res) => {
   const { limit, days } = req.query;

@@ -57,7 +57,7 @@ describe('notification/application/deliverPending', () => {
     resolveSocketTargets.mockResolvedValue([
       { namespace: '/user', room: 'user_u1', event: 'notification:new' },
     ]);
-    publish.mockResolvedValue({ responses: [{ transport: 'nats', result: { seq: 1 } }] });
+    publish.mockResolvedValue({ responses: [{ transport: 'redis-pubsub', result: { seq: 1 } }] });
     sendEmail.mockResolvedValue({ messageId: 'm1' });
   });
 
@@ -77,7 +77,7 @@ describe('notification/application/deliverPending', () => {
 
   it('keeps the row retryable when no transport accepted the dispatch', async () => {
     deliveryRepository.claimBatch.mockResolvedValue([inAppRow]);
-    publish.mockResolvedValue({ responses: [{ transport: 'nats', result: null }] });
+    publish.mockResolvedValue({ responses: [{ transport: 'redis-pubsub', result: null }] });
 
     await deliverPending({ workerId: 'w1' });
 

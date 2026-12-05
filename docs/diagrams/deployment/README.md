@@ -55,7 +55,7 @@ The topology answers "where does this run, and where do the secrets live":
 - **k3s** — Traefik, Argo CD with the KSOPS plugin, the `sops-age` Secret, and the
   two-replica `cloudflared` Deployment that terminates the tunnel inside the cluster.
   Its credentials Secret is pushed from the host file with
-  `make secrets-push-cloudflared`. MySQL, Redis, NATS and Keycloak run in-cluster on
+  `make secrets-push-cloudflared`. MySQL, Redis and Keycloak run in-cluster on
   node-local storage.
 - **VPS host** — only the fallback pieces: the systemd `cloudflared` unit (cutover source
   and rollback) and the MySQL/Redis loopback port-forwards. Ports 80/443 are never

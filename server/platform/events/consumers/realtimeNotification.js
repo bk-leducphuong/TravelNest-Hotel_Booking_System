@@ -5,7 +5,7 @@ const { getNamespace } = require('@platform/realtime');
  * Inbound consumer for `notification.realtime.dispatch.v1`.
  *
  * Decodes a dispatch envelope and forwards each target to its socket room. The
- * transport (NATS) is wired to this handler at the composition root.
+ * Redis pub/sub transport is wired to this handler at the composition root.
  */
 function handleRealtimeNotification(envelope) {
   const payload = envelope?.payload;

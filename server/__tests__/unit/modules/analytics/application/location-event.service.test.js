@@ -1,10 +1,11 @@
-jest.mock('@config/logger.config', () => ({ error: jest.fn() }));
-jest.mock('@platform/events', () => ({
-  publish: jest.fn().mockResolvedValue(undefined),
-  INTEGRATION_EVENTS: { LOCATION_PERMISSION: 'analytics.location.permission.v1' },
+jest.mock('@config/logger.config', () => ({ error: jest.fn(), warn: jest.fn(), info: jest.fn() }));
+jest.mock('@modules/analytics/infrastructure/metrics', () => ({
+  recordLocationEvent: jest.fn(),
+  recordDirectionsClick: jest.fn(),
 }));
 
-const { publish, INTEGRATION_EVENTS } = require('@platform/events');
+const logger = require('@config/logger.config');
+const { recordLocationEvent } = require('@modules/analytics/infrastructure/metrics');
 const { publishLocationEvent } = require('@modules/analytics/application/location-event.service');
 
 describe('location event service', () => {
@@ -12,7 +13,7 @@ describe('location event service', () => {
     jest.clearAllMocks();
   });
 
-  it('publishes a valid geolocation funnel event', async () => {
+  it('records a valid geolocation funnel event as a log and counter', async () => {
     const result = await publishLocationEvent({
       event: 'denied',
       source: 'browser',
@@ -21,26 +22,30 @@ describe('location event service', () => {
     });
 
     expect(result.eventId).toBeTruthy();
-    expect(publish).toHaveBeenCalledWith(
-      INTEGRATION_EVENTS.LOCATION_PERMISSION,
+    expect(logger.info).toHaveBeenCalledWith(
       expect.objectContaining({
+        eventId: result.eventId,
         event: 'denied',
         source: 'browser',
         errorCode: 'denied',
         userId: 'user-1',
       }),
-      expect.objectContaining({ eventId: result.eventId })
+      'analytics.location'
     );
+    expect(recordLocationEvent).toHaveBeenCalledWith('denied', 'browser', 'accepted');
   });
 
   it('ignores unknown events', async () => {
     await expect(publishLocationEvent({ event: 'nope' })).resolves.toBeNull();
-    expect(publish).not.toHaveBeenCalled();
+    expect(logger.info).not.toHaveBeenCalled();
   });
 
-  it('never breaks the request when publishing fails', async () => {
-    publish.mockRejectedValueOnce(new Error('transport down'));
+  it('never breaks the request when recording fails', async () => {
+    logger.info.mockImplementationOnce(() => {
+      throw new Error('logger down');
+    });
 
     await expect(publishLocationEvent({ event: 'granted' })).resolves.toBeNull();
+    expect(recordLocationEvent).toHaveBeenCalledWith('granted', 'browser', 'failed');
   });
 });

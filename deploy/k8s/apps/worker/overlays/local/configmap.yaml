@@ -11,9 +11,6 @@ data:
   REDIS_HOST: redis
   REDIS_PORT: "6379"
   REDIS_DB: "1"
-  NATS_URL: nats://nats:4222
-  NATS_STREAM: TRAVELNEST_ANALYTICS
-  NATS_CLIENT_NAME: travelnest-worker
   MINIO_ENDPOINT: minio
   MINIO_PORT: "9000"
   MINIO_BUCKET: uploads
@@ -30,10 +27,14 @@ data:
   PAYOUT_STALE_MINUTES: "60"
   PAYOUT_BATCH_SIZE: "500"
   PAYOUT_RECOVERY_BATCH_SIZE: "50"
+  # Analytics retention purge (hourly in the worker).
+  ANALYTICS_SEARCH_RETENTION_DAYS: "730"
+  ANALYTICS_VIEW_RETENTION_DAYS: "90"
+  ANALYTICS_PURGE_BATCH_SIZE: "5000"
   # Notification emails are rendered in the worker, so the public app origins
   # must be available here (not only on the API) or links fall back to localhost.
   CLIENT_HOST: http://localhost:5173
   ADMIN_CLIENT_HOST: http://localhost:8000
-  # Notification input is committed to MySQL; NATS is used for realtime fanout only.
+  # Notification input is committed to MySQL; Redis pub/sub is used for realtime fanout only.
   NOTIFICATION_DELIVERY_ENABLED: "true"
   DEFAULT_FROM_EMAIL: notifications@travelnest.local

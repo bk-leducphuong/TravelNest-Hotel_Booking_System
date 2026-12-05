@@ -20,7 +20,7 @@ The messaging module owns conversations, message writes, ordered history, read c
 
 Sending messages and marking them read are HTTP writes. Socket.IO delivers committed messages, read receipts, inbox activity and transient typing updates. Both the guest `/user` and hotel `/property` namespaces use authorized conversation rooms. Socket access checks the guest identity or hotel membership. Realtime delivery is best-effort; persisted history remains available through HTTP.
 
-Images are uploaded to private MinIO objects before sending. The send request references object keys scoped to the conversation and uploader; the service checks object existence, size, image type and reuse. Message attachment metadata is saved with the message transaction. Responses supply short-lived signed download URLs, defaulting to one hour. Image content is not stored in MySQL. The implementation allows up to five images, each at most 10 MiB.
+Images are uploaded through the media module to private MinIO objects before sending. The media module creates an `images` row with `processing_profile = 'attachment'`, and the worker adds a `medium_webp` variant. The send request references object keys scoped to the conversation and uploader; the messaging service checks object existence, size, image type and reuse. Message attachment metadata is saved with the message transaction. Responses supply short-lived signed download URLs, defaulting to one hour. Image content is not stored in MySQL. The implementation allows up to five images, each at most 10 MiB.
 
 ## Sequence
 

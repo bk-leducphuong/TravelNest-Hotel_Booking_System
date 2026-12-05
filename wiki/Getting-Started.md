@@ -30,7 +30,7 @@ Start the required services via Docker:
 # Start MySQL + Redis (minimum for API)
 docker compose -f server/infra/docker-compose.yml up -d mysql redis
 
-# Or start everything (MySQL, Redis, MinIO, NATS, Keycloak)
+# Or start everything (MySQL, Redis, MinIO, Keycloak, Mailpit)
 docker compose -f server/infra/docker-compose.yml up -d
 ```
 
@@ -87,14 +87,11 @@ npm run dev
 
 The admin app will be available at `http://localhost:8000`.
 
-## Go Microservices (Optional)
+## Background Worker (Optional but needed for notifications/images)
 
 ```bash
-# Each service has its own setup; for example:
-cd services/analytics
-cp .env.format .env
-go mod download
-go run ./cmd/api
+cd server
+npm run dev:bullmq-worker
 ```
 
 ## Using Root Workspace Commands
@@ -114,11 +111,9 @@ yarn test                # Test all packages
 
 | Package                  | Template File  | Key Variables                                    |
 | ------------------------ | -------------- | ------------------------------------------------ |
-| `server/`                | `.env.format`  | `DB_*`, `REDIS_*`, `ES_*`, `STRIPE_*`, `MINIO_*` |
+| `server/`                | `.env.format`  | `DB_*`, `REDIS_*`, `STRIPE_*`, `MINIO_*`        |
 | `client/`                | `.env.format`  | `VITE_API_BASE_URL`, `VITE_STRIPE_PUBLIC_KEY`    |
 | `admin-client/`          | `.env.example` | `NUXT_PUBLIC_API_BASE`                           |
-| `services/analytics/`    | `.env.format`  | `NATS_*`, `REDIS_*`, `MYSQL_DSN`                 |
-| `services/media/`        | `.env.format`  | `NATS_*`, `MINIO_*`, `MYSQL_*`                   |
 
 ## Verify Everything Works
 

@@ -4,6 +4,10 @@ metadata:
   name: api-config
 data:
   NODE_ENV: production
+  # Local/VM load tests issue thousands of requests; the per-IP limiter would
+  # cap them at RATE_LIMIT_MAX per window and the run would measure the limiter.
+  # Prod keeps the limiter; this overlay is never used for prod.
+  RATE_LIMIT_ENABLED: "false"
   PORT: "3000"
   METRICS_PORT: "9464"
   CLIENT_HOST: http://travelnest.local
@@ -14,17 +18,13 @@ data:
   REDIS_HOST: redis
   REDIS_PORT: "6379"
   REDIS_DB: "1"
-  NATS_URL: nats://nats:4222
-  NATS_STREAM: TRAVELNEST_ANALYTICS
-  NATS_CLIENT_NAME: travelnest-api
-  ANALYTICS_SERVICE_URL: http://analytics:8081
-  MEDIA_SERVICE_URL: http://media:8082
-  ANALYTICS_SERVICE_TIMEOUT_MS: "2000"
-  MEDIA_SERVICE_TIMEOUT_MS: "30000"
+  ANALYTICS_TRENDING_HOTELS_TTL_MS: "120000"
+  ANALYTICS_TRENDING_DESTINATIONS_TTL_MS: "300000"
   MINIO_ENDPOINT: minio
   MINIO_PORT: "9000"
   MINIO_BUCKET: uploads
   MINIO_USE_SSL: "false"
+  PUBLIC_OBJECT_BASE_URL: http://storage.travelnest.local/uploads
   API_BASE_URL: http://api.travelnest.local/api/v1
   EXTERNAL_BASE_URL: http://api.travelnest.local
   KEYCLOAK_ISSUER: http://keycloak.travelnest.local/realms/travelnest
@@ -33,6 +33,9 @@ data:
   KEYCLOAK_CLOCK_SKEW_SECONDS: "60"
   # Reach Keycloak in-cluster for JWKS/userinfo rather than via the ingress.
   KEYCLOAK_INTERNAL_URL: http://keycloak:8080/realms/travelnest
+  # Startup validation accepts an explicit JWKS URI instead of a static PEM.
+  # The local realm key is generated in-cluster, so fetch it over the Service.
+  KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/travelnest/protocol/openid-connect/certs
   WORKER_HEALTH_PORT: "4001"
   REDIS_USERNAME: ""
   # Traefik is the single trusted hop in front of the API in k3d as well.

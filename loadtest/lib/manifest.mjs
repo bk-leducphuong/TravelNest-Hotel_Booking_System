@@ -74,6 +74,7 @@ export function buildManifest({
       baseUrl: sanitizeUrl(config.target.baseUrl),
       keycloakUrl: sanitizeUrl(config.target.keycloakUrl),
       productionSecrets: config.target.productionSecrets,
+      network: config.target.network ?? null,
     },
     workload: {
       dataset: config.workload.dataset,

@@ -93,9 +93,8 @@ else
   fi
 fi
 
-rollouts="deploy/api deploy/worker deploy/media deploy/analytics deploy/frontend
-deploy/admin-client deploy/superadmin-client deploy/keycloak deploy/cloudflared
-statefulset/mysql statefulset/redis statefulset/nats"
+# Must stay on one line: it is embedded in a remote `for` loop.
+rollouts="deploy/api deploy/worker deploy/frontend deploy/admin-client deploy/superadmin-client deploy/keycloak deploy/cloudflared statefulset/mysql statefulset/redis"
 
 not_ready="$(ssh_run "$target" "for r in $rollouts; do
   sudo kubectl -n $NAMESPACE rollout status \"\$r\" --timeout=60s >/dev/null 2>&1 || echo \"\$r\"

@@ -97,9 +97,14 @@ spec:
               port: health
             periodSeconds: 10
           resources:
+            # Media processing decodes full images with sharp and may run two
+            # medium variants concurrently (join AVIF is serialized). 512Mi was
+            # enough for the old proxy but not for in-process decoding; keep
+            # headroom so the shared worker cannot OOM under an onboarding
+            # upload while notifications/payouts are running.
             requests:
-              cpu: 100m
-              memory: 256Mi
-            limits:
-              cpu: 500m
+              cpu: 250m
               memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1536Mi

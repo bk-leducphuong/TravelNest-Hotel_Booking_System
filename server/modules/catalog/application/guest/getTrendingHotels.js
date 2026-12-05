@@ -3,7 +3,7 @@ const { analytics: analyticsService } = require('@modules/analytics');
 const { enrichHotelCardsByIds } = require('./hotel-cards');
 
 /**
- * Get trending hotels from the analytics service, enriched from MySQL.
+ * Get trending hotels from the analytics module, enriched from MySQL.
  */
 async function getTrendingHotels({ limit = 10, days = 2, userId = null } = {}) {
   const rows = await analyticsService.getTrendingHotels({ limit, days });

@@ -14,9 +14,10 @@
  *       properties:
  *         url:
  *           type: string
- *           format: uri
- *           description: Pre-signed URL for accessing the image variant (valid for 24 hours)
- *           example: "https://minio.example.com/uploads/hotel/123/image_thumbnail.jpg?X-Amz-Algorithm=..."
+ *           description: |
+ *             Variant object key. Clients prepend the media base URL
+ *             (VITE_MINIO_URL / NUXT_PUBLIC_MEDIA_BASE).
+ *           example: "hotel/123/image_medium.webp"
  *         width:
  *           type: integer
  *           description: Image width in pixels
@@ -83,28 +84,17 @@
  *           example: "2026-02-21T00:28:35.214Z"
  *         url:
  *           type: string
- *           format: uri
- *           description: Pre-signed URL for accessing the original image (valid for 24 hours)
- *           example: "https://minio.example.com/uploads/hotel/123/image.jpg?X-Amz-Algorithm=..."
+ *           description: |
+ *             Original image object key. Clients prepend the media base URL
+ *             (VITE_MINIO_URL / NUXT_PUBLIC_MEDIA_BASE).
+ *           example: "hotel/123/image.jpg"
  *         variants:
  *           type: object
- *           description: Image variants in different sizes and formats
+ *           description: |
+ *             Image variants keyed by type. Media v1 generates only
+ *             `medium_webp` (800px max, WebP q80).
  *           properties:
- *             thumbnail:
- *               $ref: '#/components/schemas/ImageVariant'
- *             thumbnail_webp:
- *               $ref: '#/components/schemas/ImageVariant'
- *             small:
- *               $ref: '#/components/schemas/ImageVariant'
- *             small_webp:
- *               $ref: '#/components/schemas/ImageVariant'
- *             medium:
- *               $ref: '#/components/schemas/ImageVariant'
  *             medium_webp:
- *               $ref: '#/components/schemas/ImageVariant'
- *             large:
- *               $ref: '#/components/schemas/ImageVariant'
- *             large_webp:
  *               $ref: '#/components/schemas/ImageVariant'
  *     ImageUploadResponse:
  *       type: object
@@ -216,17 +206,11 @@
  *     summary: Get all images for an entity
  *     description: |
  *       Retrieve all active images for a specific entity (hotel, room, review, or user avatar).
- *       Returns images with pre-signed URLs for the original and all variants.
+ *       `url` and variant `url` values are object keys; clients prepend the media base URL.
  *
  *       **Image Variants:**
- *       Each image includes 8 variants (4 sizes × 2 formats):
- *       - `thumbnail` (150×150px) - JPEG & WebP
- *       - `small` (400×400px) - JPEG & WebP
- *       - `medium` (800×800px) - JPEG & WebP
- *       - `large` (1920×1920px) - JPEG & WebP
- *
- *       **URL Expiration:**
- *       Pre-signed URLs are valid for 24 hours.
+ *       Media v1 generates one variant, `medium_webp` (800px max, WebP q80). More
+ *       variants are a follow-up, not part of the current contract.
  *     tags:
  *       - Images
  *     parameters:
@@ -274,22 +258,25 @@
  *     summary: Upload an image for an entity
  *     description: |
  *       Upload a new image for a specific entity. The image will be:
- *       1. Uploaded to MinIO object storage
- *       2. Saved to database with status `processing`
- *       3. Added to BullMQ queue for background processing
- *       4. Worker generates 8 variants (4 sizes × 2 formats)
- *       5. Status updated to `active` when complete
+ *       1. Validated and inspected with sharp
+ *       2. Uploaded to MinIO/S3 storage
+ *       3. Saved to database with status `processing`
+ *       4. Enqueued on BullMQ for background processing
+ *       5. Worker generates the `medium_webp` variant and sets status to `active`
  *
  *       **Supported Formats:**
  *       - JPEG (.jpg, .jpeg)
  *       - PNG (.png)
  *       - WebP (.webp)
+ *       - GIF (.gif)
+ *       - AVIF (.avif)
  *
  *       **Primary Image:**
  *       Set `is_primary: true` to designate this as the main image. Only one image per entity can be primary.
  *
  *       **Processing Time:**
- *       Background processing typically takes 2-5 seconds per image.
+ *       Background processing typically takes a few seconds per image. A
+ *       reconcile sweep retries anything stuck in `processing`.
  *     tags:
  *       - Images
  *     security:
@@ -323,7 +310,7 @@
  *               file:
  *                 type: string
  *                 format: binary
- *                 description: Image file to upload (JPEG, PNG, or WebP)
+ *                 description: Image file to upload (JPEG, PNG, WebP, GIF, or AVIF)
  *               is_primary:
  *                 type: boolean
  *                 default: false
@@ -331,7 +318,7 @@
  *                 example: true
  *           encoding:
  *             file:
- *               contentType: image/jpeg, image/png, image/webp
+ *               contentType: image/jpeg, image/png, image/webp, image/gif, image/avif
  *     responses:
  *       201:
  *         description: Image uploaded successfully and queued for processing

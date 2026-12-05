@@ -147,10 +147,10 @@ warn, 50 error), so parse it in LogQL:
 {cluster="travelnest-test"} | json | msg =~ "(?i)error"
 ```
 
-Other services are inconsistent: `notification` and `argocd-*` use string levels
-(`"INFO"`, `"info"`), where `level >= 40` fails with a `LabelFilterErr` — filter
-those with `| json | level =~ "(?i)error|warn"`. nginx, keycloak, mysql, redis
-and nats log plain text and arrive unparsed.
+Other services are inconsistent: `argocd-*` uses string levels (`"INFO"`,
+`"info"`), where `level >= 40` fails with a `LabelFilterErr` — filter those with
+`| json | level =~ "(?i)error|warn"`. nginx, keycloak, mysql and redis log plain
+text and arrive unparsed.
 
 What is _not_ shipped: the `monitoring` namespace (Alloy's own logs, avoiding a
 feedback loop), rotated log files older than the tail position, and anything

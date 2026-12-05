@@ -73,6 +73,28 @@ test('a local target cannot point at production infrastructure', () => {
   assert.ok(codes(result).includes('target-identity-mismatch'));
 });
 
+test('a host alias keeps the ingress Host name and overrides DNS only', () => {
+  const result = resolve({
+    argv: ['--local', '--base-url', 'http://api.travelnest.local:8080'],
+    env: { HOST_ALIAS_IP: '127.0.0.1' },
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.config.target.network, {
+    hosts: { 'api.travelnest.local': '127.0.0.1' },
+    resolve: 'api.travelnest.local:8080:127.0.0.1',
+  });
+  assert.equal(
+    toK6Env(result.config).HOSTS_JSON,
+    JSON.stringify({ 'api.travelnest.local': '127.0.0.1' })
+  );
+
+  const bad = resolve({ argv: ['--local'], env: { HOST_ALIAS_IP: 'not-an-ip' } });
+  assert.ok(codes(bad).includes('invalid-host-alias'));
+
+  const none = resolve({ argv: ['--local'] });
+  assert.deepEqual(none.config.target.network, { hosts: {}, resolve: null });
+});
+
 test('duplicate target flags are rejected instead of silently picking one', () => {
   const result = resolve({ argv: ['--local', '--prod'] });
   assert.equal(result.ok, false);

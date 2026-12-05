@@ -1,5 +1,5 @@
 const { sequelize } = require('@platform/database');
-const { mediaProxy: mediaProxyService } = require('@modules/media');
+const mediaModule = require('@modules/media');
 const catalogModule = require('@modules/catalog');
 const inventoryModule = require('@modules/inventory');
 const identityModule = require('@modules/identity');
@@ -224,8 +224,8 @@ class JoinService {
       throw new ApiError(400, 'ROOM_NOT_IN_HOTEL', 'Room does not belong to the hotel');
     }
 
-    const result = await mediaProxyService.uploadJoinPhotos(hotelId, roomId, files);
-    return result.imageUrls;
+    const result = await mediaModule.uploadJoinPhotos({ hotelId, roomId, files });
+    return result;
   }
 }
 

@@ -25,7 +25,7 @@ It powers search, bookings, reviews, notifications, payments, and analytics for 
   - Infobip (SMS)
   - Nodemailer (email)
 - **Realtime**: Socket.IO (notifications and live updates)
-- **Messaging**: NATS JetStream (event bus for Go microservices)
+- **Messaging**: in-process event bus + Redis pub/sub for realtime socket hints
 - **Logging**: Pino + structured JSON logs
 
 ## Architecture
@@ -45,11 +45,6 @@ flowchart LR
   end
 
   MQ --> W["Workers\n(BullMQ workers)"]
-
-  API --> NS["NATS JetStream"]
-  NS --> AS["Analytics Service\n(Go)"]
-  NS --> MS["Media Service\n(Go)"]
-  NS --> NSVC["Notification Service\n(Go)"]
 
   API --> STRIPE[[Stripe]]
   API --> SMS[[Infobip SMS]]
@@ -189,7 +184,6 @@ server/
 ├── config/           Configuration files (DB, Redis, ES, MinIO, Stripe, Swagger)
 ├── constants/        Application constants
 ├── controllers/v1/   HTTP request handlers
-├── events/           NATS event publishers/subscribers
 ├── helpers/          Helper utilities
 ├── infra/            Dockerfiles and migrations
 ├── interfaces/       Interface definitions

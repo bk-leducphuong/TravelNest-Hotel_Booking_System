@@ -1,20 +1,11 @@
-const { randomUUID } = require('node:crypto');
-
-const sharp = require('sharp');
-
 const ApiError = require('@utils/ApiError');
-const { minioClient, bucketName } = require('@config/minio.config');
+const mediaModule = require('@modules/media');
 
 const { MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES } = require('../constants');
 const conversationRepository = require('../infrastructure/conversation.repository');
 const messageRepository = require('../infrastructure/message.repository');
 
-const ALLOWED_FORMATS = new Map([
-  ['jpeg', { extension: 'jpg', mimeType: 'image/jpeg' }],
-  ['png', { extension: 'png', mimeType: 'image/png' }],
-  ['webp', { extension: 'webp', mimeType: 'image/webp' }],
-  ['gif', { extension: 'gif', mimeType: 'image/gif' }],
-]);
+const ALLOWED_FORMATS = new Set(['jpeg', 'png', 'webp', 'gif']);
 
 function attachmentPrefix(conversationId, senderUserId) {
   return `messaging/${conversationId}/${senderUserId}/`;
@@ -56,7 +47,6 @@ async function storeImages({ conversationId, senderUserId, files = [] }) {
     );
   }
 
-  const prefix = attachmentPrefix(conversationId, senderUserId);
   const uploaded = [];
 
   try {
@@ -69,37 +59,37 @@ async function storeImages({ conversationId, senderUserId, files = [] }) {
         throw new ApiError(400, 'ATTACHMENT_TOO_LARGE', 'Each image must be 10 MB or smaller.');
       }
 
-      let metadata;
+      let stored;
       try {
-        metadata = await sharp(file.buffer).metadata();
-      } catch {
-        throw new ApiError(400, 'ATTACHMENT_INVALID', 'The uploaded file is not a valid image.');
+        stored = await mediaModule.uploadConversationAttachment({
+          conversationId,
+          senderUserId,
+          file,
+          allowedFormats: ALLOWED_FORMATS,
+        });
+      } catch (error) {
+        if (error.code === 'INVALID_FILE') {
+          throw new ApiError(400, 'ATTACHMENT_INVALID', 'The uploaded file is not a valid image.');
+        }
+        if (error.code === 'UNSUPPORTED_IMAGE_FORMAT') {
+          throw new ApiError(
+            400,
+            'ATTACHMENT_TYPE_UNSUPPORTED',
+            'Only JPEG, PNG, WebP and GIF images are supported.'
+          );
+        }
+        throw error;
       }
-      const format = ALLOWED_FORMATS.get(metadata.format);
-      if (!format) {
-        throw new ApiError(
-          400,
-          'ATTACHMENT_TYPE_UNSUPPORTED',
-          'Only JPEG, PNG, WebP and GIF images are supported.'
-        );
-      }
-
-      const objectKey = `${prefix}${randomUUID()}.${format.extension}`;
-      await minioClient.putObject(bucketName, objectKey, file.buffer, size, {
-        'Content-Type': format.mimeType,
-      });
 
       uploaded.push({
-        objectKey,
-        mimeType: format.mimeType,
-        sizeBytes: size,
+        objectKey: stored.objectKey,
+        mimeType: stored.mimeType,
+        sizeBytes: stored.sizeBytes,
       });
     }
   } catch (error) {
     await Promise.all(
-      uploaded.map((attachment) =>
-        minioClient.removeObject(bucketName, attachment.objectKey).catch(() => null)
-      )
+      uploaded.map((attachment) => mediaModule.removeObject(attachment.objectKey).catch(() => null))
     );
     throw error;
   }
@@ -146,12 +136,12 @@ async function resolveAttachmentKeys({ conversationId, senderUserId, attachmentK
       throw new ApiError(400, 'ATTACHMENT_INVALID', 'The attachment does not belong to this chat.');
     }
 
-    const stat = await minioClient.statObject(bucketName, key).catch(() => null);
+    const stat = await mediaModule.statObject(key).catch(() => null);
     if (!stat) {
       throw new ApiError(400, 'ATTACHMENT_NOT_FOUND', 'The uploaded image could not be found.');
     }
 
-    const mimeType = String(stat.metaData?.['content-type'] || '').toLowerCase();
+    const mimeType = stat.contentType;
     if (!mimeType.startsWith('image/')) {
       throw new ApiError(400, 'ATTACHMENT_INVALID', 'The attachment is not an image.');
     }

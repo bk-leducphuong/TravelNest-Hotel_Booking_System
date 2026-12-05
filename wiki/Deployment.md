@@ -38,18 +38,14 @@ GitHub Repo ──push──► GitHub Actions ──build & push──► Docke
 deploy/k8s/
 ├── apps/                  Application workloads (base + local/prod overlays)
 │   ├── admin-client/      Nuxt 4 admin
-│   ├── analytics/         Go analytics service
 │   ├── api/               Express API
 │   ├── frontend/          Vue 3 user app
-│   ├── media/             Go media service
-│   ├── notification/      Go notification service
 │   ├── superadmin-client/ Nuxt 4 superadmin console
 │   └── worker/            BullMQ worker
 ├── infra/                 Stateful services in cluster
 │   ├── keycloak/
 │   ├── minio/             (local k3d only; prod uses Cloudflare R2)
 │   ├── mysql/             (+ prod backup CronJob)
-│   ├── nats/
 │   └── redis/
 ├── environments/          One root per cluster
 │   ├── base/              Shared namespace + AppProject
@@ -65,8 +61,8 @@ deploy/k8s/
 Each cluster applies **one environment root** (`deploy/k8s/environments/<env>`).
 The root renders the namespace, the shared `AppProject`, and a single
 `ApplicationSet`; the application-set controller expands it into one
-`Application` per workload, labelled by sync-wave (`10` infra → `20` services →
-`30` api/worker → `40` frontends). Local and prod use the identical mechanism.
+`Application` per workload, labelled by sync-wave (`10` infra → `30` api/worker
+→ `40` frontends). Local and prod use the identical mechanism.
 The children sync concurrently and converge via `selfHeal`; for guaranteed
 ordering, see the opt-in RollingSync recipe in
 [`deploy/k8s/README.md`](https://github.com/bk-leducphuong/TravelNest/blob/master/deploy/k8s/README.md).
@@ -109,7 +105,7 @@ not distinguish `develop` from `master` tags and hit Docker Hub rate limits).
 - **Cloudflare R2** (media objects + nightly MySQL backups; public media URL
   `https://media.deployserver.work`)
 
-Everything else — MySQL, Redis, NATS, Keycloak — runs in-cluster. MinIO exists
+Everything else — MySQL, Redis and Keycloak — runs in-cluster. MinIO exists
 only in the local k3d environment.
 
 ---
@@ -121,7 +117,6 @@ Environment templates are available for each component:
 - `server/.env.format` — API and worker configuration
 - `client/.env.format` — Client environment variables
 - `admin-client/.env.example` — Admin client environment
-- `services/*/.env.format` — Go service environments
 
 Cluster configuration is passed through Kustomize ConfigMaps and SOPS-encrypted
 Secrets — see [`deploy/docs/SECRETS.md`](../deploy/docs/SECRETS.md).

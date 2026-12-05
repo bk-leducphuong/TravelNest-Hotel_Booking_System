@@ -14,12 +14,13 @@ flowchart TB
     messaging["Messaging module: conversations, messages and read state"]
     repository["Repositories: thread locks, message ordering and retry keys"]
     realtime["Socket.IO: authorized rooms, delivery and typing"]
-    attachments["Image attachments: validate uploads and sign download URLs"]
+    attachments["Image attachments: validate uploads and resolve keys"]
+    media["Media module: images rows, variants and processing queue"]
     events["Booking event subscribers: open threads and post system messages"]
   end
 
   db[("MySQL: conversations, messages, attachments and read cursors")]
-  storage[("MinIO: private chat images")]
+  storage[("MinIO: chat images and medium_webp variants")]
   booking["Booking module: booking context and domain events"]
 
   guest -->|"HTTP: open, send, read and upload"| api
@@ -28,7 +29,8 @@ flowchart TB
   messaging --> repository
   repository -->|"SQL"| db
   messaging -->|"Upload and resolve image keys"| attachments
-  attachments -->|"Store images and sign URLs"| storage
+  attachments -->|"Store originals, rows and enqueue"| media
+  media -->|"Put/get objects and presign"| storage
   messaging -->|"Committed messages and read receipts"| realtime
   guest <-->|"Socket connection"| realtime
   admin <-->|"Socket connection"| realtime

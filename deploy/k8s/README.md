@@ -1,7 +1,7 @@
 # TravelNest Kubernetes GitOps
 
 This directory contains the Kubernetes and Argo CD deployment manifests for the
-current TravelNest microservice architecture.
+current TravelNest stack.
 
 ## Scope
 
@@ -9,14 +9,12 @@ Phase 1 deploys these workloads into a single-node `k3s` cluster:
 
 - `frontend`
 - `admin-client`
+- `superadmin-client`
 - `api`
 - `worker`
-- `analytics`
-- `media`
 - `mysql`
 - `redis`
 - `minio` (local k3d only; prod uses Cloudflare R2)
-- `nats`
 - `keycloak`
 
 ## Layout
@@ -148,9 +146,7 @@ cp deploy/k8s/.env.local.example deploy/k8s/.env.local && $EDITOR deploy/k8s/.en
 
 Kubernetes does not restart pods when a `Secret`/`ConfigMap` used as environment
 values changes, so a re-sealed secret alone leaves the running pod on the old
-credentials. (This is how the analytics service ended up querying an
-authenticated Redis with no password, silently returning empty trending
-results.) [`infra/reloader`](infra/reloader) runs
+credentials. [`infra/reloader`](infra/reloader) runs
 [stakater/reloader](https://github.com/stakater/Reloader); the workloads opt in
 with the `reloader.stakater.com/auto: "true"` annotation, so a sealed-secret
 change plus the Argo sync rolls them automatically.
@@ -274,7 +270,7 @@ The overlays are intentionally cluster-agnostic so the same `prod` manifests run
 on the VPS k3s cluster or a managed cloud cluster. Assumptions to satisfy on any
 new cluster:
 
-- **StorageClass** — `mysql`, `redis`, `nats` and (local only) `minio` use
+- **StorageClass** — `mysql`, `redis` and (local only) `minio` use
   `volumeClaimTemplates` with **no `storageClassName`**, so
   the cluster must have a default StorageClass. Don't hardcode one in the
   manifests; set the default on the cluster instead.
@@ -300,8 +296,8 @@ Terraform provisions the data tier, cluster, and platform add-ons — see
 [`../terraform/README.md`](../terraform/README.md).
 
 > This is an **alternate** target, not the live environment. The production
-> cluster is the single-node Hetzner k3s cluster, where MySQL/Redis/NATS/
-> Keycloak run in-cluster and object storage is Cloudflare R2. Hotel search is
+> cluster is the single-node Hetzner k3s cluster, where MySQL/Redis/Keycloak
+> run in-cluster and object storage is Cloudflare R2. Hotel search is
 > MySQL-only.
 
 The `keycloak` database is created by
@@ -315,5 +311,5 @@ because RDS cannot run the old in-cluster MySQL init ConfigMap.
 - Image pushes deploy automatically: the image CI (on master) commits the new
   tag into the prod overlay and Argo CD rolls it out.
 - Media objects are public through the R2 custom domain
-  `https://media.deployserver.work`; change `PUBLIC_OBJECT_BASE_URL` (in the
-  media secret) if you front the bucket differently.
+  `https://media.trestay.com`; change `PUBLIC_OBJECT_BASE_URL` (in the API
+  config) if you front the bucket differently.

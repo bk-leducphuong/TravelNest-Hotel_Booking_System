@@ -24,9 +24,9 @@ flowchart LR
   idx --> app
 
   infra --> own[("own tables only")]
-  ev --> port["EventPublisher port<br/>(in-process subscribers kept)"]
-  port --> adapter["NATS adapter<br/>+ outbox for critical events"]
-  adapter --> bus[("NATS JetStream")]
+  ev --> port["EventPublisher port<br/>(in-process subscribers)"]
+  port --> adapter["Redis pub/sub<br/>realtime hints only"]
+  adapter --> bus[("Redis")]
   bus --> api
 
   other["Other contexts"] -. "call use-cases only — never infra/models" .-> idx
@@ -41,5 +41,6 @@ flowchart LR
   context's own tables.
 - Cross-context access is a use-case call (or a domain event), never a deep
   import and never a query into another context's tables.
-- In-process subscribers stay; events additionally publish through the
-  `EventPublisher` port so remote services can consume them.
+- In-process subscribers stay. Only realtime socket hints cross the process
+  boundary (Redis pub/sub); a durable bus is deferred until a second runtime
+  actually needs it.

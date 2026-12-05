@@ -21,7 +21,7 @@ flowchart TB
     p4["4 · helm install Argo CD 10.10.2<br/>-f values-prod-k3s.yaml<br/>KSOPS + sops-age mount + ingress"]
     p5["5 · Secrets<br/>restore the age key · create sops-age<br/>pre-apply the hook ConfigMaps and Secrets"]
     p6["6 · kubectl apply<br/>bootstrap/argocd/root-application.yaml<br/>renders namespace + AppProject + ApplicationSet"]
-    p7["7 · ApplicationSet travelnest-prod<br/>13 apps · waves 10 to 40<br/>concurrent sync converges via selfHeal"]
+    p7["7 · ApplicationSet travelnest-prod<br/>10 apps · waves 10 to 40<br/>concurrent sync converges via selfHeal"]
   end
 
   dataQ{"8 · Restore the<br/>existing MySQL data?"}

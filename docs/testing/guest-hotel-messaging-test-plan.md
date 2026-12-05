@@ -28,7 +28,7 @@ Suggested order: A setup → B smoke → C API contract → D authz → E concur
 
 ## 2. Prerequisites and fixtures
 
-Local stack per `docs/testing/cancellation-refunds-local-test-plan.md` (MySQL, Redis, Keycloak, NATS). Use `make infra-*` helpers and `server/.env.development`; never paste secrets or tokens into evidence.
+Local stack per `docs/testing/cancellation-refunds-local-test-plan.md` (MySQL, Redis, Keycloak). Use `make infra-*` helpers and `server/.env.development`; never paste secrets or tokens into evidence.
 
 ```bash
 yarn workspace @travelnest/server migrate:status
