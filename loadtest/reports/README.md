@@ -29,6 +29,9 @@ A report is written when a question is answered, not after every run. Use
 | `verification.json` | Correctness invariants for write experiments (once implemented)             |
 | `environment.json`  | Observed replicas, limits, probes, pool budgets (opt-in; per-source status) |
 | `verdict.json`      | Separate performance/correctness/environment/evidence verdicts and caveats  |
+| `analysis.json`     | Steady-state window, API interval series, recovery timing, repeat statistics |
+| `faults.json`       | Explicit lab faults with actual start/end, target, expected impact, outcome  |
+| `telemetry/`        | Raw collector samples plus `summary.json` (missing sources stay named)      |
 
 `summary.json` embeds the raw k6 data under `raw`, so a threshold can be
 re-derived later without re-running anything.

@@ -126,6 +126,12 @@ funnel) a guest token, then runs k6 in Docker.
 | `make loadtest-soak TARGET=local RATE=15 DURATION=2h`              | sustained browsing load                                  |
 | `make loadtest-spike TARGET=local RATE=20`                         | normal → 120% peak → recovery observation                |
 | `make loadtest-recovery TARGET=local RATE=15`                      | moderate load for a fault action                         |
+| `make loadtest-hold-expiry FIXTURE=... COUNT=100`                  | hold-expiry worker burst/backlog                         |
+| `make loadtest-financial-fixtures FIXTURE=... BOOKINGS=20 OUT=...` | create paid bookings via the lab provider                |
+| `make loadtest-refund FIXTURE=...`                                 | cancel paid bookings and verify refunds/ledger           |
+| `make loadtest-payout-fixtures FINANCIAL_FIXTURE=... OWNER_ID=... ACCOUNT_ID=... OUT=...` | pin payout prerequisites |
+| `make loadtest-payout FIXTURE=...`                                 | generate/process payouts (component benchmark)           |
+| `make loadtest-provider`                                           | start the lab payment-provider simulator                 |
 
 Knobs go in as **make variables**, not flags — `make` parses `--duration` itself
 and fails with "unrecognized option" before the recipe runs:
@@ -216,11 +222,15 @@ rather than treating absence as zero.
 
 Experiment matrices:
 
-- `candidateRepeats` is the **total** number of measured executions at the last
-  passing rate (3 = the boundary run plus two repeats), not additional repeats.
-- Repeats run back-to-back on one overlay today. Independent fresh-overlay
-  confirmation and rotated variant order are not implemented yet; state that
-  limitation in any report that quotes a boundary.
+- `candidateRepeats` is the **total** number of measured executions at each
+  confirmed rate (3 = the sweep run plus two confirmation runs), not additional
+  repeats.
+- Schema v2 `confirmation.confirmFailing` re-runs the first non-passing rate;
+  `interleave` alternates passing/failing confirmations. `matrix.json` records
+  confirmation counts and `mixedRates`; `analysis.json` reports median/range.
+- Repeats still run on one overlay. Independent fresh-overlay confirmation and
+  rotated variant order are not implemented; state that limitation in any report
+  that quotes a boundary.
 - Shared-ladder matrix: `--experiment loadtest/experiments/vm-scaling-shared.json`
   (20/30/40/60/90/120/160/180/200 rps, 10 minutes per rate, 5/s warm-up).
 - Freeze thresholds before a measured run (`lib/thresholds.mjs`,
@@ -412,6 +422,69 @@ Expected outcomes are explicit: `409 ROOMS_NOT_AVAILABLE` is sold out,
 `idempotentReplay` is a replay, `503` from the webhook is a retryable in-flight
 delivery, and `200 { duplicate: true }` is a processed event. Anything else fails
 the run.
+
+### Hold-expiry backlog (`run-hold-expiry.mjs`)
+
+```bash
+make loadtest-fixtures ROOMS=200 GUESTS=2
+make loadtest-hold-expiry FIXTURE=loadtest/fixtures/generated/<id>.json COUNT=100
+make loadtest-hold-expiry FIXTURE=... RATE=5 DURATION=60s
+```
+
+The driver creates holds through the real API, forces `expires_at` into the past
+(lab acceleration), and polls MySQL for `released_at` until a deadline. It does
+not release holds itself. `analysis.json` reports release p50/p95/p99, backlog,
+drain time and unresolved hold IDs; `verification.json` fails on any unresolved
+hold or leftover `held_rooms`. Start `yarn dev:bullmq-worker` first. The worker's
+scan limit (`HOLD_EXPIRY_SCAN_LIMIT`, default 100) and interval
+(`HOLD_EXPIRY_SCAN_INTERVAL_MS`, default 30 s) bound the drain rate.
+
+### Paid cancellation/refund (`run-refund.sh`)
+
+```bash
+make loadtest-provider PROVIDER_SCENARIO=loadtest/provider-sim/scenarios/webhook.json
+# API/worker: STRIPE_API_BASE=http://127.0.0.1:4242 STRIPE_SIMULATOR_ALLOW=1
+make loadtest-financial-fixtures FIXTURE=... BOOKINGS=20 OUT=loadtest/fixtures/generated/financial-<id>.json
+make loadtest-refund FIXTURE=loadtest/fixtures/generated/financial-<id>.json
+```
+
+Preparation pays each booking through the normal API + simulator webhook. The
+suite performs one cancellation per booking and polls refund settlement. The
+independent verifier checks the cancellation decision, refund row, provider
+journal, ledger balance/cash and inventory. `processing` obligations remain
+unresolved. The suite is local-only and refuses non-simulator provider modes.
+
+### Faults and mixed workloads
+
+```bash
+node loadtest/scripts/record-fault.mjs --run-dir results/<id> \
+  --action "restart one api replica" --target deployment/api \
+  --expected-impact "one replica unavailable for <60s"
+node loadtest/scripts/run-mixed.mjs --target local --browsing-rate 20 \
+  --browsing-duration 10m --hold-expiry-fixture ... --count 100
+```
+
+A fault is an explicit, timestamped action; it is never a side effect of a
+profile. `faults.json` records start, end, target, expected impact and outcome,
+and `analysis.json` times recovery against a predeclared envelope. `run-mixed`
+starts browsing plus declared background workloads under one parent ID, keeps one
+manifest per child and writes `mixed.json`; child failures stay visible.
+
+### Payout generation/processing (`run-payout.mjs`)
+
+```bash
+make loadtest-payout-fixtures FINANCIAL_FIXTURE=... OWNER_ID=... ACCOUNT_ID=... \
+  OUT=loadtest/fixtures/generated/payout-<id>.json
+make loadtest-payout FIXTURE=loadtest/fixtures/generated/payout-<id>.json MODE=both
+```
+
+This is a **component benchmark**: it calls the payout service directly (the
+same code the admin API and BullMQ worker call) to isolate allocation, transfer
+and ledger behaviour. It is not an admin HTTP latency claim. The preparation
+step verifies a primary owner, a payout-ready connected account and bookings
+whose checkout is before the cutoff; it does not forge them. `verification.json`
+checks one item per booking, payout/item arithmetic, transfer effects and
+`payout_paid` ledger groups.
 
 ### Booking funnel (`k6/booking-funnel.js`)
 
@@ -802,6 +875,17 @@ reused by later runs.
 | `loadtest/lib/`                           | pure Node-testable config, summary, compare code    |
 | `loadtest/k6/booking-funnel.js`           | funnel scenario, window discovery, write gates      |
 | `loadtest/k6/booking-contention.js`       | competing holds/bookings/cancels for one fixture    |
+| `loadtest/k6/cancellation-refund.js`      | paid cancellation/refund workload                   |
+| `loadtest/provider-sim/`                  | durable lab payment provider + scenarios + journal  |
+| `loadtest/scripts/run-hold-expiry.mjs`    | hold producer, forced expiry and worker verification|
+| `loadtest/scripts/prepare-financial-fixtures.mjs` | paid bookings through the lab provider      |
+| `loadtest/scripts/run-refund.sh`          | refund suite entry + independent verification       |
+| `loadtest/scripts/prepare-payout-fixtures.mjs` | verify owner/account prerequisites             |
+| `loadtest/scripts/run-payout.mjs`         | payout component benchmark + verification           |
+| `loadtest/scripts/run-mixed.mjs`          | parent/child mixed workload orchestration           |
+| `loadtest/scripts/record-fault.mjs`       | explicit lab fault timeline                         |
+| `loadtest/scripts/analyze-run.mjs`        | `analysis.json` for one run                         |
+| `loadtest/scripts/analyze-matrix.mjs`     | per-rate repeat statistics                          |
 | `loadtest/scripts/run.sh`                 | resolve → manifest → k6 → phases → summary          |
 | `loadtest/scripts/run-contention.sh`      | fixture reset → k6 → verification                   |
 | `loadtest/scripts/prepare-fixtures.sh`    | local hotel/room/inventory + verified identities    |

@@ -10,6 +10,8 @@ ARGS ?=
 	loadtest-capacity loadtest-matrix loadtest-compare \
 	loadtest-fixtures loadtest-contention loadtest-cleanup-fixture \
 	loadtest-soak loadtest-spike loadtest-recovery \
+	loadtest-hold-expiry loadtest-financial-fixtures loadtest-refund \
+	loadtest-payout-fixtures loadtest-payout loadtest-provider \
 	load-test-read load-test-booking
 
 infra-mysql:
@@ -122,6 +124,20 @@ FIXTURE ?=
 ROOMS ?=
 GUESTS ?=
 YES ?=
+BOOKINGS ?=
+OUT ?=
+COUNT ?=
+BASE_URL ?= http://localhost:3000
+PROVIDER_URL ?= http://127.0.0.1:4242
+STATE_DIR ?= /tmp/tn-provider
+PROVIDER_PORT ?= 4242
+PROVIDER_SCENARIO ?= loadtest/provider-sim/scenarios/faults.json
+FINANCIAL_FIXTURE ?=
+OWNER_ID ?=
+ACCOUNT_ID ?=
+MODE ?=
+CONCURRENCY ?=
+LIMIT ?=
 RUN_ARGS = $(ARGS) $(if $(DURATION),--duration "$(DURATION)") $(if $(VUS),--vus "$(VUS)") $(if $(CITY),--city "$(CITY)") $(if $(DATASET),--dataset "$(DATASET)")
 loadtest:
 	@./loadtest/scripts/run.sh $(RUN_ARGS)
@@ -177,6 +193,41 @@ loadtest-contention:
 	@./loadtest/scripts/run-contention.sh \
 		$(if $(TARGET),--target "$(TARGET)") $(if $(FIXTURE),--fixture "$(FIXTURE)") \
 		$(if $(CASE),--case "$(CASE)") $(RUN_ARGS)
+
+# Hold-expiry worker/backlog. Burst: COUNT=100. Steady: RATE=5 DURATION=60s.
+loadtest-hold-expiry:
+	@node ./loadtest/scripts/run-hold-expiry.mjs \
+		$(if $(FIXTURE),--fixture "$(FIXTURE)") $(if $(RATE),--rate "$(RATE)") \
+		$(if $(DURATION),--duration "$(DURATION)") $(if $(COUNT),--count "$(COUNT)") \
+		--base-url "$(BASE_URL)" $(ARGS)
+
+# Paid bookings for the refund suite (local provider simulator required).
+loadtest-financial-fixtures:
+	@node ./loadtest/scripts/prepare-financial-fixtures.mjs \
+		$(if $(FIXTURE),--fixture "$(FIXTURE)") \
+		$(if $(BOOKINGS),--bookings "$(BOOKINGS)") \
+		$(if $(OUT),--out "$(OUT)") \
+		$(if $(PROVIDER_URL),--provider-url "$(PROVIDER_URL)") $(ARGS)
+
+loadtest-refund:
+	@./loadtest/scripts/run-refund.sh \
+		--target "$(or $(TARGET),local)" $(if $(FIXTURE),--fixture "$(FIXTURE)") $(RUN_ARGS)
+
+loadtest-payout-fixtures:
+	@node ./loadtest/scripts/prepare-payout-fixtures.mjs \
+		--financial-fixture "$(FINANCIAL_FIXTURE)" --owner-id "$(OWNER_ID)" \
+		--connected-account-id "$(ACCOUNT_ID)" --out "$(OUT)" $(ARGS)
+
+loadtest-payout:
+	@node ./loadtest/scripts/run-payout.mjs --fixture "$(FIXTURE)" \
+		$(if $(MODE),--mode "$(MODE)") $(if $(CONCURRENCY),--concurrency "$(CONCURRENCY)") \
+		$(if $(LIMIT),--limit "$(LIMIT)") $(ARGS)
+
+# Lab provider simulator. It refuses to start without the explicit opt-in below.
+loadtest-provider:
+	@PROVIDER_SIM_ALLOW=1 node ./loadtest/provider-sim/server.mjs \
+		--state-dir "$(STATE_DIR)" --port "$(PROVIDER_PORT)" \
+		--scenario "$(PROVIDER_SCENARIO)" $(ARGS)
 
 loadtest-cleanup-fixture:
 	@./loadtest/scripts/cleanup.sh --fixture "$(FIXTURE)" $(if $(YES),--yes)
