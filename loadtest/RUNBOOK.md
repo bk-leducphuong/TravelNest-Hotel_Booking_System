@@ -214,11 +214,13 @@ scp ...:/home/ubuntu/tn-telemetry/*.jsonl /tmp/
 ```
 
 `attach-telemetry.mjs` copies the files into `telemetry/`, summarizes them over
-the run's manifest window, and links `artifacts.telemetry`. Running it again
-merges every JSONL already in the directory, so inline and later attachments can
-happen in any order. Missing sources stay `unavailable` with a reason; the
-verdict's evidence dimension then reports "bottleneck explanation unverified"
-rather than treating absence as zero.
+the run's manifest window, and links `artifacts.telemetry`. It recognizes both
+`{source,body}` collector lines and per-pod `{pod,metrics}` API lines; the latter
+becomes the `api` source. Running it again merges every JSONL already in the
+directory, so inline and later attachments can happen in any order. Missing
+sources stay `unavailable` with a reason; the verdict's evidence dimension then
+reports "bottleneck explanation unverified" rather than treating absence as
+zero.
 
 Experiment matrices:
 

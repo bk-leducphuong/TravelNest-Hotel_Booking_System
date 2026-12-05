@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
 import { validatePayoutFixture } from "../lib/payout-fixture.mjs";
+
+const SCRIPT = path.resolve(
+  import.meta.dirname,
+  "..",
+  "scripts",
+  "run-payout.mjs",
+);
 
 const valid = {
   schemaVersion: 1,
@@ -41,4 +52,20 @@ test("missing prerequisites and duplicates are rejected", () => {
     bookings: [{ ...valid.bookings[0], amount: 0 }],
   };
   assert.equal(validatePayoutFixture(badAmount).ok, false);
+});
+
+test("the payout driver dry-run resolves prerequisites without starting", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "tn-payout-"));
+  const fixture = path.join(dir, "payout.json");
+  writeFileSync(fixture, JSON.stringify(valid));
+
+  const output = execFileSync(
+    process.execPath,
+    [SCRIPT, "--fixture", fixture, "--dry-run"],
+    { encoding: "utf8" },
+  );
+
+  assert.match(output, /payout plan/);
+  assert.match(output, /component benchmark/);
+  assert.match(output, /nothing was started/);
 });

@@ -62,11 +62,17 @@ seam (simulator refused in production and without the lab opt-in).
 3. **P1 cgroup/node telemetry is untested on the live VM.** It is read-only and
    marks unreadable counters `-1`/`null`, but only a real collector run can
    confirm the cgroup layout of the current k3s host.
-4. **P5/P4/P6 have not been executed against the local stack in this slice.**
-   Their correctness depends on MySQL/Redis/API/worker being available; the
-   verifiers and analyzers are unit-tested, the integration runs are not.
+4. **P5 currently scripts the independent-cancellation case.** Duplicate
+   cancellation/refund races, worker interruption and delayed/duplicate webhook
+   schedules are supported by the simulator and verifiers but are not separate
+   scripted cases yet. P5/P4/P6 have not been executed against the local stack;
+   their correctness depends on MySQL/Redis/API/worker being available, and the
+   verifiers/analyzers are unit-tested while the integration runs are not.
 5. **P7 soak/spike/fault runs are not executed.** A two-minute run is still a
    mechanics check, not endurance evidence.
+6. **No real Stripe test-mode request was sent in this slice.** The adapter seam
+   and simulator are tested against the real Stripe SDK over HTTP, but the
+   one-time low-volume test-mode check against Stripe remains a pre-report step.
 
 ## Next smallest useful actions
 

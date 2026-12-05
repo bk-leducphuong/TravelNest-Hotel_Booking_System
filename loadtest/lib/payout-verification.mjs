@@ -98,6 +98,17 @@ export function verifyPayoutRun({
             ? null
             : `payout item ${item.id} has non-positive net amount`,
       });
+      checks.push({
+        id: `payout-item-currency-${item.id}`,
+        ok:
+          String(item.currency).toUpperCase() ===
+          String(payout.currency).toUpperCase(),
+        message:
+          String(item.currency).toUpperCase() ===
+          String(payout.currency).toUpperCase()
+            ? null
+            : `payout item ${item.id} currency ${item.currency} does not match payout ${payout.currency}`,
+      });
     }
 
     if (payout.status === "paid") {

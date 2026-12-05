@@ -131,6 +131,17 @@ export function verifyRefundRun({
                 : `refund ${refund.id} is ${refund.status}, not succeeded`,
           });
           checks.push({
+            id: `refund-currency-${entry.id}`,
+            ok:
+              String(refund.currency).toUpperCase() ===
+              String(entry.currency).toUpperCase(),
+            message:
+              String(refund.currency).toUpperCase() ===
+              String(entry.currency).toUpperCase()
+                ? null
+                : `refund currency ${refund.currency} does not match booking currency ${entry.currency}`,
+          });
+          checks.push({
             id: `refund-provider-id-${entry.id}`,
             ok: Boolean(refund.provider_refund_id),
             message: refund.provider_refund_id

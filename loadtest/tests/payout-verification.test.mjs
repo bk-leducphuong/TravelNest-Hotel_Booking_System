@@ -13,8 +13,20 @@ const payout = {
 };
 
 const items = [
-  { id: "i1", payout_id: "p1", booking_id: "b1", net_amount: 100 },
-  { id: "i2", payout_id: "p1", booking_id: "b2", net_amount: 70 },
+  {
+    id: "i1",
+    payout_id: "p1",
+    booking_id: "b1",
+    net_amount: 100,
+    currency: "USD",
+  },
+  {
+    id: "i2",
+    payout_id: "p1",
+    booking_id: "b2",
+    net_amount: 70,
+    currency: "USD",
+  },
 ];
 
 const ledger = [
