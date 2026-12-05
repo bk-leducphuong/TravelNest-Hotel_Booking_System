@@ -190,6 +190,30 @@ recorded as "bottleneck explanation unverified"; a write suite without
 verification is inconclusive, never a pass. This file does not change k6's exit
 status.
 
+### Telemetry collectors
+
+| Layer                            | How                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| API pods                         | `scripts/vm-metrics-scraper.sh` inside the VM (`/metrics` per pod)        |
+| Worker, MySQL, Redis, containers | `scripts/vm-telemetry-collector.sh` inside the VM                         |
+| Generator                        | `LOADTEST_GENERATOR_SAMPLE=1`, sampled by `run.sh` into `generator.jsonl` |
+
+Collector files written **inside the VM** must be copied to the host first:
+`LOADTEST_TELEMETRY_JSONL` only accepts host paths. Attach them after the run:
+
+```bash
+scp ...:/home/ubuntu/tn-telemetry/*.jsonl /tmp/
+./loadtest/scripts/attach-telemetry.mjs --run-dir loadtest/results/<run> /tmp/*.jsonl
+./loadtest/scripts/run-verdict.mjs --run-dir loadtest/results/<run>
+```
+
+`attach-telemetry.mjs` copies the files into `telemetry/`, summarizes them over
+the run's manifest window, and links `artifacts.telemetry`. Running it again
+merges every JSONL already in the directory, so inline and later attachments can
+happen in any order. Missing sources stay `unavailable` with a reason; the
+verdict's evidence dimension then reports "bottleneck explanation unverified"
+rather than treating absence as zero.
+
 Experiment matrices:
 
 - `candidateRepeats` is the **total** number of measured executions at the last

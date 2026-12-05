@@ -178,12 +178,15 @@ and never writes SQL text, credentials or container env.
 
 ## Remaining gaps before P1 is complete
 
-- Environment capture records what it can observe; worker/MySQL/Redis/container
-  series now exist as JSONL, but they are not yet copied into the run directory
-  as `telemetry/`, and the generator is still uncollected. Telemetry statuses in
-  `environment.json` stay `unknown` unless passed in, so the verdict's evidence
-  dimension must be fed from the summarizer rather than assumed.
-- `run-contention.sh` still exits before the verdict step.
+- Telemetry is attached per run (`telemetry/` + summary) and the verdict derives
+  evidence from it: live run `p1-generator-e2e2` had all five sources observed
+  (API, worker, MySQL, Redis, containers, generator) and evidence PASS.
+- Still missing for P1: Sequelize pool **acquisition latency**, cgroup
+  throttling/OOM series (needs `/sys/fs/cgroup` or an exporter), and the
+  `analysis.json` artifact (steady-state windows/steepness), which is scheduled
+  with P7.
+- `run-contention.sh` writes the separated verdict now, but the path has not
+  been executed since the change (it needs a prepared fixture).
 - Verdicts are still one k6 pass/fail. Separate performance, correctness,
   environment and evidence verdicts with an overall status are not implemented.
 - Independent fresh-overlay confirmation runs and rotated ordering (P2) require
