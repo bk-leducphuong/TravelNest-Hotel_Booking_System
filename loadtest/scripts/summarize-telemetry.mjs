@@ -96,7 +96,10 @@ if (format === "json") {
     `| mysql | ${mysql.status} | ${mysql.samples ?? 0} | ` +
       (mysql.status === "observed"
         ? `threads running ${mysql.threadsRunningMax}, connected ${mysql.threadsConnectedMax}, ` +
-          `qps ${round(mysql.queriesPerSecond)}, restarts ${mysql.restarts} |`
+          `qps ${round(mysql.queriesPerSecond)}, slow ${mysql.slowQueries ?? "n/a"}, ` +
+          `lock waits ${mysql.rowLockWaits ?? "n/a"}, deadlocks ${mysql.deadlocks ?? "n/a"}, ` +
+          `buffer hit ${mysql.bufferPoolHitRatio == null ? "n/a" : `${round(mysql.bufferPoolHitRatio * 100)}%`}, ` +
+          `restarts ${mysql.restarts} |`
         : `${mysql.detail} |`) +
       "\n",
   );
@@ -117,6 +120,30 @@ if (format === "json") {
         ? `${Object.keys(containers.pods).length} pods, worst cpu ` +
           `${Math.max(0, ...Object.values(containers.pods).map((pod) => pod.cpuMillicores ?? 0))}m |`
         : `${containers.detail} |`) +
+      "\n",
+  );
+
+  const node = summary.sources.node;
+  process.stdout.write(
+    `| node | ${node.status} | ${node.samples ?? 0} | ` +
+      (node.status === "observed"
+        ? `cpu busy ${node.cpuBusyFraction == null ? "n/a" : `${round(node.cpuBusyFraction * 100)}%`}, ` +
+          `load1 ${round(node.load1Max, 2)}, mem available ${node.memoryAvailableMinFraction == null ? "n/a" : `${round(node.memoryAvailableMinFraction * 100)}%`}, ` +
+          `disk ${round(node.diskUsedPercentMax)}%, ` +
+          `throttled ${node.cgroupThrottle?.fraction == null ? "n/a" : `${round(node.cgroupThrottle.fraction * 100)}%`}, ` +
+          `oom ${node.cgroupOomKills ?? "n/a"} |`
+        : `${node.detail} |`) +
+      "\n",
+  );
+
+  const pods = summary.sources.pods;
+  process.stdout.write(
+    `| pods | ${pods.status} | ${pods.samples ?? 0} | ` +
+      (pods.status === "observed"
+        ? `${pods.podsObserved} pods, restarted ${pods.restartedPods.length > 0 ? pods.restartedPods.join(",") : "none"}, ` +
+          `not ready ${pods.notReadyPods.length > 0 ? pods.notReadyPods.join(",") : "none"}, ` +
+          `worst restarts ${pods.worstRestarts} |`
+        : `${pods.detail} |`) +
       "\n",
   );
 

@@ -64,7 +64,13 @@ test("attach copies collector files, summarizes the run window and links the art
   assert.equal(summary.sources.redis.status, "observed");
   // The 09:59 sample is outside the manifest window.
   assert.equal(summary.sources.redis.usedMemoryMaxMb < 1, true);
-  assert.deepEqual(summary.missing, ["worker", "containers", "generator"]);
+  assert.deepEqual(summary.missing, [
+    "worker",
+    "containers",
+    "node",
+    "pods",
+    "generator",
+  ]);
 
   const patched = JSON.parse(
     readFileSync(path.join(runDir, "manifest.json"), "utf8"),

@@ -48,6 +48,67 @@ function createPoolGauges(registry, getPool) {
   return { connections, maxConnections };
 }
 
+const ACQUISITION_REASONS = Object.freeze(['timeout', 'connection', 'other']);
+
+/**
+ * Map a Sequelize/sequelize-pool error to a bounded label. Raw error messages
+ * contain hostnames and SQL text, so they never become a label.
+ */
+function acquisitionFailureReason(error) {
+  const text = `${error?.name ?? ''} ${error?.code ?? ''} ${error?.message ?? ''}`;
+  if (/timeout|timed\s*out|acquire/i.test(text)) return 'timeout';
+  if (/ECONN|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|EPIPE|ConnectionError/i.test(text)) {
+    return 'connection';
+  }
+  return 'other';
+}
+
+/**
+ * Wrap `connectionManager.getConnection` so every acquisition is timed.
+ *
+ * The original method is bound and called unchanged, so transaction and retry
+ * behaviour is untouched. The wrapper is idempotent per Sequelize instance.
+ *
+ * @param {object} sequelize Sequelize instance
+ * @param {{ metrics?: { poolAcquisitionDuration: object, poolAcquisitionErrors: object } }} [options]
+ * @returns {object} the same instance
+ */
+function instrumentSequelizeAcquisition(sequelize, options = {}) {
+  if (!sequelize || sequelize.__travelnestPoolAcquisitionInstrumented) {
+    return sequelize;
+  }
+
+  const connectionManager = sequelize.connectionManager;
+  if (!connectionManager || typeof connectionManager.getConnection !== 'function') {
+    return sequelize;
+  }
+
+  const metrics = options.metrics ?? getMetrics();
+  const duration = metrics.poolAcquisitionDuration;
+  const errors = metrics.poolAcquisitionErrors;
+  if (!duration || !errors) {
+    return sequelize;
+  }
+
+  const originalGetConnection = connectionManager.getConnection.bind(connectionManager);
+
+  connectionManager.getConnection = async function getConnectionWithMetrics(...args) {
+    const start = process.hrtime.bigint();
+    try {
+      const connection = await originalGetConnection(...args);
+      duration.observe(Number(process.hrtime.bigint() - start) / 1e9);
+      return connection;
+    } catch (error) {
+      duration.observe(Number(process.hrtime.bigint() - start) / 1e9);
+      errors.inc({ reason: acquisitionFailureReason(error) });
+      throw error;
+    }
+  };
+
+  sequelize.__travelnestPoolAcquisitionInstrumented = true;
+  return sequelize;
+}
+
 /**
  * Register pool gauges on the process registry. Idempotent.
  *
@@ -63,6 +124,9 @@ function instrumentSequelizePool(getPool) {
 }
 
 module.exports = {
+  ACQUISITION_REASONS,
+  acquisitionFailureReason,
   createPoolGauges,
+  instrumentSequelizeAcquisition,
   instrumentSequelizePool,
 };

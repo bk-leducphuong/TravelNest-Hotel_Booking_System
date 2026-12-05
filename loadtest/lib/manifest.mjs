@@ -128,6 +128,8 @@ export function buildManifest({
       verdict: null,
       // Collector files attached by `scripts/attach-telemetry.mjs`.
       telemetry: null,
+      // Derived steady-state/recovery/repeat evidence.
+      analysis: null,
     },
     // Booleans only. Values live in the environment, never in an artifact.
     secrets: {

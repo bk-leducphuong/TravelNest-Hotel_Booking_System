@@ -105,11 +105,14 @@ function errorTotal(metrics) {
  * label sets. A pod that restarted mid-window has a smaller "last" value, so the
  * absolute last value is used instead of a negative delta.
  */
-function histogramDelta(firstMetrics, lastMetrics) {
+function histogramDelta(
+  firstMetrics,
+  lastMetrics,
+  name = "http_request_duration_seconds_bucket",
+) {
   const sumByLe = (metrics) => {
     const totals = new Map();
-    for (const bucket of metrics.get("http_request_duration_seconds_bucket") ??
-      []) {
+    for (const bucket of metrics.get(name) ?? []) {
       const le =
         bucket.labels.le === "+Inf" ? Infinity : Number(bucket.labels.le);
       if (!Number.isFinite(le) && le !== Infinity) continue;
@@ -213,6 +216,7 @@ function summarizePod(pod, samples) {
   let heapUsedMaxBytes = 0;
   const poolMax = { used: 0, idle: 0, waiting: 0 };
   let poolLimit = 0;
+  let poolWaitingSamples = 0;
 
   for (const sample of ordered) {
     const metrics = parsePromText(sample.metrics);
@@ -232,6 +236,7 @@ function summarizePod(pod, samples) {
     const pool = poolStateMaxima(metrics);
     for (const state of Object.keys(poolMax))
       poolMax[state] = Math.max(poolMax[state], pool[state]);
+    if (pool.waiting > 0) poolWaitingSamples += 1;
 
     const limit = gaugeMax(metrics, "db_pool_connections_max");
     if (limit !== null && Number.isFinite(limit))
@@ -242,6 +247,17 @@ function summarizePod(pod, samples) {
   // the last sample minus the first. Summing every sample would weight quiet
   // periods as heavily as busy ones and inflate every bucket.
   const buckets = histogramDelta(firstMetrics, lastMetrics);
+  const acquisitionBuckets = histogramDelta(
+    firstMetrics,
+    lastMetrics,
+    "db_pool_acquisition_duration_seconds_bucket",
+  );
+  const acquisitionCount =
+    counterTotal(lastMetrics, "db_pool_acquisition_duration_seconds_count") -
+    counterTotal(firstMetrics, "db_pool_acquisition_duration_seconds_count");
+  const acquisitionErrors =
+    counterTotal(lastMetrics, "db_pool_acquisition_errors_total") -
+    counterTotal(firstMetrics, "db_pool_acquisition_errors_total");
 
   return {
     pod,
@@ -257,6 +273,18 @@ function summarizePod(pod, samples) {
     heapUsedMaxMb: heapUsedMaxBytes / (1024 * 1024),
     poolMax,
     poolMaxLimit: poolLimit > 0 ? poolLimit : null,
+    poolWaitingSamples,
+    poolWaitingFraction:
+      ordered.length > 0 ? poolWaitingSamples / ordered.length : null,
+    poolAcquisition: {
+      count: acquisitionCount >= 0 ? acquisitionCount : null,
+      errors: acquisitionErrors >= 0 ? acquisitionErrors : null,
+      p95Ms:
+        quantileFromBuckets(acquisitionBuckets, 0.95) === null
+          ? null
+          : (quantileFromBuckets(acquisitionBuckets, 0.95) ?? 0) * 1000,
+      buckets: acquisitionBuckets,
+    },
     buckets,
   };
 }
@@ -296,6 +324,32 @@ export function summarizeMetrics(samples, window = {}) {
     .sort((a, b) => a[0] - b[0])
     .map(([le, count]) => ({ le, count }));
 
+  const acquisitionTotals = new Map();
+  for (const pod of pods) {
+    for (const bucket of pod.poolAcquisition?.buckets ?? []) {
+      acquisitionTotals.set(
+        bucket.le,
+        (acquisitionTotals.get(bucket.le) ?? 0) + bucket.count,
+      );
+    }
+  }
+  const acquisitionBuckets = [...acquisitionTotals.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([le, count]) => ({ le, count }));
+  const acquisitionCount = pods.reduce(
+    (sum, pod) => sum + (pod.poolAcquisition?.count ?? 0),
+    0,
+  );
+  const acquisitionErrors = pods.reduce(
+    (sum, pod) => sum + (pod.poolAcquisition?.errors ?? 0),
+    0,
+  );
+  const totalSamples = pods.reduce((sum, pod) => sum + pod.samples, 0);
+  const waitingSamples = pods.reduce(
+    (sum, pod) => sum + (pod.poolWaitingSamples ?? 0),
+    0,
+  );
+
   const seconds = Math.max(...pods.map((pod) => pod.elapsedSeconds), 0);
   const requests = pods.reduce((sum, pod) => sum + pod.requests, 0);
   const errors = pods.reduce((sum, pod) => sum + pod.errors, 0);
@@ -330,6 +384,14 @@ export function summarizeMetrics(samples, window = {}) {
       },
       poolMaxLimit:
         Math.max(0, ...pods.map((pod) => pod.poolMaxLimit ?? 0)) || null,
+      poolWaitingFraction:
+        totalSamples > 0 ? waitingSamples / totalSamples : null,
+      poolAcquisitionCount: acquisitionCount,
+      poolAcquisitionErrors: acquisitionErrors,
+      poolAcquisitionP95Ms:
+        quantileFromBuckets(acquisitionBuckets, 0.95) === null
+          ? null
+          : (quantileFromBuckets(acquisitionBuckets, 0.95) ?? 0) * 1000,
     },
   };
 }
@@ -341,16 +403,18 @@ export function toMarkdown(summary) {
     `${round(value.used, 0)}/${round(value.idle, 0)}/${round(value.waiting, 0)}` +
     (limit ? ` of ${round(limit, 0)}` : "");
   const lines = [
-    "| pod | samples | requests | rps | errors | cpu cores | eventloop p99 max | rss max | pool used/idle/waiting |",
-    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    "| pod | samples | requests | rps | errors | cpu cores | eventloop p99 max | rss max | pool used/idle/waiting | pool waiting samples | pool acquisition p95 |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...summary.pods.map(
       (pod) =>
         `| ${pod.pod} | ${pod.samples} | ${pod.requests} | ${round(pod.rps)} | ${pod.errors} | ` +
-        `${round(pod.cpuCores, 2)} | ${round(pod.eventloopP99MaxMs)} ms | ${round(pod.rssMaxMb)} MB | ${pool(pod.poolMax, pod.poolMaxLimit)} |`,
+        `${round(pod.cpuCores, 2)} | ${round(pod.eventloopP99MaxMs)} ms | ${round(pod.rssMaxMb)} MB | ${pool(pod.poolMax, pod.poolMaxLimit)} | ` +
+        `${pod.poolWaitingSamples ?? 0}/${pod.samples} | ${pod.poolAcquisition?.p95Ms == null ? "n/a" : `${round(pod.poolAcquisition.p95Ms)} ms`} |`,
     ),
     `| **total** | - | ${summary.totals.requests} | ${round(summary.totals.rps)} | ${summary.totals.errors} | ` +
       `${round(summary.totals.cpuCores, 2)} | ${round(summary.totals.eventloopP99MaxMs)} ms | ` +
-      `${round(summary.totals.rssMaxMb)} MB | ${pool(summary.totals.poolMax, summary.totals.poolMaxLimit)} |`,
+      `${round(summary.totals.rssMaxMb)} MB | ${pool(summary.totals.poolMax, summary.totals.poolMaxLimit)} | ` +
+      `${Math.round((summary.totals.poolWaitingFraction ?? 0) * 100)}% | ${summary.totals.poolAcquisitionP95Ms == null ? "n/a" : `${round(summary.totals.poolAcquisitionP95Ms)} ms`} |`,
   ];
   return lines.join("\n");
 }

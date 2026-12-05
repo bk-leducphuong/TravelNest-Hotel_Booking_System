@@ -202,6 +202,9 @@ fi
 
 printf '\nmatrix.json: %s/matrix.json\n' "${matrix_dir}"
 
+# Repeat statistics per rate, with missing summaries named rather than dropped.
+node "${SCRIPT_DIR}/analyze-matrix.mjs" --matrix-dir "${matrix_dir}" >/dev/null 2>&1 || true
+
 if [[ -z "${last_passing}" ]]; then
   printf 'no rate passed: lower the rates before drawing any conclusion\n' >&2
   exit 1
