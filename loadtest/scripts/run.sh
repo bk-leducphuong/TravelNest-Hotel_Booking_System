@@ -235,7 +235,7 @@ trap 'exit 130' INT TERM
 generator_sampler_pid=""
 generator_sampler_stop="${tmp_dir}/generator.stop"
 if [[ "${LOADTEST_GENERATOR_SAMPLE:-0}" == "1" ]]; then
-  "${SCRIPT_DIR}/generator-sampler.sh" --out "${result_dir}/generator.jsonl" \
+  bash "${SCRIPT_DIR}/generator-sampler.sh" --out "${result_dir}/generator.jsonl" \
     --container "${k6_container}" --interval "${LOADTEST_GENERATOR_INTERVAL:-2}" \
     --stop-file "${generator_sampler_stop}" >/dev/null 2>&1 &
   generator_sampler_pid=$!
