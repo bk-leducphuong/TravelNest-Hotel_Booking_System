@@ -162,6 +162,10 @@ function finish(flags) {
   if (existsSync(environmentPath)) {
     finalized.artifacts = { ...finalized.artifacts, environment: 'environment.json' };
   }
+  const verdictPath = path.join(runDir, 'verdict.json');
+  if (existsSync(verdictPath)) {
+    finalized.artifacts = { ...finalized.artifacts, verdict: 'verdict.json' };
+  }
 
   writeJson(manifestPath, finalized);
   process.stdout.write(`${manifestPath}\n`);

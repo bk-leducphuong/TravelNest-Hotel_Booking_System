@@ -115,6 +115,26 @@ yet.
 - 2026-12-04 report: B verdict correction, "at least" wording, corrections
   appendix.
 
+## Second slice: separated verdicts
+
+`lib/verdict.mjs` + `scripts/run-verdict.mjs` produce `verdict.json` with four
+independent verdicts and an overall status:
+
+| dimension   | source                                   | failure rule                                                                       |
+| ----------- | ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| performance | `summary.json` verdict                   | fail on hard thresholds; dropped iterations stay inconclusive                      |
+| correctness | `verification.json`                      | any failed check fails; missing verification is inconclusive for contention/funnel |
+| environment | `environment.json`                       | declared/observed mismatch fails; missing or partial capture is inconclusive       |
+| evidence    | telemetry statuses in `environment.json` | advisory: never fails the run, always a caveat                                     |
+
+`run.sh` writes it after k6 without touching the k6 exit status, and the
+manifest links it as `artifacts.verdict`. Eight unit/CLI tests cover precedence,
+the caveat path and the missing-artifact paths.
+
+Known limitation: `run-contention.sh` exits before the shared verdict step, so a
+contention run currently needs `run-verdict.mjs --run-dir ...` invoked explicitly
+(correctness is then required). Wiring that runner is part of the next slice.
+
 ## Remaining gaps before P1 is complete
 
 - Environment capture records what it can observe; it does not yet collect

@@ -124,6 +124,8 @@ export function buildManifest({
       verification: null,
       // Written by `scripts/capture-environment.mjs` when the run opts in.
       environment: null,
+      // Written by `scripts/run-verdict.mjs` after k6 finishes.
+      verdict: null,
     },
     // Booleans only. Values live in the environment, never in an artifact.
     secrets: {

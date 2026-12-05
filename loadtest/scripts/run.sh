@@ -238,6 +238,14 @@ set -e
 node "${SCRIPT_DIR}/extract-phases.mjs" --console "${result_dir}/console.log" \
   --out "${result_dir}/phases.json" >/dev/null || true
 
+# Separated verdicts: performance from the normalized summary, correctness from
+# verification.json, environment from environment.json, evidence from the
+# telemetry status. Missing artifacts are classified, and a failure here never
+# changes the k6 exit status.
+node "${SCRIPT_DIR}/run-verdict.mjs" --run-dir "${result_dir}" >/dev/null 2>&1 || {
+  printf 'warning: verdict.json was not written\n' >&2
+}
+
 finished="true"
 node "${SCRIPT_DIR}/run-record.mjs" finish --run-dir "${result_dir}" \
   --status "$([[ ${status} -eq 0 ]] && echo completed || echo failed)" \

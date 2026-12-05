@@ -65,6 +65,7 @@ test("a new manifest carries the schema version and a null environment artifact"
   const manifest = buildManifest({ config: config() });
   assert.equal(manifest.schemaVersion, MANIFEST_SCHEMA_VERSION);
   assert.equal(manifest.artifacts.environment, null);
+  assert.equal(manifest.artifacts.verdict, null);
   assert.equal(manifest.artifacts.verification, null);
   assert.equal(manifest.deployment.verified, false);
 });

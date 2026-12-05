@@ -182,6 +182,14 @@ recorded as `unavailable` with a reason and does not fail the run; `unknown`
 telemetry is never reported as zero. The manifest links it as
 `artifacts.environment`.
 
+After k6 finishes, `run.sh` also writes `verdict.json` with four separate
+verdicts - performance (from `summary.json`), correctness (`verification.json`),
+environment (declared vs observed) and evidence (telemetry coverage) - plus an
+overall status and caveats. Missing telemetry cannot fail a fast run, but it is
+recorded as "bottleneck explanation unverified"; a write suite without
+verification is inconclusive, never a pass. This file does not change k6's exit
+status.
+
 Experiment matrices:
 
 - `candidateRepeats` is the **total** number of measured executions at the last
