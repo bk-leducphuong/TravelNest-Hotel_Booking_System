@@ -126,6 +126,8 @@ export function buildManifest({
       environment: null,
       // Written by `scripts/run-verdict.mjs` after k6 finishes.
       verdict: null,
+      // Collector files attached by `scripts/attach-telemetry.mjs`.
+      telemetry: null,
     },
     // Booleans only. Values live in the environment, never in an artifact.
     secrets: {

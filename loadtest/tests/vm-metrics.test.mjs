@@ -35,6 +35,8 @@ const sample = ({
     `db_pool_connections{state="used"} 2`,
     `db_pool_connections{state="idle"} 8`,
     `db_pool_connections{state="waiting"} 0`,
+    `# TYPE db_pool_connections_max gauge`,
+    `db_pool_connections_max 10`,
     `# TYPE http_request_duration_seconds histogram`,
     `http_request_duration_seconds_bucket{le="0.01"} 0`,
     `http_request_duration_seconds_bucket{le="0.1"} ${requests}`,
@@ -114,6 +116,7 @@ test("summarizeMetrics turns counter deltas into rps and cores per pod", () => {
   assert.equal(pod.eventloopP99MaxMs, 50);
   assert.equal(pod.rssMaxMb, 80);
   assert.deepEqual(pod.poolMax, { used: 2, idle: 8, waiting: 0 });
+  assert.equal(pod.poolMaxLimit, 10);
   assert.equal(summary.totals.errorRate, 5 / 600);
 });
 

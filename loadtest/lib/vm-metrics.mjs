@@ -212,6 +212,7 @@ function summarizePod(pod, samples) {
   let rssMaxBytes = 0;
   let heapUsedMaxBytes = 0;
   const poolMax = { used: 0, idle: 0, waiting: 0 };
+  let poolLimit = 0;
 
   for (const sample of ordered) {
     const metrics = parsePromText(sample.metrics);
@@ -231,6 +232,10 @@ function summarizePod(pod, samples) {
     const pool = poolStateMaxima(metrics);
     for (const state of Object.keys(poolMax))
       poolMax[state] = Math.max(poolMax[state], pool[state]);
+
+    const limit = gaugeMax(metrics, "db_pool_connections_max");
+    if (limit !== null && Number.isFinite(limit))
+      poolLimit = Math.max(poolLimit, limit);
   }
 
   // Histogram buckets are cumulative counters, so the window's distribution is
@@ -251,6 +256,7 @@ function summarizePod(pod, samples) {
     rssMaxMb: rssMaxBytes / (1024 * 1024),
     heapUsedMaxMb: heapUsedMaxBytes / (1024 * 1024),
     poolMax,
+    poolMaxLimit: poolLimit > 0 ? poolLimit : null,
     buckets,
   };
 }
@@ -322,6 +328,8 @@ export function summarizeMetrics(samples, window = {}) {
         idle: Math.max(0, ...pods.map((pod) => pod.poolMax.idle)),
         waiting: Math.max(0, ...pods.map((pod) => pod.poolMax.waiting)),
       },
+      poolMaxLimit:
+        Math.max(0, ...pods.map((pod) => pod.poolMaxLimit ?? 0)) || null,
     },
   };
 }
@@ -329,19 +337,20 @@ export function summarizeMetrics(samples, window = {}) {
 /** Markdown table for the report, one row per pod plus a total row. */
 export function toMarkdown(summary) {
   const round = (value, digits = 1) => Number(value).toFixed(digits);
-  const pool = (value) =>
-    `${round(value.used, 0)}/${round(value.idle, 0)}/${round(value.waiting, 0)}`;
+  const pool = (value, limit) =>
+    `${round(value.used, 0)}/${round(value.idle, 0)}/${round(value.waiting, 0)}` +
+    (limit ? ` of ${round(limit, 0)}` : "");
   const lines = [
     "| pod | samples | requests | rps | errors | cpu cores | eventloop p99 max | rss max | pool used/idle/waiting |",
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...summary.pods.map(
       (pod) =>
         `| ${pod.pod} | ${pod.samples} | ${pod.requests} | ${round(pod.rps)} | ${pod.errors} | ` +
-        `${round(pod.cpuCores, 2)} | ${round(pod.eventloopP99MaxMs)} ms | ${round(pod.rssMaxMb)} MB | ${pool(pod.poolMax)} |`,
+        `${round(pod.cpuCores, 2)} | ${round(pod.eventloopP99MaxMs)} ms | ${round(pod.rssMaxMb)} MB | ${pool(pod.poolMax, pod.poolMaxLimit)} |`,
     ),
     `| **total** | - | ${summary.totals.requests} | ${round(summary.totals.rps)} | ${summary.totals.errors} | ` +
       `${round(summary.totals.cpuCores, 2)} | ${round(summary.totals.eventloopP99MaxMs)} ms | ` +
-      `${round(summary.totals.rssMaxMb)} MB | ${pool(summary.totals.poolMax)} |`,
+      `${round(summary.totals.rssMaxMb)} MB | ${pool(summary.totals.poolMax, summary.totals.poolMaxLimit)} |`,
   ];
   return lines.join("\n");
 }

@@ -22,7 +22,7 @@ import {
   buildVerdict,
   correctnessFromVerification,
   environmentFromRecord,
-  evidenceFromEnvironment,
+  evidenceFromSignals,
   performanceFromSummary,
 } from "../lib/verdict.mjs";
 
@@ -76,6 +76,7 @@ const manifest = readJson(path.join(runDir, "manifest.json"));
 const summary = readJson(path.join(runDir, "summary.json"));
 const environment = readJson(path.join(runDir, "environment.json"));
 const verification = readJson(path.join(runDir, "verification.json"));
+const telemetry = readJson(path.join(runDir, "telemetry", "summary.json"));
 
 const suite = manifest?.suite ?? null;
 const correctnessRequired = suite === "contention" || suite === "funnel";
@@ -88,7 +89,7 @@ const verdict = buildVerdict({
       required: correctnessRequired,
     }),
     environment: environmentFromRecord(environment, validateEnvironment),
-    evidence: evidenceFromEnvironment(environment),
+    evidence: evidenceFromSignals({ environment, telemetry }),
   },
 });
 

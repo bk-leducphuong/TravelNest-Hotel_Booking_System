@@ -182,6 +182,38 @@ export function evidenceFromEnvironment(
 }
 
 /**
+ * Evidence from both signals: the API status recorded in environment.json and
+ * the per-source statuses in telemetry/summary.json. Required layers differ by
+ * suite; a missing one is named, never assumed.
+ */
+export function evidenceFromSignals(
+  { environment, telemetry } = {},
+  { requiredSources = ["api", "mysql"] } = {},
+) {
+  const statuses = {};
+  for (const [name, status] of Object.entries(environment?.telemetry ?? {})) {
+    statuses[name] = status;
+  }
+  for (const [name, value] of Object.entries(telemetry?.sources ?? {})) {
+    statuses[name] = value?.status;
+  }
+
+  if (Object.keys(statuses).length === 0) {
+    return dimension("inconclusive", ["no telemetry status recorded"]);
+  }
+
+  const missing = requiredSources.filter(
+    (name) => statuses[name] !== "observed",
+  );
+  if (missing.length > 0) {
+    return dimension("inconclusive", [
+      `telemetry not observed: ${missing.join(", ")}; the bottleneck explanation is unverified`,
+    ]);
+  }
+  return dimension("pass");
+}
+
+/**
  * Combine the four dimensions.
  *
  * Precedence among the deciding dimensions (performance, correctness,

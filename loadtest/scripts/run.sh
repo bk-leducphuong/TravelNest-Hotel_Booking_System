@@ -238,6 +238,19 @@ set -e
 node "${SCRIPT_DIR}/extract-phases.mjs" --console "${result_dir}/console.log" \
   --out "${result_dir}/phases.json" >/dev/null || true
 
+# Optional telemetry: collector files are copied into `telemetry/` and
+# summarized inside the run window. Paths are space-separated; no path may
+# contain a space.
+if [[ -n "${LOADTEST_TELEMETRY_JSONL:-}" ]]; then
+  read -r -a telemetry_files <<<"${LOADTEST_TELEMETRY_JSONL}"
+  if node "${SCRIPT_DIR}/attach-telemetry.mjs" --run-dir "${result_dir}" \
+    "${telemetry_files[@]}" >/dev/null; then
+    :
+  else
+    printf 'warning: telemetry was not attached\n' >&2
+  fi
+fi
+
 # Separated verdicts: performance from the normalized summary, correctness from
 # verification.json, environment from environment.json, evidence from the
 # telemetry status. Missing artifacts are classified, and a failure here never

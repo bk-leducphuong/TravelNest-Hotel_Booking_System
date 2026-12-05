@@ -13,6 +13,7 @@ import {
   correctnessFromVerification,
   environmentFromRecord,
   evidenceFromEnvironment,
+  evidenceFromSignals,
   performanceFromSummary,
 } from "../lib/verdict.mjs";
 
@@ -138,6 +139,29 @@ test("evidence names the missing telemetry layers instead of assuming zero usage
   assert.equal(verdict.status, "inconclusive");
   assert.match(verdict.reasons[0], /mysql/);
   assert.equal(evidenceFromEnvironment(environment()).status, "pass");
+});
+
+test("evidence combines the API status with the telemetry summary", () => {
+  const env = environment({ telemetry: { api: "observed" } });
+  const observed = {
+    sources: { mysql: { status: "observed" }, worker: { status: "observed" } },
+  };
+  assert.equal(
+    evidenceFromSignals({ environment: env, telemetry: observed }).status,
+    "pass",
+  );
+
+  const missingMysql = {
+    sources: { mysql: { status: "unavailable", detail: "boom" } },
+  };
+  const verdict = evidenceFromSignals({
+    environment: env,
+    telemetry: missingMysql,
+  });
+  assert.equal(verdict.status, "inconclusive");
+  assert.match(verdict.reasons[0], /mysql/);
+
+  assert.equal(evidenceFromSignals({}).status, "inconclusive");
 });
 
 test("overall precedence is fail > inconclusive > pass, with caveats on unexplained passes", () => {
