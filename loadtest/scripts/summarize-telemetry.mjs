@@ -120,6 +120,15 @@ if (format === "json") {
       "\n",
   );
 
+  const generator = summary.sources.generator;
+  process.stdout.write(
+    `| generator | ${generator.status} | ${generator.samples ?? 0} | ` +
+      (generator.status === "observed"
+        ? `cpu ${round(generator.cpuPercentMax)}%, rss ${round(generator.memMaxMb)} MB, load1 ${round(generator.load1Max, 2)} |`
+        : `${generator.detail} |`) +
+      "\n",
+  );
+
   process.stdout.write(
     `\nmissing: ${summary.missing.length > 0 ? summary.missing.join(", ") : "none"}\n`,
   );

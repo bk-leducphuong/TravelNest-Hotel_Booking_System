@@ -277,6 +277,50 @@ function summarizeRedis(samples) {
   };
 }
 
+/** Generator sampler body: `{"cpuPercent":..,"memBytes":..,"load1":..}`. */
+export function parseGeneratorSample(body) {
+  try {
+    const value = JSON.parse(body);
+    return {
+      cpuPercent: numeric(value.cpuPercent),
+      memBytes: numeric(value.memBytes),
+      load1: numeric(value.load1),
+    };
+  } catch {
+    return null;
+  }
+}
+
+function summarizeGenerator(samples) {
+  const ordered = sorted(
+    samples.filter((sample) => typeof sample.body === "string"),
+  );
+  if (ordered.length === 0) {
+    const error = samples.find((sample) => sample.error)?.error;
+    return unavailable(error ?? "no generator samples");
+  }
+
+  const parsed = ordered
+    .map((sample) => parseGeneratorSample(sample.body))
+    .filter(Boolean);
+  if (parsed.length === 0)
+    return unavailable("generator samples are not parseable");
+
+  const max = (key) =>
+    parsed.reduce((value, entry) => {
+      const current = entry[key];
+      return current !== null && current > value ? current : value;
+    }, 0);
+
+  return {
+    status: "observed",
+    samples: parsed.length,
+    cpuPercentMax: max("cpuPercent"),
+    memMaxMb: max("memBytes") / (1024 * 1024),
+    load1Max: max("load1"),
+  };
+}
+
 function summarizeContainers(samples) {
   const ordered = sorted(
     samples.filter((sample) => typeof sample.body === "string"),
@@ -326,6 +370,7 @@ export function summarizeTelemetry(samples, window = {}) {
     mysql: summarizeMysql(bySource.get("mysql") ?? []),
     redis: summarizeRedis(bySource.get("redis") ?? []),
     containers: summarizeContainers(bySource.get("containers") ?? []),
+    generator: summarizeGenerator(bySource.get("generator") ?? []),
   };
 
   const timestamps = selected.map((sample) => sample.ts).sort();

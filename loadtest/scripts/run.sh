@@ -194,8 +194,10 @@ export BYPASS_TOKEN="${bypass_token}"
 export AUTH_TOKEN="${auth_token}"
 export STRIPE_SECRET_KEY="${stripe_key}"
 
+k6_container="tn-k6-$$"
 docker_args=(
   run --rm -i
+  --name "${k6_container}"
   --network host
   --user "$(id -u):$(id -g)"
   -v "${LOADTEST_DIR}:/lt"
@@ -228,6 +230,17 @@ trap cleanup EXIT
 # Run the EXIT trap on Ctrl-C too, so an interrupted run records its status.
 trap 'exit 130' INT TERM
 
+# Bounded generator sampler: k6's CPU/memory and host load, so a
+# dropped-iteration run can be attributed to the app or to a starved generator.
+generator_sampler_pid=""
+generator_sampler_stop="${tmp_dir}/generator.stop"
+if [[ "${LOADTEST_GENERATOR_SAMPLE:-0}" == "1" ]]; then
+  "${SCRIPT_DIR}/generator-sampler.sh" --out "${result_dir}/generator.jsonl" \
+    --container "${k6_container}" --interval "${LOADTEST_GENERATOR_INTERVAL:-2}" \
+    --stop-file "${generator_sampler_stop}" >/dev/null 2>&1 &
+  generator_sampler_pid=$!
+fi
+
 set +e
 docker "${docker_args[@]}" 2>&1 | tee "${result_dir}/console.log"
 status=${PIPESTATUS[0]}
@@ -237,6 +250,14 @@ set -e
 # without markers simply produce an empty list.
 node "${SCRIPT_DIR}/extract-phases.mjs" --console "${result_dir}/console.log" \
   --out "${result_dir}/phases.json" >/dev/null || true
+
+if [[ -n "${generator_sampler_pid}" ]]; then
+  touch "${generator_sampler_stop}" 2>/dev/null || true
+  wait "${generator_sampler_pid}" 2>/dev/null || true
+fi
+if [[ -f "${result_dir}/generator.jsonl" ]]; then
+  LOADTEST_TELEMETRY_JSONL="${LOADTEST_TELEMETRY_JSONL:-} ${result_dir}/generator.jsonl"
+fi
 
 # Optional telemetry: collector files are copied into `telemetry/` and
 # summarized inside the run window. Paths are space-separated; no path may

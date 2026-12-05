@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  parseGeneratorSample,
   parseMysqlStatus,
   parseRedisInfo,
   parseTopPods,
@@ -92,6 +93,36 @@ test("an absent queue metric is null, not an empty queue", () => {
   assert.equal(summary.sources.worker.queuesMax, null);
 });
 
+test("the generator sampler reports CPU, memory and load without inventing values", () => {
+  assert.deepEqual(
+    parseGeneratorSample('{"cpuPercent":12.5,"memBytes":1024,"load1":0.8}'),
+    {
+      cpuPercent: 12.5,
+      memBytes: 1024,
+      load1: 0.8,
+    },
+  );
+  assert.equal(parseGeneratorSample("not json"), null);
+
+  const summary = summarizeTelemetry([
+    {
+      ts: "2026-12-06T10:00:00.000Z",
+      source: "generator",
+      body: '{"cpuPercent":10,"memBytes":1024,"load1":0.5}',
+    },
+    {
+      ts: "2026-12-06T10:00:02.000Z",
+      source: "generator",
+      body: '{"cpuPercent":80,"memBytes":2048,"load1":1.5}',
+    },
+  ]);
+  const generator = summary.sources.generator;
+  assert.equal(generator.status, "observed");
+  assert.equal(generator.cpuPercentMax, 80);
+  assert.equal(generator.load1Max, 1.5);
+  assert.equal(generator.memMaxMb, 2048 / (1024 * 1024));
+});
+
 test("parseTopPods converts millicores and binary units", () => {
   const pods = parseTopPods("api-1  250m  512Mi\nmysql-0  1  3Gi\n");
   assert.equal(pods["api-1"].cpuMillicores, 250);
@@ -122,7 +153,12 @@ test("worker summary turns the CPU counter into cores and keeps the worst tail",
   assert.equal(worker.cpuCores, 0.5);
   assert.equal(worker.eventloopP99MaxMs, 90);
   assert.equal(worker.poolWaitingMax, 11);
-  assert.deepEqual(summary.missing, ["mysql", "redis", "containers"]);
+  assert.deepEqual(summary.missing, [
+    "mysql",
+    "redis",
+    "containers",
+    "generator",
+  ]);
 });
 
 test("a MySQL Uptime that goes backwards is reported as a restart", () => {
@@ -155,12 +191,19 @@ test("failed sources are unavailable with a reason, never zero usage", () => {
   const summary = summarizeTelemetry(samples);
   assert.equal(summary.sources.redis.status, "unavailable");
   assert.equal(summary.sources.redis.detail, "redis INFO failed");
-  assert.deepEqual(summary.missing, ["worker", "mysql", "redis", "containers"]);
+  assert.deepEqual(summary.missing, [
+    "worker",
+    "mysql",
+    "redis",
+    "containers",
+    "generator",
+  ]);
   assert.deepEqual(telemetryStatuses(summary), {
     worker: "unavailable",
     mysql: "unavailable",
     redis: "unavailable",
     containers: "unavailable",
+    generator: "unavailable",
   });
 });
 

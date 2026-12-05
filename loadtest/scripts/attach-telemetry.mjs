@@ -20,6 +20,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   renameSync,
   writeFileSync,
 } from "node:fs";
@@ -76,17 +77,22 @@ const window = { from: manifest.startedAt, to: manifest.finishedAt };
 const telemetryDir = path.join(runPath, "telemetry");
 mkdirSync(telemetryDir, { recursive: true });
 
-let samples = [];
 for (const file of files) {
   if (!existsSync(file)) {
     process.stderr.write(`attach-telemetry: missing ${file}\n`);
     process.exit(1);
   }
-  const name = path.basename(file);
-  const target = path.join(telemetryDir, name);
-  copyFileSync(file, target);
-  samples = samples.concat(readSamples(target));
+  copyFileSync(file, path.join(telemetryDir, path.basename(file)));
 }
+
+// Re-summarize everything in the directory, not just this call's files: a run
+// may attach the generator inline and other collectors later.
+const attached = readdirSync(telemetryDir)
+  .filter((name) => name.endsWith(".jsonl"))
+  .sort();
+const samples = attached.flatMap((name) =>
+  readSamples(path.join(telemetryDir, name)),
+);
 
 const summary = summarizeTelemetry(samples, window);
 const summaryPath = path.join(telemetryDir, "summary.json");
