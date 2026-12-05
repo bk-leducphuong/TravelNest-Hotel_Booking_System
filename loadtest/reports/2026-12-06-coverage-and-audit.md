@@ -68,10 +68,14 @@ yet.
    the failure was "by the dropped-iteration and latency thresholds". The
    recorded client p95s were search 460 ms (limit 2000), detail 319 ms (1500),
    rooms 1014 ms (1500) and availability 448 ms (1000): every ceiling was met.
-   The run failed on `dropped_iterations` (892) alone; login rate and error rate
-   passed. Under the harness policy that makes the **offered-rate claim
-   inconclusive**, while the latency rise (and the server-side pool waiters, 787) remains valid evidence of saturation. Corrected in the report with a
-   provenance note.
+   The run failed on `dropped_iterations` (892) alone; latency and error-rate
+   thresholds passed. Under the harness policy that makes the **offered-rate
+   claim inconclusive**, while the latency rise (and the 787 queued pool
+   requests) remains valid evidence of saturation. Corrected in the report with
+   a provenance note. Confirmed against the raw artifact on 2026-12-06:
+   `r120/summary.json` has `dropped_iterations ok=false`, every
+   `http_req_duration`/`http_req_failed`/`checks` threshold `ok=true`, and
+   `verdict.status = "inconclusive"`.
 2. **`candidateRepeats` is a total execution count.** `run-matrix.sh` loops
    `seq 2 .. repeats`, so `3` means the boundary run plus two repeats. This
    matches the plan's normalization; it is now documented in the experiment
@@ -134,6 +138,23 @@ the caveat path and the missing-artifact paths.
 Known limitation: `run-contention.sh` exits before the shared verdict step, so a
 contention run currently needs `run-verdict.mjs --run-dir ...` invoked explicitly
 (correctness is then required). Wiring that runner is part of the next slice.
+
+## Validation on the live cluster (2026-12-06)
+
+- `capture-environment.mjs` against the running VM cluster: `status=complete`,
+  API 4/4 replicas at CPU 1, image digest, MySQL `livenessProbe.timeoutSeconds=1`
+  (the D incident's trigger is now recorded automatically), and every declared
+  factor matching.
+- Low-rate smoke (`p1-smoke-env`, 10/s for 2 min, 1,201 requests, 0 dropped):
+  wrote `environment.json` and `verdict.json`, and the manifest links both.
+  Verdict: performance pass, correctness not-applicable, environment pass,
+  evidence inconclusive (no collector ran), overall **pass** with the two
+  intended caveats ("bottleneck explanation unverified", "no correctness
+  verification").
+- Limitation found during validation: the API deployment does not expose its DB
+  pool size as an environment variable, so `observed.api.env` is empty. The live
+  value is the `db_pool_connections_max` gauge in `/metrics` (10 here), which
+  belongs to the API collector rather than the spec capture.
 
 ## Remaining gaps before P1 is complete
 
