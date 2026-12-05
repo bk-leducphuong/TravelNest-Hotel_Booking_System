@@ -374,6 +374,34 @@ async function main(argv) {
     },
     ...analysis,
   });
+  writeJson(path.join(outDir, "summary.json"), {
+    schemaVersion: 1,
+    runId,
+    suite: "hold-expiry",
+    profile: "worker",
+    target: "local",
+    offered: { kind: countFlag === null ? "rate" : "burst", rate, planned },
+    achieved: {
+      created: created.length,
+      released: analysis.released,
+      unresolved: analysis.unresolvedCount,
+      createFailures: createFailures.length,
+    },
+    latencyMs: analysis.latencyMs,
+    backlog: analysis.backlog,
+    drainSeconds: analysis.drainSeconds,
+    postProducerDrainSeconds: analysis.postProducerDrainSeconds,
+    verdict: {
+      status: verified && createFailures.length === 0 ? "pass" : "fail",
+      reasons: [
+        ...(createFailures.length > 0 ? ["hold creation failures"] : []),
+        ...checks
+          .filter((check) => check.ok === false)
+          .map((check) => check.message ?? check.id),
+      ],
+    },
+    artifacts: { analysis: "analysis.json", verification: "verification.json" },
+  });
   writeJson(path.join(outDir, "verification.json"), {
     schemaVersion: 1,
     runId,

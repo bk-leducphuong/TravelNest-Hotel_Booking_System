@@ -1,10 +1,11 @@
 # Load-test program implementation status (P1–P7 harness)
 
 Date: 2026-12-06. Scope: the code and artifact changes made after the P0 audit and
-the 2026-12-04 VM report. **No new capacity, soak, fault-recovery or financial
-load run was executed for this report.** Everything below is source-and-test
-evidence, not a measured result. Historical results stay in their original
-reports with their original caveats.
+the 2026-12-04 VM report. **No capacity, soak, fault-recovery or financial load
+run was executed for this report.** One three-hold mechanics validation against
+the local worker is recorded below. Everything else is source-and-test evidence,
+not a measured result. Historical results stay in their original reports with
+their original caveats.
 
 ## What is implemented
 
@@ -48,6 +49,24 @@ reports with their original caveats.
 Server-side Jest covers pool acquisition timing/error classification, queue wait
 vs attempt duration/outcomes, pool environment overrides and the Stripe provider
 seam (simulator refused in production and without the lab opt-in).
+
+## Validation performed
+
+One tiny local mechanics check (not endurance, not capacity):
+
+| Field | Value |
+| --- | --- |
+| Run | `hold-expiry-20261205T202825Z`, repeat `…T202924Z` |
+| Fixture | one isolated hotel/room, 5 rooms, 2026-12-07→09 |
+| Workload | burst of 3 holds, forced due, polled to a 120 s deadline |
+| Result | 3/3 released twice; verification `ok=true`; inventory released; 0 unresolved |
+| Release latency | 6,000 ms p50/p95 in both runs (local worker scan cadence) |
+| Post-producer drain | 4.83 s in the second run after the UTC timestamp fix |
+| Cleanup | fixture removed; hold rows 0, inventory 0 |
+
+The absolute latency reflects the local worker's scan interval, not a capacity
+limit. The run proves the driver/verifier path works against the real API,
+MySQL and BullMQ worker; it does not establish worker throughput.
 
 ## Deliberate gaps
 
