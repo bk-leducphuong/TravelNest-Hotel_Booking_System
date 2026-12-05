@@ -27,6 +27,7 @@ A report is written when a question is answered, not after every run. Use
 | `summary.json`      | Normalized results (`endpoints`, `achieved`, `thresholds`, `verdict`)      |
 | `console.log`       | k6 console output, including checks and aborts                            |
 | `verification.json` | Correctness invariants for write experiments (once implemented)            |
+| `environment.json`  | Observed replicas, limits, probes, pool budgets (opt-in; per-source status) |
 
 `summary.json` embeds the raw k6 data under `raw`, so a threshold can be
 re-derived later without re-running anything.

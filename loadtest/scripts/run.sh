@@ -152,6 +152,33 @@ if [[ -n "${DEPLOYMENT_JSON:-}" ]]; then
     --patch-json "{\"deployment\": ${DEPLOYMENT_JSON}}" >/dev/null
 fi
 
+# Observed environment for the diagnostic artifact: replicas, limits, probes,
+# pool budgets and node shape, captured before k6 starts. Opt-in because it
+# needs kubectl. A capture failure is recorded inside environment.json (status
+# "unavailable") and never aborts the run; missing telemetry must not look like
+# a zero-usage environment.
+if [[ "${LOADTEST_CAPTURE_ENV:-0}" == "1" ]]; then
+  capture_args=(
+    --out "${result_dir}/environment.json"
+    --namespace "${LOADTEST_NAMESPACE:-travelnest}"
+    --timeout-ms "${LOADTEST_CAPTURE_TIMEOUT_MS:-15000}"
+  )
+  if [[ -n "${DEPLOYMENT_JSON:-}" ]]; then
+    capture_args+=(--declared "${DEPLOYMENT_JSON}")
+  fi
+  if [[ -n "${LOADTEST_GENERATOR_JSON:-}" ]]; then
+    capture_args+=(--generator "${LOADTEST_GENERATOR_JSON}")
+  fi
+  if [[ -n "${LOADTEST_TELEMETRY_JSON:-}" ]]; then
+    capture_args+=(--telemetry "${LOADTEST_TELEMETRY_JSON}")
+  fi
+  if node "${SCRIPT_DIR}/capture-environment.mjs" "${capture_args[@]}"; then
+    :
+  else
+    printf 'warning: environment capture failed; the run continues without it\n' >&2
+  fi
+fi
+
 printf 'running: %s/%s against %s (%s)\n' "${suite}" "${profile}" "${target}" "${base_url}"
 printf 'artifacts: %s/\n\n' "${result_dir}"
 

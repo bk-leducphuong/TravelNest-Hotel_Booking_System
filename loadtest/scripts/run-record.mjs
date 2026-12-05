@@ -158,6 +158,10 @@ function finish(flags) {
   if (existsSync(phasesPath)) {
     finalized.artifacts = { ...finalized.artifacts, phases: 'phases.json' };
   }
+  const environmentPath = path.join(runDir, 'environment.json');
+  if (existsSync(environmentPath)) {
+    finalized.artifacts = { ...finalized.artifacts, environment: 'environment.json' };
+  }
 
   writeJson(manifestPath, finalized);
   process.stdout.write(`${manifestPath}\n`);
