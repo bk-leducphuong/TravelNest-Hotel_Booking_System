@@ -68,6 +68,14 @@ The absolute latency reflects the local worker's scan interval, not a capacity
 limit. The run proves the driver/verifier path works against the real API,
 MySQL and BullMQ worker; it does not establish worker throughput.
 
+| Field | Value |
+| --- | --- |
+| Financial fixture | one paid booking (`BKMXAVDQQT9ECA2B`, $200) through a second API instance pointed at the simulator |
+| Path | hold → pending booking → payment intent → provider confirm → signed webhook → `confirmed` |
+| Provider evidence | `pi_sim_000001`, `ch_sim_000001`; journal records create/confirm effects |
+| Result | fixture written; webhook confirmation observed; fixture and both lab processes cleaned up |
+| Limit | no refund/worker/payout execution; the running dev worker was not reconfigured |
+
 ## Deliberate gaps
 
 1. **P6 is a component benchmark, not an HTTP/admin-path run.** The driver calls

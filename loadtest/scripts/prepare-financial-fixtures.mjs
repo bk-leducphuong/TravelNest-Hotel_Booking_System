@@ -67,10 +67,10 @@ function apiClient({ baseUrl, token, bypassToken }) {
     Authorization: `Bearer ${token}`,
     ...(bypassToken ? { "X-Load-Test-Token": bypassToken } : {}),
   };
-  return async (method, route, body) => {
+  return async (method, route, body, extraHeaders = {}) => {
     const response = await fetch(`${baseUrl}${route}`, {
       method,
-      headers,
+      headers: { ...headers, ...extraHeaders },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const parsed = await response.json().catch(() => null);
@@ -178,8 +178,13 @@ async function main(argv) {
       continue;
     }
 
-    const booking = await api("POST", "/api/v1/bookings", { holdId });
-    const bookingId = booking.body?.data?.id;
+    const booking = await api(
+      "POST",
+      "/api/v1/bookings",
+      { holdId },
+      { "Idempotency-Key": `financial-${runId}-${index}` },
+    );
+    const bookingId = booking.body?.data?.bookingId;
     const bookingCode =
       booking.body?.data?.bookingCode ?? booking.body?.data?.booking_code;
     if (booking.status !== 201 || !UUID_RE.test(bookingId ?? "")) {
