@@ -34,6 +34,11 @@ data:
   KEYCLOAK_INTERNAL_URL: http://keycloak:8080/realms/travelnest
   WORKER_HEALTH_PORT: "4001"
   REDIS_USERNAME: ""
+  # Worker owns payout scheduling; the API reads these flags only to render the
+  # automation banner/state via GET /admin/payouts/settings. Keep in sync with
+  # worker-config.
+  PAYOUT_AUTO_GENERATE: "true"
+  PAYOUT_AUTO_PROCESS: "true"
   PUBLIC_OBJECT_BASE_URL: https://media.trestay.com
   # One trusted hop (Traefik) in front of the API. Visitor identity for rate
   # limiting does NOT come from here — it comes from CF-Connecting-IP, because

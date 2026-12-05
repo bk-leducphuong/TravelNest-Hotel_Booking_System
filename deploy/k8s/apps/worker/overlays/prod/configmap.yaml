@@ -9,10 +9,11 @@ data:
   REDIS_DB: "1"
   WORKER_HEALTH_PORT: "4001"
   REDIS_USERNAME: ""
-  # Payout automation is opt-in per environment. Enable generation first, then
-  # processing after a Stripe test-mode canary (see docs/features/payouts.md).
-  PAYOUT_AUTO_GENERATE: "false"
-  PAYOUT_AUTO_PROCESS: "false"
+  # Payout automation is opt-in per environment. Production currently runs on
+  # Stripe sandbox keys, so both stages are enabled for end-to-end verification
+  # (see docs/features/payouts.md).
+  PAYOUT_AUTO_GENERATE: "true"
+  PAYOUT_AUTO_PROCESS: "true"
   PAYOUT_GENERATION_INTERVAL_MS: "86400000"
   PAYOUT_PROCESSING_INTERVAL_MS: "300000"
   PAYOUT_HOLD_DAYS: "7"
