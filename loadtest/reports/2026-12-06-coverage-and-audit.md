@@ -156,11 +156,34 @@ contention run currently needs `run-verdict.mjs --run-dir ...` invoked explicitl
   value is the `db_pool_connections_max` gauge in `/metrics` (10 here), which
   belongs to the API collector rather than the spec capture.
 
+## Third slice: worker / MySQL / Redis / container telemetry
+
+`scripts/vm-telemetry-collector.sh` samples, every 5 s inside the VM:
+
+| source     | capture                                     | verified live                                                        |
+| ---------- | ------------------------------------------- | -------------------------------------------------------------------- |
+| worker     | `/metrics` on the worker health port (4001) | 186 `bullmq_queue_jobs` samples per body; `holdExpiry` had 1 delayed |
+| MySQL      | `SHOW GLOBAL STATUS`                        | threads running 2, connected 11, 3.6 q/s                             |
+| Redis      | `INFO`                                      | 16.3 MB, 62 clients                                                  |
+| containers | `kubectl top pods`                          | 12 pods, worst 21m CPU                                               |
+
+`lib/telemetry.mjs` converts counters to rates, detects MySQL restarts when
+`Uptime` goes backwards, keeps the worst gauge sample, and marks a source
+`unavailable` with a reason when it produced no samples or only errors. An
+absent queue metric is `null` ("metric absent"), not an empty queue.
+
+Live run: 12 seconds, 12 records, all four sources `observed`, summarizer output
+matches the cluster (idle queue depths, no restart). The collector is read-only
+and never writes SQL text, credentials or container env.
+
 ## Remaining gaps before P1 is complete
 
-- Environment capture records what it can observe; it does not yet collect
-  worker/MySQL/Redis/generator time series, nor probe `/metrics` availability
-  (telemetry statuses stay `unknown` unless passed in).
+- Environment capture records what it can observe; worker/MySQL/Redis/container
+  series now exist as JSONL, but they are not yet copied into the run directory
+  as `telemetry/`, and the generator is still uncollected. Telemetry statuses in
+  `environment.json` stay `unknown` unless passed in, so the verdict's evidence
+  dimension must be fed from the summarizer rather than assumed.
+- `run-contention.sh` still exits before the verdict step.
 - Verdicts are still one k6 pass/fail. Separate performance, correctness,
   environment and evidence verdicts with an overall status are not implemented.
 - Independent fresh-overlay confirmation runs and rotated ordering (P2) require
