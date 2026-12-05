@@ -4,7 +4,7 @@ const {
   PERMISSION_DESCRIPTIONS,
 } = require('@constants/permissions');
 
-describe('payout connected-account permissions', () => {
+describe('payout permissions', () => {
   const permission = PERMISSIONS.PAYMENT_MANAGE_CONNECTED_ACCOUNTS;
 
   it('defines the hotel-scoped connected-account permission', () => {
@@ -12,9 +12,9 @@ describe('payout connected-account permissions', () => {
     expect(PERMISSION_DESCRIPTIONS[permission]).toBeTruthy();
   });
 
-  it('grants owners connected-account management without payment.process', () => {
+  it('grants owners connected-account management and payout processing', () => {
     expect(ROLE_PERMISSIONS.owner).toContain(permission);
-    expect(ROLE_PERMISSIONS.owner).not.toContain(PERMISSIONS.PAYMENT_PROCESS);
+    expect(ROLE_PERMISSIONS.owner).toContain(PERMISSIONS.PAYMENT_PROCESS);
   });
 
   it('does not grant managers or staff connected-account management', () => {
@@ -22,7 +22,12 @@ describe('payout connected-account permissions', () => {
     expect(ROLE_PERMISSIONS.staff).not.toContain(permission);
   });
 
-  it('keeps payment.process broad and separate from onboarding', () => {
+  it('does not grant managers or staff payout processing', () => {
+    expect(ROLE_PERMISSIONS.manager).not.toContain(PERMISSIONS.PAYMENT_PROCESS);
+    expect(ROLE_PERMISSIONS.staff).not.toContain(PERMISSIONS.PAYMENT_PROCESS);
+  });
+
+  it('keeps payout processing and onboarding as distinct permissions', () => {
     expect(ROLE_PERMISSIONS.owner).toContain(PERMISSIONS.PAYMENT_READ);
     expect(ROLE_PERMISSIONS.owner).toContain(PERMISSIONS.PAYMENT_REFUND);
     expect(permission).not.toBe(PERMISSIONS.PAYMENT_PROCESS);

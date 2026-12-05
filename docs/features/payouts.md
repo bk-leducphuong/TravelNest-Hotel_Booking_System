@@ -117,10 +117,10 @@ Hotel-scoped callers cannot read or mutate another hotel's payout/account;
 | Generate payouts, process transfers, override payout status | `payment.process` |
 | Create a Connect account, open onboarding, sync status | `payment.manage_connected_accounts` |
 
-Owners receive `payment.manage_connected_accounts` so they can complete payout
-onboarding themselves. It is intentionally narrower than `payment.process`,
-which also unlocks payout generation and manual status changes. Owners do not
-receive `payment.process` by default.
+Owners receive `payment.manage_connected_accounts` and `payment.process`, so
+they can complete payout onboarding and generate/process payouts for their own
+hotel. Platform admins retain global access. Managers and staff receive neither
+permission.
 
 ## Scheduled automation
 

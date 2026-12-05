@@ -14,7 +14,7 @@ These diagrams describe the payout design at [PR #202](https://github.com/bk-led
 
 The simplified diagram shows the main application boundaries. The backend groups account management, payout operations, webhook handling and ledger settlement. BullMQ runs in a separate worker process with Redis; its arrow represents reuse of the backend application services, not an HTTP call to Express. Both processes access MySQL through those services. Superadmin reads payout records through its finance API. Owner notifications and individual queues are omitted for clarity.
 
-Manual generation lives at hotel admin `/payouts`; manual processing lives at `/payouts/:payoutId`. Both require `payment.process`. Connected-account creation, onboarding and sync also require that permission. The default hotel `owner` role lacks it, so these controls are hidden for owners. The superadmin finance page currently displays records without generate/process controls.
+Manual generation lives at hotel admin `/payouts`; manual processing lives at `/payouts/:payoutId`. Both require `payment.process`. Connected-account creation, onboarding and sync require `payment.manage_connected_accounts`. Hotel owners receive both permissions for their own hotel; managers and staff do not. The superadmin finance page currently displays records without generate/process controls.
 
 ## Booking-to-payout sequence
 
