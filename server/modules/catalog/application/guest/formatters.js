@@ -100,6 +100,7 @@ function formatReviews(rows = []) {
         ? {
             id: reviewData.user.id,
             firstName: reviewData.user.first_name,
+            profilePictureUrl: reviewData.user.profile_picture_url || null,
             country: reviewData.user.country,
           }
         : null,

@@ -64,7 +64,12 @@ describe('catalog/application/guest/formatters', () => {
         id: 7,
         rating_overall: '9.0',
         title: 'Great',
-        user: { id: 1, first_name: 'A', country: 'VN' },
+        user: {
+          id: 1,
+          first_name: 'A',
+          profile_picture_url: 'avatars/a.jpg',
+          country: 'VN',
+        },
         reply: { comment: 'thanks', created_at: '2030-01-01' },
         media: [{ id: 2, media_type: 'image', media_url: 'x.jpg' }],
       }),
@@ -76,7 +81,12 @@ describe('catalog/application/guest/formatters', () => {
       id: 7,
       ratingOverall: 9,
       title: 'Great',
-      user: { id: 1, firstName: 'A', country: 'VN' },
+      user: {
+        id: 1,
+        firstName: 'A',
+        profilePictureUrl: 'avatars/a.jpg',
+        country: 'VN',
+      },
       reply: { comment: 'thanks', createdAt: '2030-01-01' },
       media: [{ id: 2, type: 'image', url: 'x.jpg' }],
     });

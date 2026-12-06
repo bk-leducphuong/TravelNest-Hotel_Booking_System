@@ -1083,8 +1083,16 @@
                 class="property-review"
               >
                 <p>
-                  <strong>{{ review.username }}</strong
-                  ><span class="guest-pill">{{ review.rating }}/10</span>
+                  <span class="review-author-inline">
+                    <img
+                      class="review-avatar"
+                      :src="review.profile_picture_url || defaultAvatar"
+                      :alt="review.username"
+                      loading="lazy"
+                    />
+                    <strong>{{ review.username }}</strong>
+                  </span>
+                  <span class="guest-pill">{{ review.rating }}/10</span>
                 </p>
                 <p>{{ review.comment }}</p>
               </article>
@@ -1252,15 +1260,23 @@
         >
           <header class="review-card-header">
             <div class="review-author">
-              <strong>{{ review.username }}</strong>
-              <span v-if="review.country">{{ review.country }}</span>
-              <time :datetime="review.created_at">
-                {{
-                  $t('hotelDetails.reviews.reviewDate', {
-                    date: formatReviewDate(review.created_at),
-                  })
-                }}
-              </time>
+              <img
+                class="review-avatar"
+                :src="review.profile_picture_url || defaultAvatar"
+                :alt="review.username"
+                loading="lazy"
+              />
+              <div class="review-author-details">
+                <strong>{{ review.username }}</strong>
+                <span v-if="review.country">{{ review.country }}</span>
+                <time :datetime="review.created_at">
+                  {{
+                    $t('hotelDetails.reviews.reviewDate', {
+                      date: formatReviewDate(review.created_at),
+                    })
+                  }}
+                </time>
+              </div>
             </div>
             <span class="guest-score">{{ review.rating }}<small>/10</small></span>
           </header>
@@ -1760,6 +1776,12 @@
   }
   .review-author {
     display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .review-author-details {
+    display: flex;
     flex-direction: column;
     gap: 4px;
     min-width: 0;
@@ -1768,6 +1790,20 @@
   .review-author time {
     font-size: 12px;
     color: var(--tn-muted);
+  }
+  .review-avatar {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--tn-soft);
+  }
+  .review-author-inline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
   }
   .review-card-header .guest-score {
     flex-shrink: 0;
