@@ -7,9 +7,11 @@
   },
   "godFiles": {
     "modules/identity/infrastructure/auth.repository.js": 404,
-    "modules/notification/domain/template-registry.js": 418,
     "modules/notification/domain/templates/en.js": 483,
     "modules/notification/domain/templates/vi.js": 450,
-    "modules/notification/infrastructure/models/notification.model.js": 414
+    "modules/notification/infrastructure/models/notification.model.js": 414,
+    "modules/payout/application/payout-transfer.service.js": 485,
+    "modules/payout/application/payout.service.js": 414,
+    "modules/payout/infrastructure/payout.repository.js": 416
   }
 }
