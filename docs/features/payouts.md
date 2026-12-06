@@ -42,18 +42,27 @@ Ownership lives in `hotel_users`; the `hotels` table has no owner column. The
 fast seed pipeline creates thousands of catalog hotels without memberships, so
 they cannot be paid out until a primary owner exists.
 
-- Migration `20261206010000-backfill-catalog-hotel-owners.js` assigns every
-  ownerless hotel to `CATALOG_OWNER_EMAIL` (default:
-  `bkleducphuong@gmail.com`) and promotes that owner's default payout-ready
-  connected account from hotel-scoped to owner-scoped (`hotel_id = NULL`). The
+**Never assign the whole catalog to one user.** The authenticated user context
+eagerly loads every hotel membership with its role and permissions; a
+12k-hotel owner OOM-kills the API. Each catalog hotel gets its own isolated
+owner: `catalog+<hotel_id>@travelnest.local` with a primary-owner membership.
+
+- Migration `20261206010000-backfill-catalog-hotel-owners.js` is the historical
+  shared-owner backfill. Migration
+  `20261206020000-split-catalog-hotel-owners.js` corrects it by keeping
+  `CATALOG_OWNER_EMAIL` only on hotels with a positive `hotel_owner_payable`
+  balance (plus its oldest membership) and giving every other hotel an isolated
+  owner.
+- The payout owner's connected account is promoted to owner-scoped
+  (`hotel_id = NULL`) so the hotels it retains can settle real payables. The
   original hotel id is stored in the account metadata for rollback.
-- In production the migration refuses to run while k6 load-test bookings still
-  have captured payments. Run `make loadtest-cleanup` first.
-- `seed:all` runs the same assignment as the `Catalog Hotel Owners` step, and
+- In production the shared-owner backfill refuses to run while k6 load-test
+  bookings still have captured payments. Run `make loadtest-cleanup` first.
+- `seed:all` runs the per-hotel assignment as the `Catalog Hotel Owners` step;
   `npm run seed:catalog_owner` runs it standalone.
-- A single owner can hold many hotels; the payout generator still groups and
-  transfers per `(hotel_id, owner_id, currency)`, so one Stripe account receives
-  separate transfers per hotel.
+- Seeded per-hotel owners have no connected account; their payouts are skipped
+  with `NO_PAYOUT_READY_ACCOUNT` until a real owner claims the hotel and
+  completes Stripe onboarding. Actual test payables stay with the payout owner.
 
 ## Grouping
 
