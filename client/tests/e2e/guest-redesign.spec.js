@@ -348,6 +348,65 @@ test('all photos remains available with a full gallery on a phone', async ({ pag
   await expect(page.getByRole('button', { name: 'View all photos', exact: true })).toBeVisible();
 });
 
+test('all photos stays fixed and scrolls inside the modal with click-to-enlarge', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await fixtures(page);
+  await page.route('**/fixture-hotel.svg*', (route) =>
+    route.fulfill({
+      path: fileURLToPath(
+        new URL('../../src/assets/header/anh-phong-khach-san-dep-07.jpg', import.meta.url)
+      ),
+      contentType: 'image/jpeg',
+    })
+  );
+  await page.route(/\/api\/v1\/hotels\/12(\?.*)?$/, (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          ...details,
+          images: Array.from({ length: 8 }, (_, index) => ({
+            url: `/fixture-hotel.svg?photo=${index}`,
+          })),
+        },
+      },
+    })
+  );
+  await page.goto('/hotels/12');
+  await page.getByRole('button', { name: 'View all photos', exact: true }).click();
+
+  const dialog = page.locator('.photo-gallery-dialog');
+  await expect(dialog).toBeVisible();
+  await dialog.evaluate((element) => {
+    const overlay = element.closest('.el-overlay-dialog');
+    return Promise.all(
+      overlay.getAnimations({ subtree: true }).map((animation) => animation.finished)
+    );
+  });
+  const dialogBox = await dialog.boundingBox();
+  expect(dialogBox.y).toBeGreaterThanOrEqual(0);
+  expect(dialogBox.y + dialogBox.height).toBeLessThanOrEqual(720);
+
+  const scroll = page.locator('.gallery-scroll');
+  expect(await scroll.evaluate((element) => getComputedStyle(element).overflowY)).toBe('auto');
+  expect(await scroll.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(
+    true
+  );
+
+  await scroll.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  const scrolledBox = await dialog.boundingBox();
+  expect(scrolledBox.y).toBe(dialogBox.y);
+
+  await dialog.getByRole('button', { name: 'Open photo 1', exact: true }).click();
+  await expect(page.locator('.el-image-viewer__wrapper')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.el-image-viewer__wrapper')).toHaveCount(0);
+  await expect(dialog).toBeVisible();
+});
+
 test('checkout edits reach payment and cancellation confirms the server refund quote', async ({
   page,
 }) => {
