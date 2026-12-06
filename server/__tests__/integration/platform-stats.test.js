@@ -118,7 +118,11 @@ describe('platform stats snapshot (integration)', () => {
     );
     expect(finance.refunds).toEqual(await sumByCurrency(db.refunds, { status: 'succeeded' }));
     expect(finance.payoutsPaid).toEqual(await sumByCurrency(db.payouts, { status: 'paid' }));
-    expect(finance.payoutsPending).toEqual(await sumByCurrency(db.payouts, { status: 'pending' }));
+    expect(finance.payoutsPending).toEqual(
+      await sumByCurrency(db.payouts, {
+        status: ['pending', 'processing', 'retry_scheduled'],
+      })
+    );
 
     // The seeded refund/gross are present in the snapshot.
     const usd = finance.gross.find((row) => row.currency === 'USD');

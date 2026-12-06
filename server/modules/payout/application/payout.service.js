@@ -147,6 +147,8 @@ class PayoutService {
     );
     const ownerCache = new Map();
     const groups = new Map();
+    const ownerless = new Map();
+    let skippedNoOwner = 0;
 
     for (const booking of eligibleBookings) {
       const bookingData = booking.toJSON ? booking.toJSON() : booking;
@@ -158,10 +160,13 @@ class PayoutService {
       const ownerId = await this.resolveOwnerId(bookingData.hotel_id, options.ownerId, ownerCache);
 
       if (!ownerId) {
-        logger.warn('Skipping payout creation; hotel owner not found', {
-          bookingId: bookingData.id,
+        skippedNoOwner += 1;
+        const entry = ownerless.get(bookingData.hotel_id) || {
           hotelId: bookingData.hotel_id,
-        });
+          bookings: 0,
+        };
+        entry.bookings += 1;
+        ownerless.set(bookingData.hotel_id, entry);
         continue;
       }
 
@@ -207,6 +212,20 @@ class PayoutService {
         platformFeeAmount,
         netAmount,
       });
+    }
+
+    if (skippedNoOwner > 0) {
+      // One line per run (with the hotel ids) instead of one per booking. The
+      // hotels have no `hotel_users` rows at all, so there is nobody to resolve
+      // as the payee until ownership is established.
+      logger.warn(
+        {
+          skippedNoOwner,
+          ownerlessHotels: ownerless.size,
+          hotels: [...ownerless.values()],
+        },
+        'Skipping payout creation; hotels have no owner'
+      );
     }
 
     const created = [];
@@ -258,11 +277,14 @@ class PayoutService {
         // and the insert. The unique booking_id index rolls the whole group
         // back, so the next run can pick it up safely.
         if (error.name === 'SequelizeUniqueConstraintError') {
-          logger.warn('Skipping payout group already claimed by another run', {
-            hotelId: group.hotelId,
-            ownerId: group.ownerId,
-            bookingIds: group.bookings.map((item) => item.booking.id),
-          });
+          logger.warn(
+            {
+              hotelId: group.hotelId,
+              ownerId: group.ownerId,
+              bookingIds: group.bookings.map((item) => item.booking.id),
+            },
+            'Skipping payout group already claimed by another run'
+          );
           continue;
         }
 
@@ -275,12 +297,15 @@ class PayoutService {
             'PAYOUT_BALANCE_RESERVED',
           ].includes(error.code)
         ) {
-          logger.warn('Skipping payout; no ready connected account or balance reserved', {
-            hotelId: group.hotelId,
-            ownerId: group.ownerId,
-            bookingCount: group.bookings.length,
-            code: error.code,
-          });
+          logger.warn(
+            {
+              hotelId: group.hotelId,
+              ownerId: group.ownerId,
+              bookingCount: group.bookings.length,
+              code: error.code,
+            },
+            'Skipping payout; no ready connected account or balance reserved'
+          );
           continue;
         }
         throw error;
@@ -290,16 +315,18 @@ class PayoutService {
     return {
       scanned: eligibleBookings.length,
       created: created.length,
+      skippedNoOwner,
+      ownerlessHotels: ownerless.size,
       payouts: created,
     };
   }
 
-  async processStripeTransfer(payoutId) {
-    return await payoutTransferService.processStripeTransfer(payoutId);
+  async processStripeTransfer(payoutId, options = {}) {
+    return await payoutTransferService.processStripeTransfer(payoutId, options);
   }
 
-  async claimPayoutForTransfer(payoutId) {
-    return await payoutTransferService.claimPayoutForTransfer(payoutId);
+  async claimPayoutForTransfer(payoutId, options = {}) {
+    return await payoutTransferService.claimPayoutForTransfer(payoutId, options);
   }
 
   async resumeStripeTransfer(payoutId) {
@@ -318,8 +345,8 @@ class PayoutService {
     return await payoutTransferService.notify(payout, status, reason);
   }
 
-  isDefinitiveTransferError(error) {
-    return payoutTransferService.isDefinitiveTransferError(error);
+  classifyTransferError(error) {
+    return payoutTransferService.classifyTransferError(error);
   }
 
   async markPayoutStatus(payoutId, status, updateData = {}) {

@@ -22,7 +22,14 @@ const PAYMENT_ACCOUNT_ONBOARDING_STATUSES = [
   'disabled',
 ];
 
-const PAYOUT_STATUSES = ['pending', 'processing', 'paid', 'failed', 'cancelled'];
+/**
+ * Payout lifecycle. `retry_scheduled` means a transfer attempt failed for a
+ * retryable reason (for example `balance_insufficient`) and will be retried
+ * automatically; it is not a terminal failure.
+ *
+ * Keep new values appended: the migration alters the MySQL ENUM in place.
+ */
+const PAYOUT_STATUSES = ['pending', 'processing', 'paid', 'failed', 'cancelled', 'retry_scheduled'];
 
 function isValidPaymentMethod(method) {
   return PAYMENT_METHODS.includes(method);

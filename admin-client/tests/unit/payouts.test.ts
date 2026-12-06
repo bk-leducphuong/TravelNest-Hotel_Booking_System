@@ -17,6 +17,11 @@ describe("payout helpers", () => {
         "processing",
       ]);
       expect(payoutTransitions("processing").sort()).toEqual(["failed", "paid"]);
+      expect(payoutTransitions("retry_scheduled").sort()).toEqual([
+        "cancelled",
+        "failed",
+        "processing",
+      ]);
       expect(payoutTransitions("failed").sort()).toEqual(["cancelled", "pending", "processing"]);
     });
 
@@ -27,10 +32,19 @@ describe("payout helpers", () => {
   });
 
   describe("canProcessPayout", () => {
-    it("only pending payouts can be processed", () => {
+    it("pending payouts can always be processed", () => {
       expect(canProcessPayout("pending")).toBe(true);
       expect(canProcessPayout("processing")).toBe(false);
       expect(canProcessPayout("paid")).toBe(false);
+    });
+
+    it("a scheduled retry is only processable once due", () => {
+      const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      const past = new Date(Date.now() - 60 * 1000).toISOString();
+
+      expect(canProcessPayout("retry_scheduled", future)).toBe(false);
+      expect(canProcessPayout("retry_scheduled", past)).toBe(true);
+      expect(canProcessPayout("retry_scheduled", null)).toBe(true);
     });
   });
 
@@ -38,6 +52,7 @@ describe("payout helpers", () => {
     it("maps payout statuses to tag types", () => {
       expect(payoutStatusTagType("paid")).toBe("success");
       expect(payoutStatusTagType("pending")).toBe("warning");
+      expect(payoutStatusTagType("retry_scheduled")).toBe("warning");
       expect(payoutStatusTagType("failed")).toBe("danger");
     });
 

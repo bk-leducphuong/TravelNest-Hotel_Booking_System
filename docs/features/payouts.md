@@ -36,6 +36,25 @@ The hotel must have a payout-ready connected account (`payouts_enabled = true`
 and `onboarding_status = completed`). Hotels without one are skipped, not
 failed, so onboarding gaps do not block other hotels.
 
+### Catalog ownership
+
+Ownership lives in `hotel_users`; the `hotels` table has no owner column. The
+fast seed pipeline creates thousands of catalog hotels without memberships, so
+they cannot be paid out until a primary owner exists.
+
+- Migration `20261206010000-backfill-catalog-hotel-owners.js` assigns every
+  ownerless hotel to `CATALOG_OWNER_EMAIL` (default:
+  `bkleducphuong@gmail.com`) and promotes that owner's default payout-ready
+  connected account from hotel-scoped to owner-scoped (`hotel_id = NULL`). The
+  original hotel id is stored in the account metadata for rollback.
+- In production the migration refuses to run while k6 load-test bookings still
+  have captured payments. Run `make loadtest-cleanup` first.
+- `seed:all` runs the same assignment as the `Catalog Hotel Owners` step, and
+  `npm run seed:catalog_owner` runs it standalone.
+- A single owner can hold many hotels; the payout generator still groups and
+  transfers per `(hotel_id, owner_id, currency)`, so one Stripe account receives
+  separate transfers per hotel.
+
 ## Grouping
 
 One payout is created per `(hotel_id, owner_id, currency)` per generation run.
@@ -49,7 +68,9 @@ balance, the transfer amount is clamped and the difference is recorded as
 ```
 pending ──► processing ──► paid
    │            │
-   │            └────────► failed
+   │            ├────────► retry_scheduled ──► processing (retry)
+   │            │                  │
+   │            └────────► failed  └────────► failed | cancelled
    ├──────────► paid
    ├──────────► failed
    └──────────► cancelled
@@ -59,15 +80,29 @@ paid / cancelled are terminal
 ```
 
 Transitions are enforced by `server/modules/payout/domain/payout-rules.js`.
+`retry_scheduled` means the last *attempt* failed but the payout is still owed:
+the amount stays reserved in the ledger (`sumReserved`) and the recovery job
+retries it when `next_retry_at` elapses. `failed` is reserved for permanent
+provider rejections and for retry budgets that have been exhausted.
+
+Each attempt increments `payouts.attempt_count`; attempt 1 keeps the legacy
+Stripe idempotency key (`payout-<payout_id>`), while retries use
+`payout-<payout_id>-a<N>` so Stripe never replays a cached rejection from the
+previous attempt.
 
 ## Stripe failure handling
 
-- **Definitive** errors (4xx, invalid destination, capability missing) mark the
-  payout `failed` and notify the owner.
-- **Unknown/transient** errors (network, timeout, 5xx) leave the payout in
-  `processing` with `failure_code`/`failure_message`. The recovery job replays
-  the transfer using the same idempotency key (`payout-<payout_id>`), so it
-  either finds the original transfer or creates it exactly once.
+- **Retryable** errors (`balance_insufficient`, `insufficient_funds`,
+  `rate_limit`, `lock_timeout`) mean no transfer was created. The payout moves
+  to `retry_scheduled` with exponential backoff
+  (`PAYOUT_RETRY_BASE_MINUTES` × 2ⁿ, capped by `PAYOUT_RETRY_MAX_MINUTES`) and
+  retries automatically until `PAYOUT_MAX_TRANSFER_ATTEMPTS` is reached.
+- **Permanent** errors (invalid/closed destination, bad parameters, auth) mark
+  the payout `failed` and notify the owner.
+- **Unknown** outcomes (network, timeout, 5xx) leave the payout in `processing`
+  with `failure_code`/`failure_message`. The recovery job replays the transfer
+  using the same attempt idempotency key, so it either finds the original
+  transfer or creates it exactly once.
 - Transfer webhooks (`transfer.created`, `transfer.updated`,
   `transfer.reversed`) reconcile the local row even when the API response was
   lost.
@@ -131,7 +166,7 @@ Jobs live in `server/modules/payout/jobs/payouts.js` and are started by
 |---|---|---|
 | `payoutGeneration` | `PAYOUT_GENERATION_INTERVAL_MS` (daily) | Generate pending payouts |
 | `payoutProcessing` | event-driven | Process one payout |
-| `payoutRecovery` | `PAYOUT_PROCESSING_INTERVAL_MS` (5 min) | Recover stale `processing`, drain pending when auto-process is on |
+| `payoutRecovery` | `PAYOUT_PROCESSING_INTERVAL_MS` (5 min) | Recover stale `processing`, enqueue due `retry_scheduled` and pending payouts when auto-process is on |
 
 ## Configuration
 
@@ -146,6 +181,9 @@ Jobs live in `server/modules/payout/jobs/payouts.js` and are started by
 | `PAYOUT_STALE_MINUTES` | `60` | Age before a `processing` payout is recovered |
 | `PAYOUT_BATCH_SIZE` | `500` | Bookings scanned per generation run |
 | `PAYOUT_RECOVERY_BATCH_SIZE` | `50` | Payouts scanned per recovery run |
+| `PAYOUT_RETRY_BASE_MINUTES` | `5` | First retry delay; doubles each attempt |
+| `PAYOUT_RETRY_MAX_MINUTES` | `1440` | Retry backoff ceiling (24 h) |
+| `PAYOUT_MAX_TRANSFER_ATTEMPTS` | `30` | Retry budget before a payout becomes terminal `failed` |
 
 Keep both automation flags **off** until Stripe test-mode verification passes.
 The manual `/eligible` + `/:payoutId/process` endpoints continue to work when

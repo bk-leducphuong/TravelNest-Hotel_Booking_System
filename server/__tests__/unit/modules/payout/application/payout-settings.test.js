@@ -10,6 +10,9 @@ const MANAGED_KEYS = [
   'PAYOUT_STALE_MINUTES',
   'PAYOUT_BATCH_SIZE',
   'PAYOUT_RECOVERY_BATCH_SIZE',
+  'PAYOUT_RETRY_BASE_MINUTES',
+  'PAYOUT_RETRY_MAX_MINUTES',
+  'PAYOUT_MAX_TRANSFER_ATTEMPTS',
 ];
 
 describe('payout/application/payout-settings', () => {
@@ -64,5 +67,22 @@ describe('payout/application/payout-settings', () => {
 
     expect(settings.getHoldDays()).toBe(7);
     expect(settings.getGenerationIntervalMs()).toBe(60000);
+  });
+
+  it('computes exponential retry backoff capped at the max delay', () => {
+    process.env.PAYOUT_RETRY_BASE_MINUTES = '5';
+    process.env.PAYOUT_RETRY_MAX_MINUTES = '60';
+
+    expect(settings.getRetryDelayMs(1)).toBe(5 * 60000);
+    expect(settings.getRetryDelayMs(2)).toBe(10 * 60000);
+    expect(settings.getRetryDelayMs(3)).toBe(20 * 60000);
+    expect(settings.getRetryDelayMs(10)).toBe(60 * 60000);
+  });
+
+  it('defaults the retry budget and clamps a zero base delay', () => {
+    process.env.PAYOUT_RETRY_BASE_MINUTES = '0';
+
+    expect(settings.getRetryBaseDelayMs()).toBe(60000);
+    expect(settings.getMaxTransferAttempts()).toBe(30);
   });
 });

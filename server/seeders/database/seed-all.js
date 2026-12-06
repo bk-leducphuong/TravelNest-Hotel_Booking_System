@@ -27,6 +27,7 @@ const { seedAmenities } = require('./amenity.seed');
 const { seedPermissions } = require('./permission.seed');
 const { seedPromotions } = require('./promotion.seed');
 const { seedHotelStaff } = require('./hotel_staff.seed');
+const { seedCatalogOwners } = require('./catalog_owner.seed');
 const { seedCountries } = require('./country.seed');
 const { seedCities } = require('./city.seed');
 const { seedDestinations } = require('./destinations.seed');
@@ -264,6 +265,9 @@ async function seedAll() {
         syncKeycloak: !options.skipKeycloak,
       })
     );
+    // Payout generation needs a primary owner for every bookable hotel. Assign
+    // the shared catalog owner to everything the staff seeder did not claim.
+    results.push(await executeSeed('Catalog Hotel Owners', seedCatalogOwners, {}));
 
     // ── Activity data (fast) ──────────────────────────────────────────────
     results.push(await executeFastSeed(fastCtx, 'Bookings', 'bookings', fastOptions));

@@ -7,12 +7,16 @@ const ApiError = require('@utils/ApiError');
 const PAYOUT_STATUS = {
   PENDING: 'pending',
   PROCESSING: 'processing',
+  RETRY_SCHEDULED: 'retry_scheduled',
   PAID: 'paid',
   FAILED: 'failed',
   CANCELLED: 'cancelled',
 };
 
 const PAYOUT_STATUS_VALUES = Object.values(PAYOUT_STATUS);
+
+/** Statuses a worker/admin may claim for a Stripe transfer attempt. */
+const PROCESSABLE_STATUSES = [PAYOUT_STATUS.PENDING, PAYOUT_STATUS.RETRY_SCHEDULED];
 
 const ALLOWED_TRANSITIONS = {
   [PAYOUT_STATUS.PENDING]: [
@@ -21,7 +25,16 @@ const ALLOWED_TRANSITIONS = {
     PAYOUT_STATUS.FAILED,
     PAYOUT_STATUS.CANCELLED,
   ],
-  [PAYOUT_STATUS.PROCESSING]: [PAYOUT_STATUS.PAID, PAYOUT_STATUS.FAILED],
+  [PAYOUT_STATUS.PROCESSING]: [
+    PAYOUT_STATUS.PAID,
+    PAYOUT_STATUS.FAILED,
+    PAYOUT_STATUS.RETRY_SCHEDULED,
+  ],
+  [PAYOUT_STATUS.RETRY_SCHEDULED]: [
+    PAYOUT_STATUS.PROCESSING,
+    PAYOUT_STATUS.FAILED,
+    PAYOUT_STATUS.CANCELLED,
+  ],
   [PAYOUT_STATUS.FAILED]: [
     PAYOUT_STATUS.PENDING,
     PAYOUT_STATUS.PROCESSING,
@@ -35,6 +48,10 @@ const TERMINAL_STATUSES = [PAYOUT_STATUS.PAID, PAYOUT_STATUS.CANCELLED];
 
 function isValidStatus(status) {
   return PAYOUT_STATUS_VALUES.includes(status);
+}
+
+function isProcessable(status) {
+  return PROCESSABLE_STATUSES.includes(status);
 }
 
 function isTerminal(status) {
@@ -89,8 +106,10 @@ function isAccountPayoutReady(account) {
 module.exports = {
   PAYOUT_STATUS,
   PAYOUT_STATUS_VALUES,
+  PROCESSABLE_STATUSES,
   TERMINAL_STATUSES,
   isValidStatus,
+  isProcessable,
   isTerminal,
   canTransition,
   assertTransition,

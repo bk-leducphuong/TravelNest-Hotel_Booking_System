@@ -22,6 +22,7 @@ const { seedNotifications } = require('./notification.seed');
 const { seedPermissions } = require('./permission.seed');
 const { seedPromotions } = require('./promotion.seed');
 const { seedHotelStaff } = require('./hotel_staff.seed');
+const { seedCatalogOwners } = require('./catalog_owner.seed');
 const { rebuildAllSnapshots } = require('./hotel_search_snapshot.seed');
 const { seedCountries } = require('./country.seed');
 const { seedCities } = require('./city.seed');
@@ -218,6 +219,10 @@ async function seedAll() {
         syncKeycloak: !options.skipKeycloak,
       })
     );
+
+    // 9c. Assign every remaining hotel to the shared catalog owner so payouts
+    // have a primary owner for the whole bookable catalog.
+    results.push(await executeSeed('Catalog Hotel Owners', seedCatalogOwners, {}));
 
     // 10. Seed Room Amenities (depends on rooms + amenities)
     results.push(

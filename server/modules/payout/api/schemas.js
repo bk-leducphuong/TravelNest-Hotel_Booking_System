@@ -1,5 +1,7 @@
 const Joi = require('joi');
 
+const { PAYOUT_STATUSES } = require('@constants/payment');
+
 /**
  * Payout module validation schemas (admin).
  */
@@ -11,7 +13,6 @@ const paginationQuery = {
   limit: Joi.number().integer().min(1).max(100).default(20),
 };
 
-const PAYOUT_STATUSES = ['pending', 'processing', 'paid', 'failed', 'cancelled'];
 const ACCOUNT_TYPES = ['express', 'standard', 'custom'];
 
 const listPayouts = {
