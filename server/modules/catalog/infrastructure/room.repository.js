@@ -119,22 +119,33 @@ class RoomRepository {
     const rules = rooms.length
       ? await HotelCancellationRules.findAll({
           where: { hotel_id: hotelId, is_active: true },
-          attributes: ['room_id', 'payment_policy', 'updated_at'],
+          attributes: [
+            'id',
+            'room_id',
+            'is_refundable',
+            'free_cancellation_until_hours_before_checkin',
+            'refund_percent_before_deadline',
+            'refund_percent_after_deadline',
+            'payment_policy',
+            'updated_at',
+          ],
           order: [['updated_at', 'DESC']],
           raw: true,
         })
       : [];
-    const hotelDefaultPolicy = rules.find((rule) => !rule.room_id)?.payment_policy || 'prepay';
-    const policyByRoom = new Map();
+    // Room overrides take precedence over the hotel-wide default (room_id null).
+    const hotelDefaultRule = rules.find((rule) => !rule.room_id) || null;
+    const ruleByRoom = new Map();
     for (const rule of rules) {
-      if (rule.room_id && !policyByRoom.has(String(rule.room_id))) {
-        policyByRoom.set(String(rule.room_id), rule.payment_policy);
+      if (rule.room_id && !ruleByRoom.has(String(rule.room_id))) {
+        ruleByRoom.set(String(rule.room_id), rule);
       }
     }
 
     return rooms.map((room) => {
       const roomData = room.toJSON();
       const prices = roomPriceMap.get(roomData.id) || {};
+      const bookingRule = ruleByRoom.get(String(roomData.id)) || hotelDefaultRule;
       return {
         room_id: roomData.id,
         room_name: roomData.room_name,
@@ -144,7 +155,8 @@ class RoomRepository {
         price_per_night: prices.price_per_night,
         total_price: prices.total_price,
         available_rooms: prices.available_rooms,
-        payment_policy: policyByRoom.get(String(roomData.id)) || hotelDefaultPolicy,
+        payment_policy: bookingRule?.payment_policy || 'prepay',
+        cancellation_rule: bookingRule,
         room_amenities: roomData.amenities || [],
         room_image_urls: roomData.images || [],
       };

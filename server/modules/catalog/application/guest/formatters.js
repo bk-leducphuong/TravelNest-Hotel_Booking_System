@@ -159,6 +159,33 @@ function formatPolicies(policies = []) {
   });
 }
 
+function toNullableNumber(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Guest-facing cancellation terms for a hotel or room. Unknown rules return
+ * null so the UI can fall back to the free-text hotel policy.
+ */
+function formatCancellationRule(rule) {
+  if (!rule) return null;
+  const ruleData = rule.toJSON ? rule.toJSON() : rule;
+  if (!ruleData) return null;
+
+  return {
+    ruleId: ruleData.id || null,
+    scope: ruleData.room_id ? 'room' : 'hotel',
+    isRefundable: Boolean(ruleData.is_refundable),
+    freeCancellationUntilHoursBeforeCheckin: toNullableNumber(
+      ruleData.free_cancellation_until_hours_before_checkin
+    ),
+    refundPercentBeforeDeadline: toNullableNumber(ruleData.refund_percent_before_deadline) ?? 0,
+    refundPercentAfterDeadline: toNullableNumber(ruleData.refund_percent_after_deadline) ?? 0,
+  };
+}
+
 function formatRooms(rooms = [], numberOfNights) {
   return (rooms || []).map((room) => {
     const pricePerNight = parseFloat(room.price_per_night) || 0;
@@ -191,6 +218,7 @@ function formatRooms(rooms = [], numberOfNights) {
       hasSale: Boolean(room.has_sale),
       availableRooms: room.available_rooms || 0,
       paymentPolicy: room.payment_policy === 'pay_at_property' ? 'pay_at_property' : 'prepay',
+      cancellationPolicy: formatCancellationRule(room.cancellation_rule),
       totalPrice,
     };
   });
@@ -204,5 +232,6 @@ module.exports = {
   formatReviews,
   formatNearbyPlaces,
   formatPolicies,
+  formatCancellationRule,
   formatRooms,
 };

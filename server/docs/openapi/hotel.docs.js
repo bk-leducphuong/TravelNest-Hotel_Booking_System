@@ -412,6 +412,18 @@
  *                           title: { type: string }
  *                           description: { type: string }
  *                           icon: { type: string, nullable: true }
+ *                     cancellationPolicy:
+ *                       type: object
+ *                       nullable: true
+ *                       description: "Structured hotel-wide cancellation rule; room overrides are returned on each room."
+ *                       properties:
+ *                         ruleId: { type: string, format: uuid, nullable: true }
+ *                         scope: { type: string, enum: [hotel, room] }
+ *                         isRefundable: { type: boolean }
+ *                         freeCancellationUntilHoursBeforeCheckin:
+ *                           { type: integer, nullable: true }
+ *                         refundPercentBeforeDeadline: { type: number }
+ *                         refundPercentAfterDeadline: { type: number }
  *                     rooms:
  *                       type: array
  *                       description: "Populated only when checkInDate, checkOutDate, and numberOfRooms are provided (numberOfNights inferred from dates)"
@@ -424,6 +436,19 @@
  *                           pricePerNight: { type: number }
  *                           availableRooms: { type: integer }
  *                           totalPrice: { type: number, nullable: true }
+ *                           paymentPolicy: { type: string, enum: [prepay, pay_at_property] }
+ *                           cancellationPolicy:
+ *                             type: object
+ *                             nullable: true
+ *                             description: "Effective rule for this room: room-specific override or the hotel default."
+ *                             properties:
+ *                               ruleId: { type: string, format: uuid, nullable: true }
+ *                               scope: { type: string, enum: [hotel, room] }
+ *                               isRefundable: { type: boolean }
+ *                               freeCancellationUntilHoursBeforeCheckin:
+ *                                 { type: integer, nullable: true }
+ *                               refundPercentBeforeDeadline: { type: number }
+ *                               refundPercentAfterDeadline: { type: number }
  *                     meta:
  *                       type: object
  *                       properties:
@@ -658,6 +683,18 @@
  *                       roomAmenities: {}
  *                       pricePerNight: { type: number }
  *                       availableRooms: { type: integer }
+ *                       paymentPolicy: { type: string, enum: [prepay, pay_at_property] }
+ *                       cancellationPolicy:
+ *                         type: object
+ *                         nullable: true
+ *                         properties:
+ *                           ruleId: { type: string, format: uuid, nullable: true }
+ *                           scope: { type: string, enum: [hotel, room] }
+ *                           isRefundable: { type: boolean }
+ *                           freeCancellationUntilHoursBeforeCheckin:
+ *                             { type: integer, nullable: true }
+ *                           refundPercentBeforeDeadline: { type: number }
+ *                           refundPercentAfterDeadline: { type: number }
  *                 meta:
  *                   type: object
  *                   properties:

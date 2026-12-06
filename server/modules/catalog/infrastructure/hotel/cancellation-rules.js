@@ -18,6 +18,14 @@ async function findCancellationRuleByIdAndHotelId(ruleId, hotelId) {
   });
 }
 
+/** Active hotel-wide default rule (room_id null); room overrides are resolved separately. */
+async function findActiveHotelDefaultCancellationRule(hotelId) {
+  return await HotelCancellationRules.findOne({
+    where: { hotel_id: hotelId, room_id: null, is_active: true },
+    order: [['updated_at', 'DESC']],
+  });
+}
+
 async function createCancellationRule(data) {
   return await HotelCancellationRules.create({
     hotel_id: data.hotelId,
@@ -50,6 +58,7 @@ async function deleteCancellationRule(ruleId) {
 module.exports = {
   findCancellationRulesForAdmin,
   findCancellationRuleByIdAndHotelId,
+  findActiveHotelDefaultCancellationRule,
   createCancellationRule,
   updateCancellationRule,
   deleteCancellationRule,

@@ -21,13 +21,20 @@
     promotionBadgeDescriptor,
     promotionDisplayName,
   } from '@/utils/guestPresentation';
+  import {
+    cancellationBadgeKey,
+    cancellationShortDetail,
+    cancellationDetailItems,
+  } from '@/utils/cancellationPresentation';
   import { getDirectionsUrl } from '@/utils/directions';
   import { AnalyticsService } from '@/services/analytics.service';
   import MediaImage from '@/components/ui/MediaImage.vue';
+  import PolicyIcon from '@/components/ui/PolicyIcon.vue';
 
   export default {
     components: {
       MediaImage,
+      PolicyIcon,
       TheHeader,
       TheFooter,
       MapComponent,
@@ -49,6 +56,7 @@
         hotelAmenities: [],
         hotelPolicies: [],
         hotelPaymentPolicy: 'prepay',
+        hotelCancellationPolicy: null,
         checkInOut: {},
         bookingPending: false,
         voteError: '',
@@ -250,6 +258,18 @@
       totalPriceSelectedRooms() {
         return this.selectedRooms.reduce((total, option) => total + option.totalPrice, 0);
       },
+      // A structured rule exists, so the free-text cancellation policy is
+      // suppressed to avoid showing guests two conflicting sources of truth.
+      hasStructuredCancellation() {
+        return Boolean(this.hotelCancellationPolicy) || this.hasRoomCancellationPolicies;
+      },
+      hasRoomCancellationPolicies() {
+        return this.room_list.some((room) => room.cancellationPolicy);
+      },
+      visibleHotelPolicies() {
+        if (!this.hasStructuredCancellation) return this.hotelPolicies;
+        return this.hotelPolicies.filter((policy) => policy.policyType !== 'cancellation');
+      },
     },
     methods: {
       guestMoney,
@@ -259,6 +279,16 @@
         if (name) return name;
         const descriptor = promotionBadgeDescriptor(promotion);
         return this.$t(descriptor.key, descriptor.params);
+      },
+      cancellationBadge(rule) {
+        return this.$t(cancellationBadgeKey(rule));
+      },
+      cancellationShort(rule) {
+        const detail = cancellationShortDetail(rule);
+        return detail ? this.$t(detail.key, detail.params) : '';
+      },
+      cancellationDetails(rule) {
+        return cancellationDetailItems(rule).map((item) => this.$t(item.key, item.params));
       },
       ...mapActions('book', ['booking', 'checkRoomAvailability']),
       ...mapActions('search', [
@@ -407,6 +437,7 @@
         this.hotelImages = [];
         this.hotelAmenities = [];
         this.hotelPolicies = [];
+        this.hotelCancellationPolicy = null;
         this.reviews = [];
         try {
           const response = await HotelService.getHotelDetails(this.hotel_id, {
@@ -436,6 +467,7 @@
           this.checkInOut = details.checkInOut || {};
           this.hotelAmenities = details.amenities || [];
           this.hotelPolicies = details.policies || [];
+          this.hotelCancellationPolicy = details.cancellationPolicy || null;
           this.hotelPaymentPolicy = details.paymentPolicy || 'prepay';
           if (roomVersion === this.roomVersion) {
             this.room_list = (details.rooms || []).map(this.normalizeRoom);
@@ -923,6 +955,20 @@
                     <p v-if="room.paymentPolicy === 'pay_at_property'" class="room-policy">
                       {{ $t('hotelDetails.table.noPrepayment') }}
                     </p>
+                    <p v-if="room.cancellationPolicy" class="room-cancellation">
+                      <span
+                        class="cancellation-pill"
+                        :class="{ 'is-nonrefundable': !room.cancellationPolicy.isRefundable }"
+                      >
+                        {{ cancellationBadge(room.cancellationPolicy) }}
+                      </span>
+                      <span
+                        v-if="cancellationShort(room.cancellationPolicy)"
+                        class="room-cancellation-detail"
+                      >
+                        · {{ cancellationShort(room.cancellationPolicy) }}
+                      </span>
+                    </p>
                     <p v-if="room.available_rooms === 0">{{ $t('guest.soldOut') }}</p>
                   </div>
                   <div class="room-card-price">
@@ -981,8 +1027,39 @@
               <p v-if="hotelPaymentPolicy === 'pay_at_property'" class="room-policy">
                 {{ $t('hotelDetails.table.noPrepayment') }}
               </p>
-              <article v-for="policy in hotelPolicies" :key="policy.id">
-                <h3>{{ policy.title }}</h3>
+              <article v-if="hotelCancellationPolicy" class="cancellation-policy">
+                <div class="cancellation-policy-head">
+                  <h3 class="policy-title">
+                    <PolicyIcon policy-type="cancellation" />
+                    <span>{{ $t('hotelDetails.cancellation.title') }}</span>
+                  </h3>
+                  <span
+                    class="cancellation-pill"
+                    :class="{ 'is-nonrefundable': !hotelCancellationPolicy.isRefundable }"
+                  >
+                    {{ cancellationBadge(hotelCancellationPolicy) }}
+                  </span>
+                </div>
+                <ul>
+                  <li
+                    v-for="(line, index) in cancellationDetails(hotelCancellationPolicy)"
+                    :key="index"
+                  >
+                    {{ line }}
+                  </li>
+                </ul>
+                <p class="guest-subtitle">
+                  {{ $t('hotelDetails.cancellation.roomSpecificNote') }}
+                </p>
+              </article>
+              <p v-else-if="hasRoomCancellationPolicies" class="guest-subtitle">
+                {{ $t('hotelDetails.cancellation.variesByRoom') }}
+              </p>
+              <article v-for="policy in visibleHotelPolicies" :key="policy.id">
+                <h3 class="policy-title">
+                  <PolicyIcon :icon="policy.icon" :policy-type="policy.policyType" />
+                  <span>{{ policy.title }}</span>
+                </h3>
                 <p>{{ policy.description }}</p>
               </article>
               <p class="guest-subtitle">{{ $t('guest.policyQuote') }}</p>
@@ -1448,6 +1525,69 @@
     color: #1c7c54;
     font-size: 11px;
     font-weight: 600;
+  }
+  .room-cancellation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .room-cancellation-detail {
+    font-size: 12px;
+    color: var(--tn-muted);
+  }
+  .cancellation-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e7f6ee;
+    color: #1c7c54;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .cancellation-pill.is-nonrefundable {
+    background: #fdecec;
+    color: #b42318;
+  }
+  .cancellation-policy {
+    margin: 16px 0;
+    padding: 16px;
+    border: 1px solid #e6ecef;
+    border-radius: 12px;
+    background: #f8fafb;
+  }
+  .cancellation-policy-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .cancellation-policy-head h3 {
+    margin: 0;
+  }
+  .policy-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .policy-title :deep(.policy-icon) {
+    flex: none;
+    color: var(--tn-action);
+  }
+  .cancellation-policy ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+    color: var(--tn-muted);
+  }
+  .cancellation-policy li + li {
+    margin-top: 4px;
+  }
+  .cancellation-policy .guest-subtitle {
+    margin: 12px 0 0;
   }
   .room-card-price small {
     color: var(--tn-muted);
