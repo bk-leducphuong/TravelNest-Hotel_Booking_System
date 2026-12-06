@@ -24,6 +24,19 @@ data:
   PAYOUT_RETRY_BASE_MINUTES: "5"
   PAYOUT_RETRY_MAX_MINUTES: "1440"
   PAYOUT_MAX_TRANSFER_ATTEMPTS: "30"
+  # Keycloak ↔ MySQL user reconciliation. Placeholder owners
+  # (catalog+<hotelId>@travelnest.local) are always excluded.
+  KEYCLOAK_BASE_URL: http://keycloak:8080
+  KEYCLOAK_REALM: travelnest
+  KEYCLOAK_ADMIN_REALM: master
+  KEYCLOAK_ADMIN_CLIENT_ID: admin-cli
+  KEYCLOAK_SYNC_ENABLED: "true"
+  KEYCLOAK_SYNC_INTERVAL_MS: "21600000"
+  KEYCLOAK_SYNC_BATCH_SIZE: "500"
+  KEYCLOAK_SYNC_MAX_BATCHES: "100"
+  KEYCLOAK_SYNC_DRY_RUN: "true"
+  KEYCLOAK_SYNC_MISSING_USER_POLICY: "recreate"
+  KEYCLOAK_SYNC_DEACTIVATE_DISABLED: "false"
   # Analytics retention purge (hourly in the worker).
   ANALYTICS_SEARCH_RETENTION_DAYS: "730"
   ANALYTICS_VIEW_RETENTION_DAYS: "90"

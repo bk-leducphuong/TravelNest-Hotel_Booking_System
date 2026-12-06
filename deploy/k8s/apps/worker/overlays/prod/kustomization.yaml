@@ -10,5 +10,7 @@ images:
     # Managed by Argo CD Image Updater: rewritten to an immutable
     # sha-<commit> tag. Do not hand-edit unless Image Updater is disabled.
     newTag: sha-113068f
+patches:
+  - path: deployment-patch.yaml
 generators:
   - secret-generator.yaml

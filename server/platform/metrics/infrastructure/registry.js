@@ -114,6 +114,19 @@ function createMetrics({ collectDefault = true } = {}) {
     registers: [registry],
   });
 
+  const keycloakSyncUnresolved = new client.Gauge({
+    name: 'keycloak_user_sync_unresolved_issues',
+    help: 'Unresolved Keycloak/MySQL user drift issues from the last sync run',
+    registers: [registry],
+  });
+
+  const keycloakSyncRepairs = new client.Counter({
+    name: 'keycloak_user_sync_repairs_total',
+    help: 'Safe Keycloak/MySQL user drift repairs, labelled by action',
+    labelNames: ['action'],
+    registers: [registry],
+  });
+
   const analyticsLocationEvents = new client.Counter({
     name: 'analytics_location_events_total',
     help: 'Geolocation funnel events, labelled by event, source and outcome',
@@ -141,6 +154,8 @@ function createMetrics({ collectDefault = true } = {}) {
     notificationEvents,
     notificationDeliveries,
     notificationOutstanding,
+    keycloakSyncUnresolved,
+    keycloakSyncRepairs,
     analyticsLocationEvents,
     analyticsDirectionsClicks,
   };

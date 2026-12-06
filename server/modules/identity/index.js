@@ -8,6 +8,7 @@ const {
 } = require('./application/user.helpers');
 const userRepository = require('./infrastructure/user.repository');
 const keycloakUserInfoService = require('./infrastructure/keycloak-userinfo.client');
+const keycloakUserSync = require('./jobs/keycloakUserSync');
 const authRoutes = require('./api/auth.routes');
 const userRoutes = require('./api/user.routes');
 const hotelStaffAdminRoutes = require('./api/hotel-staff.routes');
@@ -66,6 +67,9 @@ module.exports = {
 
   // Keycloak userinfo client (used by the auth middleware).
   keycloak: keycloakUserInfoService,
+
+  // Repeatable Keycloak ↔ MySQL user reconciliation.
+  jobs: { keycloakUserSync },
 
   // User role/permission extraction (used by the realtime socket auth).
   extractUserRoles,

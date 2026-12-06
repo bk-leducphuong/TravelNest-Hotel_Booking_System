@@ -404,6 +404,10 @@ class AuthRepository {
     await Users.update({ last_login_at: new Date() }, { where: { id: userId } });
   }
 
+  async updateStatus(userId, status) {
+    await Users.update({ status }, { where: { id: userId } });
+  }
+
   /**
    * Get user with roles and hotel context
    * @param {string} userId - User ID

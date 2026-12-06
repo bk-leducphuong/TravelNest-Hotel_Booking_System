@@ -4,18 +4,34 @@ const { Op } = require('sequelize');
 
 const db = require('../../../models');
 
-const MANAGED_ROLE_NAMES = ['user', 'admin', 'support_agent'];
+const {
+  MANAGED_GLOBAL_ROLES,
+  PLACEHOLDER_OWNER_EMAIL_PATTERN,
+  isPlaceholderOwnerEmail,
+  normalizeEmail,
+} = require('../../../modules/identity/domain/keycloak-sync-rules');
 
-async function fetchSourceUsers({ email = null, limit = null } = {}) {
-  const where = {};
+const MANAGED_ROLE_NAMES = MANAGED_GLOBAL_ROLES;
+
+async function fetchSourceUsers({
+  email = null,
+  limit = null,
+  offset = 0,
+  includePlaceholders = false,
+} = {}) {
+  const conditions = [];
   if (email) {
-    where.email = email.toLowerCase();
+    conditions.push({ email: normalizeEmail(email) });
+  }
+  if (!includePlaceholders) {
+    conditions.push({ email: { [Op.notLike]: PLACEHOLDER_OWNER_EMAIL_PATTERN } });
   }
 
   const users = await db.users.findAll({
-    where,
+    where: conditions.length > 0 ? { [Op.and]: conditions } : {},
     order: [['created_at', 'ASC']],
     limit: limit || undefined,
+    offset: offset || undefined,
     include: [
       {
         model: db.auth_accounts,
@@ -39,7 +55,7 @@ async function fetchSourceUsers({ email = null, limit = null } = {}) {
 
   return users.map((user) => {
     const plainUser = user.get({ plain: true });
-    const normalizedEmail = plainUser.email?.trim().toLowerCase() || null;
+    const normalizedEmail = normalizeEmail(plainUser.email);
     const managedRoles = (plainUser.roles || [])
       .map((entry) => entry.role?.name)
       .filter((roleName) => MANAGED_ROLE_NAMES.includes(roleName));
@@ -78,7 +94,7 @@ async function findDuplicateEmails({ email = null } = {}) {
 
   const counts = new Map();
   for (const row of rows) {
-    const normalizedEmail = row.email?.trim().toLowerCase();
+    const normalizedEmail = normalizeEmail(row.email);
     if (!normalizedEmail) {
       continue;
     }
@@ -96,7 +112,9 @@ async function closeSource() {
 
 module.exports = {
   MANAGED_ROLE_NAMES,
+  PLACEHOLDER_OWNER_EMAIL_PATTERN,
   closeSource,
   fetchSourceUsers,
   findDuplicateEmails,
+  isPlaceholderOwnerEmail,
 };
