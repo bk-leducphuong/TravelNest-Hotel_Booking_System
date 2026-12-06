@@ -35,6 +35,7 @@ data:
   KEYCLOAK_SYNC_BATCH_SIZE: "500"
   KEYCLOAK_SYNC_MAX_BATCHES: "100"
   KEYCLOAK_SYNC_DRY_RUN: "false"
+  KEYCLOAK_SYNC_CREATE_UNBOUND: "true"
   KEYCLOAK_SYNC_MISSING_USER_POLICY: "recreate"
   KEYCLOAK_SYNC_DEACTIVATE_DISABLED: "false"
   # Analytics retention purge (hourly in the worker).

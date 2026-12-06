@@ -83,12 +83,12 @@ function logSummary(summary, reportPath) {
   const payload = {
     event: 'keycloak_user_sync',
     scanned: summary.scanned,
-    skippedPlaceholders: summary.skippedPlaceholders,
     repaired: summary.repaired,
     wouldRepair: summary.wouldRepair,
     unresolved: summary.unresolved,
     failed: summary.failed,
     dryRun: summary.dryRun,
+    createUnbound: summary.createUnbound,
     durationMs: summary.durationMs,
     reportPath,
     issues: summary.issues.slice(0, 50),
@@ -124,7 +124,7 @@ async function processKeycloakUserSync() {
   const batchId = new Date().toISOString().replace(/[:.]/g, '-');
   const summary = await runKeycloakUserSync({
     adminClient,
-    fetchUsers: (options) => fetchSourceUsers({ ...options, includePlaceholders: false }),
+    fetchUsers: (options) => fetchSourceUsers(options),
     migrateUser: (args) =>
       migrateSingleUser({
         ...args,
@@ -137,9 +137,15 @@ async function processKeycloakUserSync() {
     batchSize: settings.getBatchSize(),
     maxBatches: settings.getMaxBatches(),
     dryRun: settings.isDryRun(),
+    createUnbound: settings.shouldCreateUnbound(),
     missingUserPolicy: settings.getMissingUserPolicy(),
     deactivateDisabled: settings.shouldDeactivateDisabled(),
     batchId,
+    onProgress: (progress) =>
+      logger.info(
+        { event: 'keycloak_user_sync_progress', ...progress },
+        'Keycloak user sync progress'
+      ),
   });
 
   summary.batchId = batchId;

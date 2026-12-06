@@ -1,8 +1,4 @@
-const {
-  MANAGED_GLOBAL_ROLES,
-  isPlaceholderOwnerEmail,
-  normalizeEmail,
-} = require('../domain/keycloak-sync-rules');
+const { MANAGED_GLOBAL_ROLES, normalizeEmail } = require('../domain/keycloak-sync-rules');
 
 /**
  * Reconcile local users with Keycloak.
@@ -11,12 +7,11 @@ const {
  *  - bind an unbound local user to an existing Keycloak account with the same email
  *  - recreate a bound Keycloak user that has disappeared (configurable)
  *  - add missing managed realm roles (`user`, `admin`, `support_agent`)
+ *  - optionally create a Keycloak account for an unbound local user
  *  - optionally deactivate local users whose Keycloak account is disabled
  *
  * Never automatic:
- *  - create a Keycloak user for an unbound local user (report only)
  *  - change an email, remove roles, delete users, or reactivate local users
- *  - touch `catalog+<hotelId>@travelnest.local` placeholder owners
  */
 
 const MAX_ISSUES = 500;
@@ -204,12 +199,39 @@ async function syncUnboundUser(context, summary, user, email) {
   }
 
   if (matches.length === 0) {
-    issue(
-      summary,
-      user,
-      'UNBOUND_LOCAL_USER',
-      'Local user has no Keycloak account; not created automatically'
-    );
+    if (!context.createUnbound) {
+      issue(
+        summary,
+        user,
+        'UNBOUND_LOCAL_USER',
+        'Local user has no Keycloak account; creation is disabled'
+      );
+      return;
+    }
+
+    if (context.dryRun) {
+      repair(summary, context, 'create_unbound', user);
+      return;
+    }
+
+    const result = await context.migrateUser({
+      sourceUser: user,
+      adminClient: context.adminClient,
+      bindKeycloakUserId: context.bindKeycloakUserId,
+      dryRun: false,
+      roleCache: context.roleCache,
+      batchId: context.batchId,
+    });
+
+    if (['created', 'bound_existing', 'skipped'].includes(result?.status)) {
+      repair(summary, context, 'create_unbound', user, {
+        keycloakUserId: result.keycloakUserId || null,
+      });
+    } else {
+      issue(summary, user, 'KEYCLOAK_CREATE_FAILED', 'Could not create Keycloak account', {
+        result,
+      });
+    }
     return;
   }
 
@@ -248,9 +270,11 @@ async function runKeycloakUserSync({
   batchSize = 500,
   maxBatches = 100,
   dryRun = false,
+  createUnbound = false,
   missingUserPolicy = 'recreate',
   deactivateDisabled = false,
   batchId = new Date().toISOString(),
+  onProgress = null,
 } = {}) {
   if (!adminClient) throw new Error('Keycloak admin client is required');
   if (typeof fetchUsers !== 'function') throw new Error('fetchUsers dependency is required');
@@ -260,7 +284,6 @@ async function runKeycloakUserSync({
 
   const summary = {
     scanned: 0,
-    skippedPlaceholders: 0,
     repaired: 0,
     wouldRepair: 0,
     unresolved: 0,
@@ -275,6 +298,7 @@ async function runKeycloakUserSync({
     bindKeycloakUserId,
     updateStatus,
     dryRun,
+    createUnbound: Boolean(createUnbound),
     missingUserPolicy: policy,
     deactivateDisabled,
     roleCache: new Map(),
@@ -290,11 +314,6 @@ async function runKeycloakUserSync({
 
     for (const user of users) {
       summary.scanned += 1;
-
-      if (isPlaceholderOwnerEmail(user.email)) {
-        summary.skippedPlaceholders += 1;
-        continue;
-      }
 
       const email = normalizeEmail(user.email);
       if (!email) {
@@ -325,12 +344,25 @@ async function runKeycloakUserSync({
     }
 
     offset += users.length;
+
+    if (typeof onProgress === 'function') {
+      onProgress({
+        scanned: summary.scanned,
+        repaired: summary.repaired,
+        wouldRepair: summary.wouldRepair,
+        unresolved: summary.unresolved,
+        failed: summary.failed,
+        offset,
+      });
+    }
+
     if (users.length < batchSize) break;
   }
 
   summary.durationMs = Date.now() - started;
   summary.finishedAt = new Date().toISOString();
   summary.dryRun = dryRun;
+  summary.createUnbound = Boolean(createUnbound);
   summary.missingUserPolicy = policy;
   summary.deactivateDisabled = Boolean(deactivateDisabled);
 

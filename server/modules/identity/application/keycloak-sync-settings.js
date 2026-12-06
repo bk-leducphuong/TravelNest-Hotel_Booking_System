@@ -46,6 +46,10 @@ function getMissingUserPolicy() {
   return MISSING_USER_POLICIES.includes(value) ? value : 'recreate';
 }
 
+function shouldCreateUnbound() {
+  return parseBoolean(process.env.KEYCLOAK_SYNC_CREATE_UNBOUND, false);
+}
+
 function shouldDeactivateDisabled() {
   return parseBoolean(process.env.KEYCLOAK_SYNC_DEACTIVATE_DISABLED, false);
 }
@@ -87,5 +91,6 @@ module.exports = {
   isConfigured,
   isDryRun,
   isEnabled,
+  shouldCreateUnbound,
   shouldDeactivateDisabled,
 };

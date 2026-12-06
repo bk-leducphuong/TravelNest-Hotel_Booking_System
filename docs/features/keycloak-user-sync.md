@@ -10,18 +10,21 @@ MySQL users with the Keycloak realm. It reuses the reviewed CLI helpers in
 - Recreate a bound Keycloak user that no longer exists
   (`KEYCLOAK_SYNC_MISSING_USER_POLICY=recreate`), or deactivate/report instead.
 - Add missing managed realm roles (`user`, `admin`, `support_agent`).
+- Create a Keycloak account for an unbound local user when
+  `KEYCLOAK_SYNC_CREATE_UNBOUND=true` (default off; reports
+  `UNBOUND_LOCAL_USER` otherwise).
 - Optionally deactivate local users whose Keycloak account is disabled
   (`KEYCLOAK_SYNC_DEACTIVATE_DISABLED=true`; default off).
 
+Catalog owners are ordinary unbound users. When `KEYCLOAK_SYNC_CREATE_UNBOUND`
+is enabled, they get a Keycloak account using their
+`catalog+<hotelId>@travelnest.local` email. No email is deliverable and the
+accounts are inert until a real owner claims the hotel; that is intentional.
+
 ## Never automatic
 
-- Creating a Keycloak user for an unbound local user with no matching email
-  (reported as `UNBOUND_LOCAL_USER`).
 - Changing emails, removing Keycloak roles, deleting users, or reactivating
   locally inactive users.
-- Touching `catalog+<hotelId>@travelnest.local` placeholder owners. The shared
-  user query excludes them by default, so the manual
-  `keycloak:migrate-users` / `keycloak:audit-users` scripts exclude them too.
 
 ## Configuration
 
@@ -32,6 +35,7 @@ MySQL users with the Keycloak realm. It reuses the reviewed CLI helpers in
 | `KEYCLOAK_SYNC_BATCH_SIZE` | `500` | Local users per batch |
 | `KEYCLOAK_SYNC_MAX_BATCHES` | `100` | Batch safety cap |
 | `KEYCLOAK_SYNC_DRY_RUN` | `false` | Report would-repairs without writing |
+| `KEYCLOAK_SYNC_CREATE_UNBOUND` | `false` | Create Keycloak accounts for unbound local users |
 | `KEYCLOAK_SYNC_MISSING_USER_POLICY` | `recreate` | `recreate`, `deactivate`, or `report` |
 | `KEYCLOAK_SYNC_DEACTIVATE_DISABLED` | `false` | Deactivate local users when Keycloak is disabled |
 | `KEYCLOAK_SYNC_REPORT_DIR` | `server/logs/keycloak-sync` | JSON report export directory |

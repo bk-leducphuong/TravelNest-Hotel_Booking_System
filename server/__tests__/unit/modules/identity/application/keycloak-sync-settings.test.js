@@ -6,6 +6,7 @@ const MANAGED_KEYS = [
   'KEYCLOAK_SYNC_BATCH_SIZE',
   'KEYCLOAK_SYNC_MAX_BATCHES',
   'KEYCLOAK_SYNC_DRY_RUN',
+  'KEYCLOAK_SYNC_CREATE_UNBOUND',
   'KEYCLOAK_SYNC_MISSING_USER_POLICY',
   'KEYCLOAK_SYNC_DEACTIVATE_DISABLED',
   'KEYCLOAK_SYNC_REPORT_DIR',
@@ -42,6 +43,7 @@ describe('keycloak sync settings', () => {
     expect(settings.getBatchSize()).toBe(500);
     expect(settings.getMaxBatches()).toBe(100);
     expect(settings.isDryRun()).toBe(false);
+    expect(settings.shouldCreateUnbound()).toBe(false);
     expect(settings.getMissingUserPolicy()).toBe('recreate');
     expect(settings.shouldDeactivateDisabled()).toBe(false);
   });
@@ -51,6 +53,7 @@ describe('keycloak sync settings', () => {
     process.env.KEYCLOAK_SYNC_INTERVAL_MS = '60000';
     process.env.KEYCLOAK_SYNC_BATCH_SIZE = '25';
     process.env.KEYCLOAK_SYNC_DRY_RUN = 'yes';
+    process.env.KEYCLOAK_SYNC_CREATE_UNBOUND = 'true';
     process.env.KEYCLOAK_SYNC_MISSING_USER_POLICY = 'nonsense';
     process.env.KEYCLOAK_SYNC_DEACTIVATE_DISABLED = '1';
 
@@ -58,6 +61,7 @@ describe('keycloak sync settings', () => {
     expect(settings.getIntervalMs()).toBe(60000);
     expect(settings.getBatchSize()).toBe(25);
     expect(settings.isDryRun()).toBe(true);
+    expect(settings.shouldCreateUnbound()).toBe(true);
     expect(settings.getMissingUserPolicy()).toBe('recreate');
     expect(settings.shouldDeactivateDisabled()).toBe(true);
   });

@@ -39,18 +39,26 @@ async function run(users, options = {}) {
 }
 
 describe('keycloak user sync service', () => {
-  it('never touches catalog placeholder owners', async () => {
-    const placeholder = user({
+  it('treats catalog owners as normal unbound users and creates them when enabled', async () => {
+    const catalogOwner = user({
       email: 'catalog+hotel-1@travelnest.local',
       keycloak_user_id: null,
     });
-    const { summary, client } = await run([placeholder]);
+    const client = adminClient({ findUsersByEmail: jest.fn().mockResolvedValue([]) });
+    const migrateUser = jest
+      .fn()
+      .mockResolvedValue({ status: 'created', keycloakUserId: 'kc-catalog' });
 
-    expect(summary.scanned).toBe(1);
-    expect(summary.skippedPlaceholders).toBe(1);
-    expect(summary.repaired).toBe(0);
-    expect(client.findUsersByEmail).not.toHaveBeenCalled();
-    expect(client.getUserById).not.toHaveBeenCalled();
+    const { summary } = await run([catalogOwner], {
+      adminClient: client,
+      migrateUser,
+      createUnbound: true,
+    });
+
+    expect(migrateUser).toHaveBeenCalledTimes(1);
+    expect(summary.repaired).toBe(1);
+    expect(summary.repairs[0]).toMatchObject({ action: 'create_unbound' });
+    expect(summary.unresolved).toBe(0);
   });
 
   it('binds an unbound local user to an existing Keycloak email', async () => {

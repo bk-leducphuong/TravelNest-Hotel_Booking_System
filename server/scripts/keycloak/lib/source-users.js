@@ -6,29 +6,14 @@ const db = require('../../../models');
 
 const {
   MANAGED_GLOBAL_ROLES,
-  PLACEHOLDER_OWNER_EMAIL_PATTERN,
-  isPlaceholderOwnerEmail,
   normalizeEmail,
 } = require('../../../modules/identity/domain/keycloak-sync-rules');
 
 const MANAGED_ROLE_NAMES = MANAGED_GLOBAL_ROLES;
 
-async function fetchSourceUsers({
-  email = null,
-  limit = null,
-  offset = 0,
-  includePlaceholders = false,
-} = {}) {
-  const conditions = [];
-  if (email) {
-    conditions.push({ email: normalizeEmail(email) });
-  }
-  if (!includePlaceholders) {
-    conditions.push({ email: { [Op.notLike]: PLACEHOLDER_OWNER_EMAIL_PATTERN } });
-  }
-
+async function fetchSourceUsers({ email = null, limit = null, offset = 0 } = {}) {
   const users = await db.users.findAll({
-    where: conditions.length > 0 ? { [Op.and]: conditions } : {},
+    where: email ? { email: normalizeEmail(email) } : {},
     order: [['created_at', 'ASC']],
     limit: limit || undefined,
     offset: offset || undefined,
@@ -112,9 +97,7 @@ async function closeSource() {
 
 module.exports = {
   MANAGED_ROLE_NAMES,
-  PLACEHOLDER_OWNER_EMAIL_PATTERN,
   closeSource,
   fetchSourceUsers,
   findDuplicateEmails,
-  isPlaceholderOwnerEmail,
 };
