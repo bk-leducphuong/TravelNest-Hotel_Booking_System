@@ -76,12 +76,7 @@ describe('catalog/application/guest/formatters', () => {
       id: 7,
       ratingOverall: 9,
       title: 'Great',
-      user: {
-        id: 1,
-        firstName: 'A',
-        profilePictureUrl: 'avatars/a.jpg',
-        country: 'VN',
-      },
+      user: { id: 1, firstName: 'A', country: 'VN' },
       reply: { comment: 'thanks', createdAt: '2030-01-01' },
       media: [{ id: 2, type: 'image', url: 'x.jpg' }],
     });
