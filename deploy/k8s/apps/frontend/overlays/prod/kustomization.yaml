@@ -9,4 +9,4 @@ images:
     newName: docker.io/leducphuong/travelnest-frontend
     # Managed by Argo CD Image Updater: rewritten to an immutable
     # sha-<commit> tag. Do not hand-edit unless Image Updater is disabled.
-    newTag: sha-6029b68
+    newTag: sha-2d5c874
