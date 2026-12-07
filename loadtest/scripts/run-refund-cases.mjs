@@ -12,7 +12,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   parseFlags,
@@ -22,9 +22,10 @@ import {
   writeJson,
 } from "../lib/runtime.mjs";
 import { validateFinancialFixture } from "../lib/financial-fixture.mjs";
+import { parseJournal } from "../lib/provider-journal.mjs";
 
 const BOOLEANS = ["help", "dry-run"];
-const CASES = ["duplicate-cancel"];
+const CASES = ["duplicate-cancel", "lost-response"];
 
 function usage(message) {
   if (message) process.stderr.write(`run-refund-cases: ${message}\n`);
@@ -161,6 +162,63 @@ async function duplicateCancel({ api, booking, concurrency }) {
   };
 }
 
+async function lostResponse({ api, booking, fixture }) {
+  const quote = await api(
+    "GET",
+    `/api/v1/bookings/${booking.id}/cancellation-quote`,
+  );
+  if (quote.status !== 200 || !quote.body?.data?.quoteId) {
+    throw new Error(`cancellation quote failed (${quote.status})`);
+  }
+  const quoteBody = quote.body.data;
+  const cancel = await api("DELETE", `/api/v1/bookings/${booking.id}`, {
+    quoteId: quoteBody.quoteId,
+  });
+  if (cancel.status !== 200) {
+    throw new Error(
+      `cancellation failed (${cancel.status}): ${cancel.body?.error?.code ?? "unknown"}`,
+    );
+  }
+
+  const refund = await waitForRefund(api, booking.id, Date.now() + 120000);
+
+  let journal = [];
+  try {
+    journal = parseJournal(readFileSync(fixture.provider.journalPath, "utf8"));
+  } catch {
+    journal = [];
+  }
+  const lost = journal.filter(
+    (entry) =>
+      entry.kind === "effect" &&
+      entry.objectType === "refund" &&
+      entry.outcome === "accepted-lost-response" &&
+      entry.metadata?.booking_id === String(booking.id),
+  );
+  const effects = journal.filter(
+    (entry) =>
+      entry.kind === "effect" &&
+      entry.objectType === "refund" &&
+      entry.metadata?.booking_id === String(booking.id),
+  );
+
+  return {
+    case: "lost-response",
+    bookingId: booking.id,
+    quote: {
+      eligibility: quoteBody.eligibility,
+      refundAmount: quoteBody.refundAmount,
+    },
+    lostEffects: lost.length,
+    providerEffects: effects.length,
+    refund,
+    ok:
+      lost.length === 1 &&
+      effects.length === 1 &&
+      refund?.refund?.status === "succeeded",
+  };
+}
+
 async function main(argv) {
   const { flags, error } = parseFlags(argv, { booleans: BOOLEANS });
   if (error) return usage(error);
@@ -214,7 +272,9 @@ async function main(argv) {
   const result =
     caseName === "duplicate-cancel"
       ? await duplicateCancel({ api, booking, concurrency })
-      : null;
+      : caseName === "lost-response"
+        ? await lostResponse({ api, booking, fixture })
+        : null;
 
   mkdirSync(outDir, { recursive: true });
   writeJson(path.join(outDir, "case.json"), {

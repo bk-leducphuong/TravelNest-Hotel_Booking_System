@@ -523,9 +523,11 @@ AUTH_TOKEN=... make loadtest-refund-case CASE=duplicate-cancel \
 ```
 
 It requires one non-replay success, accepted replays/conflicts, one refund and
-one provider effect, then runs the same independent verifier. Use an isolated
-worker/database; a shared worker that scans all due refunds can claim the test
-obligation with the wrong provider configuration.
+one provider effect, then runs the same independent verifier. `CASE=lost-response`
+needs a simulator started with `refunds.sequence: ["accept-lost-response"]`; the
+provider accepts and drops the response, and the worker must reconcile one
+effect. Use an isolated worker/database; a shared worker that scans all due
+refunds can claim the test obligation with the wrong provider configuration.
 
 ### Faults and mixed workloads
 

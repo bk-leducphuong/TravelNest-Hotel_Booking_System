@@ -301,8 +301,12 @@ AUTH_TOKEN=... make loadtest-refund-case CASE=duplicate-cancel \
 
 It fires five concurrent cancellations with one quote and requires exactly one
 non-replay success, one refund/provider effect and a clean independent
-verification. The shared dev worker must not scan the test schema; use an
-isolated database/Redis worker for financial cases.
+verification. `CASE=lost-response` instead starts the simulator with
+`refunds.sequence: ["accept-lost-response"]`: the provider accepts the refund and
+drops the response, then the worker must reconcile the same external effect
+without a duplicate. Use an isolated worker/database; a shared worker that scans
+all due refunds can claim the test obligation with the wrong provider
+configuration.
 
 ## Faults and mixed runs
 
