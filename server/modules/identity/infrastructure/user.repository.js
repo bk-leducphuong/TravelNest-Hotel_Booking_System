@@ -17,6 +17,11 @@ const {
  */
 
 class UserRepository {
+  /** Users that still need a Keycloak account (excludes soft-deleted users). */
+  async countWithoutKeycloakId() {
+    return await Users.count({ where: { keycloak_user_id: null } });
+  }
+
   /**
    * Find user by ID
    */

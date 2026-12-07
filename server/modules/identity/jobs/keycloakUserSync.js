@@ -7,6 +7,7 @@ const logger = require('@config/logger.config');
 const { getMetrics } = require('@platform/metrics');
 
 const authRepository = require('../infrastructure/auth.repository');
+const userRepository = require('../infrastructure/user.repository');
 const settings = require('../application/keycloak-sync-settings');
 const { runKeycloakUserSync } = require('../application/keycloak-user-sync.service');
 const { normalizeEmail } = require('../domain/keycloak-sync-rules');
@@ -147,6 +148,18 @@ async function processKeycloakUserSync() {
         'Keycloak user sync progress'
       ),
   });
+
+  // A silent pagination/metadata gap must not look like a clean sync.
+  if (!settings.isDryRun() && settings.shouldCreateUnbound()) {
+    const remaining = await userRepository.countWithoutKeycloakId();
+    if (remaining > 0) {
+      summary.unresolved += 1;
+      summary.issues.push({
+        code: 'SYNC_INCOMPLETE',
+        message: `${remaining} local user(s) still have no Keycloak id after sync`,
+      });
+    }
+  }
 
   summary.batchId = batchId;
   const reportPath = writeReport(summary);

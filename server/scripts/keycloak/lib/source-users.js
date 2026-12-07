@@ -14,7 +14,12 @@ const MANAGED_ROLE_NAMES = MANAGED_GLOBAL_ROLES;
 async function fetchSourceUsers({ email = null, limit = null, offset = 0 } = {}) {
   const users = await db.users.findAll({
     where: email ? { email: normalizeEmail(email) } : {},
-    order: [['created_at', 'ASC']],
+    // `id` is the tie-breaker. Timestamps are not unique (bulk inserts share
+    // them), and an unstable sort makes LIMIT/OFFSET pagination skip rows.
+    order: [
+      ['created_at', 'ASC'],
+      ['id', 'ASC'],
+    ],
     limit: limit || undefined,
     offset: offset || undefined,
     include: [
