@@ -46,7 +46,9 @@ export const options = {
   scenarios: {
     refund: {
       executor: "shared-iterations",
-      vus: cfg.peakVus,
+      // shared-iterations requires at least as many iterations as VUs. A tiny
+      // fixture (1-2 bookings) must not fail configuration validation.
+      vus: Math.max(1, Math.min(cfg.peakVus || 1, iterations)),
       iterations,
       maxDuration: cfg.duration,
       gracefulStop: "10s",
