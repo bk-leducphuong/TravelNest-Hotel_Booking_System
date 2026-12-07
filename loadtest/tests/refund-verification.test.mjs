@@ -28,7 +28,7 @@ function journalFor(refund) {
       objectType: "refund",
       objectId: `re_${refund.id}`,
       idempotencyKey: `refund-${refund.id}`,
-      amount: refund.amount,
+      amount: Math.round(refund.amount * 100),
       currency: refund.currency,
       metadata: { refund_record_id: refund.id },
       outcome: "created",

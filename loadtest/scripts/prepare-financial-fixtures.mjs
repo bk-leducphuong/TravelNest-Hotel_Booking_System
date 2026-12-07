@@ -25,6 +25,7 @@ import {
   writeJson,
 } from "../lib/runtime.mjs";
 import { validateFixture } from "../lib/fixture.mjs";
+import { utcStamp } from "../lib/dates.mjs";
 
 const BOOLEANS = ["help", "dry-run"];
 const UUID_RE =
@@ -155,6 +156,9 @@ async function main(argv) {
     );
   }
   const api = apiClient({ baseUrl, token, bypassToken });
+  // A new preparation attempt is a new logical fixture run; reusing the base
+  // fixture's idempotency key would collide with the previous attempt's body.
+  const keyStamp = utcStamp();
   const bookings = [];
   const failures = [];
 
@@ -182,7 +186,7 @@ async function main(argv) {
       "POST",
       "/api/v1/bookings",
       { holdId },
-      { "Idempotency-Key": `financial-${runId}-${index}` },
+      { "Idempotency-Key": `financial-${runId}-${keyStamp}-${index}` },
     );
     const bookingId = booking.body?.data?.bookingId;
     const bookingCode =

@@ -31,12 +31,12 @@ tmp_dir="$(mktemp -d)"
 creds_file="${tmp_dir}/credentials.json"
 trap 'rm -rf "${tmp_dir}"' EXIT
 
-resolved="$(node "${SCRIPT_DIR}/resolve-experiment.mjs" "$@" --suite refund --credentials-file "${creds_file}")"
+resolved="$(node "${SCRIPT_DIR}/resolve-experiment.mjs" "$@" --suite refund --provider-mode simulator --credentials-file "${creds_file}")"
 jqget() { jq -r "$1" <<<"${resolved}"; }
 creds() { jq -r "$1" <"${creds_file}"; }
 
 if [[ "$(jqget '.config.dryRun')" == "true" ]]; then
-  node "${SCRIPT_DIR}/resolve-experiment.mjs" --describe "$@" --suite refund
+  node "${SCRIPT_DIR}/resolve-experiment.mjs" --describe "$@" --suite refund --provider-mode simulator
   fixture_rel="$(jqget '.config.fixture')"
   if [[ -n "${fixture_rel}" && -f "${REPO_ROOT}/${fixture_rel}" ]]; then
     node -e '

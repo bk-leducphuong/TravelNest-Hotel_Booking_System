@@ -229,7 +229,8 @@ export function verifyRefundRun({
     journal,
     obligations: refunds.map((refund) => ({
       id: refund.id,
-      amount: refund.amount,
+      // Stripe amounts are minor units; the local refund row is major units.
+      amount: Math.round(Number(refund.amount) * 100),
       currency: refund.currency,
       match: {
         metadataKey: "refund_record_id",
