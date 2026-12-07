@@ -53,6 +53,18 @@ and correctness dimensions are assessable; the bottleneck explanation is not.
   ledger without reusing the service that performed the refund.
 - The shared dev worker was not part of the path.
 
+## Focused correctness cases
+
+| Case | Run | Result |
+| --- | --- | --- |
+| Duplicate cancellation | `refund-case-duplicate-cancel-1796685108813` | 5 concurrent cancels: 1 initial success, 4 idempotent replays; 1 refund, 1 provider effect, 0 verifier failures |
+| Accepted refund, lost response | `refund-case-lost-response-1796685281838` | 1 `accepted-lost-response` effect total, refund settled `succeeded`, 1 provider effect, 0 verifier failures |
+
+Both ran on isolated schemas/Redis databases with their own worker; the shared
+dev worker was not involved. The lost-response case used the simulator's
+`refunds.sequence: ["accept-lost-response"]`, which persists the refund and drops
+the HTTP response; the worker reconciled the same effect on retry.
+
 ## Limits
 
 - One booking, one refund, one run. This is a mechanics/correctness check, not a
