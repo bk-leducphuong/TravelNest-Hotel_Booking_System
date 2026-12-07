@@ -118,6 +118,8 @@ export function buildManifest({
       replicas: deployment.replicas ?? null,
       resources: deployment.resources ?? null,
       revision: deployment.revision ?? null,
+      image: deployment.image ?? null,
+      observedAt: deployment.observedAt ?? null,
       note:
         deployment.note ??
         "not observed by this run; do not read checked-in manifests as observed deployment state",
@@ -135,6 +137,8 @@ export function buildManifest({
       telemetry: null,
       // Derived steady-state/recovery/repeat evidence.
       analysis: null,
+      // Per-replica traffic evidence from Grafana.
+      trafficSpread: null,
       // Explicit lab faults recorded by `scripts/record-fault.mjs`.
       faults: null,
     },

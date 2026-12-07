@@ -524,3 +524,9 @@ The VPS is a single CAX21 with one API replica capped at 1 CPU, sharing the box
 with MySQL, Redis and Keycloak. A load test tells you where
 _that_ deployment bends. It is not a capacity plan, and it does not replace
 traffic from real users — there are none.
+
+Scaling variants can be measured against prod itself (there is no staging):
+see [`RUNBOOK.md`](./RUNBOOK.md#scaling-on-prod-gitops-only-no-staging). Those
+numbers describe **same-host replication** on this four-core box with a shared
+128 MiB-buffer-pool MySQL, not unlimited cluster scalability, and each variant is
+a GitOps commit to the prod overlay.

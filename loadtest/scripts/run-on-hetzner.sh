@@ -172,6 +172,17 @@ printf '%s' "${resolved}" | jq -c '.config' |
     --generator-json "$(jq -nc --arg type "${SERVER_TYPE}" --arg location "${LOCATION}" \
       '{serverType: $type, location: $location}')" >/dev/null
 
+# Verified deployment state is recorded for remote runs too; scaling comparisons
+# read it from the manifest. Same contract and validation as scripts/run.sh.
+if [[ -n "${DEPLOYMENT_JSON:-}" ]]; then
+  if ! jq -e . >/dev/null 2>&1 <<<"${DEPLOYMENT_JSON}"; then
+    printf 'DEPLOYMENT_JSON is not valid JSON\n' >&2
+    exit 2
+  fi
+  node "${SCRIPT_DIR}/run-record.mjs" update --run-dir "${result_dir}" \
+    --patch-json "{\"deployment\": ${DEPLOYMENT_JSON}}" >/dev/null
+fi
+
 printf 'creating %s (%s, %s) in %s...\n' "${SERVER_NAME}" "${SERVER_TYPE}" "${image}" "${LOCATION}"
 hcloud server create \
   --name "${SERVER_NAME}" \

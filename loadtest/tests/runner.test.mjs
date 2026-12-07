@@ -138,6 +138,70 @@ test('secrets are never printed by the resolver or by --describe', () => {
   }
 });
 
+test('the prod fallback maps RATE_LIMIT_BYPASS_TOKEN to BYPASS_TOKEN', () => {
+  const dir = tempDir();
+  const secretsFile = path.join(dir, 'prod.env');
+  const credentialsFile = path.join(dir, 'credentials.json');
+  writeFileSync(
+    secretsFile,
+    ['RATE_LIMIT_BYPASS_TOKEN=prod-bypass-secret', 'STRIPE_SECRET_KEY=sk_test_prodsecret'].join('\n')
+  );
+
+  const result = node(
+    [
+      path.join(SCRIPTS, 'resolve-experiment.mjs'),
+      '--target',
+      'prod',
+      '--profile',
+      'capacity',
+      '--rate',
+      '5',
+      '--prod-secrets-file',
+      secretsFile,
+      '--credentials-file',
+      credentialsFile,
+    ]
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.config.secrets.bypassToken, true);
+  assert.equal(payload.config.secrets.stripeKey, true);
+  assert.ok(!result.stdout.includes('prod-bypass-secret'));
+
+  const credentials = JSON.parse(readFileSync(credentialsFile, 'utf8'));
+  assert.equal(credentials.bypassToken, 'prod-bypass-secret');
+  assert.equal(credentials.stripeKey, 'sk_test_prodsecret');
+});
+
+test('an exported BYPASS_TOKEN still wins over the prod fallback', () => {
+  const dir = tempDir();
+  const secretsFile = path.join(dir, 'prod.env');
+  const credentialsFile = path.join(dir, 'credentials.json');
+  writeFileSync(secretsFile, 'RATE_LIMIT_BYPASS_TOKEN=prod-bypass-secret\n');
+
+  const result = node(
+    [
+      path.join(SCRIPTS, 'resolve-experiment.mjs'),
+      '--target',
+      'prod',
+      '--profile',
+      'capacity',
+      '--rate',
+      '5',
+      '--prod-secrets-file',
+      secretsFile,
+      '--credentials-file',
+      credentialsFile,
+    ],
+    { env: { BYPASS_TOKEN: 'exported-bypass' } }
+  );
+
+  assert.equal(result.status, 0, result.stderr);
+  const credentials = JSON.parse(readFileSync(credentialsFile, 'utf8'));
+  assert.equal(credentials.bypassToken, 'exported-bypass');
+});
+
 test('an invalid configuration exits 2 before any network activity', () => {
   const noTarget = node([path.join(SCRIPTS, 'resolve-experiment.mjs'), '--profile', 'capacity', '--rate', '5']);
   assert.equal(noTarget.status, 2);

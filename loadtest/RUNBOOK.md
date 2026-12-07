@@ -267,6 +267,62 @@ For the KVM/k3s experiment the API app uses
 replica/CPU patch) and per-pod metrics are collected inside the VM with
 `loadtest/scripts/vm-metrics-scraper.sh`.
 
+### Scaling on prod (GitOps only, no staging)
+
+Prod is the only environment. The four shapes are the same A/B/C/D as the VM
+experiment, applied by a committed patch to
+`deploy/k8s/apps/api/overlays/prod/kustomization.yaml` (never `kubectl scale`).
+**This mutates production; it needs explicit approval and a stated impact.**
+
+| Variant | replicas | cpu limit | memory | impact |
+| --- | --- | --- | --- | --- |
+| A | 1 | `1` | 1Gi | current baseline |
+| B | 1 | `2` | 1Gi | one pod restart; no DB/Socket.IO change |
+| C | 2 | `1` | 1Gi | 20 DB connections; Socket.IO split |
+| D | 4 | `1` | 1Gi | 40 DB connections; Socket.IO split; all 4 cores claimed |
+
+Preconditions:
+
+- Freeze the API image tag for the whole experiment (`sha-<commit>`); merging an
+  unrelated change between variants invalidates the comparison.
+- Generate from Helsinki, not the laptop: `ARGS="--remote"`. The laptop link
+  caps throughput at ~8–12 rps.
+- Confirm the bypass token still exempts the generator (the preflight does this).
+- Accept the two known limits: Socket.IO has **no Redis adapter**, so realtime
+  events do not fan out across replicas; and MySQL shares the same 4-core host
+  with a **128 MiB** InnoDB buffer pool, so the database is the expected ceiling.
+
+Procedure per variant:
+
+```bash
+# 1. Apply the variant patch on a branch, commit, merge to master; Argo syncs.
+#    (patch is the same JSON patch shape as overlays/vm-experiment)
+ssh hetzner 'sudo kubectl -n travelnest rollout status deploy/api --timeout=5m'
+ssh hetzner 'sudo kubectl -n argocd get application travelnest-api'
+
+# 2. Record the OBSERVED deployment; every run in the matrix gets it.
+export DEPLOYMENT_JSON="$(./loadtest/scripts/observe-deployment.mjs --target prod --json)"
+
+# 3. Measure the shared ladder (stops at the first failing rate).
+make loadtest-matrix TARGET=prod VARIANT=A \
+  EXPERIMENT=loadtest/experiments/prod-scaling-shared.json \
+  ARGS="--remote"
+
+# 4. Confirm traffic reached every replica in each run window.
+node loadtest/scripts/check-traffic-spread.mjs --run-dir loadtest/results/<run-id>
+
+# 5. Revert the patch before starting the next variant.
+```
+
+`check-traffic-spread.mjs` queries Grafana for `increase(http_requests_total[window])`
+per pod (requires `gcx`) and writes `traffic-spread.json`; a replica with no
+traffic, or fewer reporting pods than observed replicas, fails the check.
+
+Report the result as **same-host replication**, not cluster scalability: adding
+pods competes for the same four cores and the same database. Capacity gain is
+candidate / baseline at the highest rate that passed for the whole interval;
+if a variant never fails, report a lower bound.
+
 ### One-time setup
 
 ```bash
@@ -898,6 +954,9 @@ reused by later runs.
 | `loadtest/scripts/run-matrix.sh`          | warm-up + rate sweep + boundary repeats             |
 | `loadtest/scripts/resolve-experiment.mjs` | one configuration contract (precedence, validation) |
 | `loadtest/scripts/compare-results.mjs`    | comparability refusal + capacity boundary report    |
+| `loadtest/scripts/observe-deployment.mjs` | read-only prod deployment → `DEPLOYMENT_JSON`       |
+| `loadtest/scripts/check-traffic-spread.mjs`| per-replica traffic evidence from Grafana          |
+| `loadtest/experiments/prod-scaling-shared.json`| A/B/C/D shared ladder for prod               |
 | `loadtest/experiments/`                   | JSON matrix definitions                             |
 | `loadtest/reports/`                       | curated reports and the template                    |
 | `loadtest/results/`                       | per-run artifacts (gitignored)                      |

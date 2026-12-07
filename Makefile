@@ -12,6 +12,7 @@ ARGS ?=
 	loadtest-soak loadtest-spike loadtest-recovery \
 	loadtest-hold-expiry loadtest-financial-fixtures loadtest-refund \
 	loadtest-payout-fixtures loadtest-payout loadtest-provider \
+	loadtest-observe-deployment loadtest-traffic-spread \
 	load-test-read load-test-booking
 
 infra-mysql:
@@ -115,6 +116,8 @@ VUS ?=
 CITY ?=
 DATASET ?=
 TARGET ?=
+VARIANT ?=
+RUN ?=
 RATE ?=
 PEAK_RATE ?=
 EXPERIMENT ?=
@@ -164,7 +167,14 @@ loadtest-capacity:
 
 loadtest-matrix:
 	@./loadtest/scripts/run-matrix.sh \
-		$(if $(TARGET),--target "$(TARGET)") $(if $(EXPERIMENT),--experiment "$(EXPERIMENT)") $(RUN_ARGS)
+		$(if $(TARGET),--target "$(TARGET)") $(if $(EXPERIMENT),--experiment "$(EXPERIMENT)") \
+		$(if $(VARIANT),--variant "$(VARIANT)") $(RUN_ARGS)
+
+loadtest-observe-deployment:
+	@./loadtest/scripts/observe-deployment.mjs --target "$(or $(TARGET),prod)" --json
+
+loadtest-traffic-spread:
+	@node ./loadtest/scripts/check-traffic-spread.mjs --run-dir "$(RUN)"
 
 loadtest-compare:
 	@node ./loadtest/scripts/compare-results.mjs $(ARGS) $(RESULTS)
