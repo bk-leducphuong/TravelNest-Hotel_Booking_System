@@ -1,0 +1,39 @@
+{
+  "default": "success",
+  "slowMs": 500,
+  "throttleRetryAfterSeconds": 1,
+  "payments": {
+    "default": "success",
+    "byScenario": {
+      "decline": "decline",
+      "throttle": "throttle",
+      "slow": "slow",
+      "fail-before-accept": "fail-before-accept",
+      "lost": "accept-lost-response"
+    },
+    "sequence": ["success", "success", "decline", "success"]
+  },
+  "refunds": {
+    "default": "success",
+    "byScenario": {
+      "decline": "decline",
+      "throttle": "throttle",
+      "slow": "slow",
+      "fail-before-accept": "fail-before-accept",
+      "lost": "accept-lost-response"
+    }
+  },
+  "transfers": {
+    "default": "success",
+    "byScenario": {
+      "decline": "decline",
+      "throttle": "throttle",
+      "slow": "slow",
+      "fail-before-accept": "fail-before-accept",
+      "lost": "accept-lost-response"
+    }
+  },
+  "webhooks": {
+    "enabled": false
+  }
+}

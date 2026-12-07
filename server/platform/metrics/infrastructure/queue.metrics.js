@@ -6,8 +6,23 @@ const { getMetrics } = require('./registry');
  * `processedOn` and `finishedOn` are set for each attempt, so this measures the
  * handler itself and excludes time spent waiting in the queue. Failed
  * attempts are recorded with `status="failed"`.
+ *
+ * Queue wait is `processedOn - timestamp`: enqueue (or scheduled delay) to the
+ * start of the attempt. A delayed job legitimately contributes its delay, which
+ * is why the metric is labelled "wait", not "backlog".
  */
-function observeJob(worker, job, status) {
+function observeJob(worker, job, status, metrics = getMetrics()) {
+  const queue = worker.name || 'unknown';
+
+  if (job && typeof job.processedOn === 'number' && typeof job.timestamp === 'number') {
+    const waitSeconds = (job.processedOn - job.timestamp) / 1000;
+    if (Number.isFinite(waitSeconds) && waitSeconds >= 0) {
+      metrics.jobWait.observe({ queue, job_name: job.name || 'unknown' }, waitSeconds);
+    }
+  }
+
+  metrics.jobOutcomes.inc({ queue, status });
+
   if (!job || typeof job.processedOn !== 'number' || typeof job.finishedOn !== 'number') {
     return;
   }
@@ -17,9 +32,9 @@ function observeJob(worker, job, status) {
     return;
   }
 
-  getMetrics().jobDuration.observe(
+  metrics.jobDuration.observe(
     {
-      queue: worker.name || 'unknown',
+      queue,
       job_name: job.name || 'unknown',
       status,
     },
@@ -36,7 +51,7 @@ function observeJob(worker, job, status) {
  * @param {string} [queueName] override when `worker.name` was not set
  * @returns {object} the same worker
  */
-function instrumentWorker(worker, queueName) {
+function instrumentWorker(worker, queueName, metrics = getMetrics()) {
   if (!worker || typeof worker.on !== 'function' || worker.__travelnestMetricsInstrumented) {
     return worker;
   }
@@ -45,8 +60,11 @@ function instrumentWorker(worker, queueName) {
     worker.name = queueName;
   }
 
-  worker.on('completed', (job) => observeJob(worker, job, 'completed'));
-  worker.on('failed', (job) => observeJob(worker, job, 'failed'));
+  worker.on('completed', (job) => observeJob(worker, job, 'completed', metrics));
+  worker.on('failed', (job) => observeJob(worker, job, 'failed', metrics));
+  worker.on('stalled', () => {
+    metrics.jobOutcomes.inc({ queue: worker.name || 'unknown', status: 'stalled' });
+  });
 
   worker.__travelnestMetricsInstrumented = true;
 

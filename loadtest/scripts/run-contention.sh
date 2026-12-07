@@ -232,6 +232,12 @@ else
   [[ ${verify_status} -ne 0 ]] && note="${note:+${note}; }verification failed"
 fi
 
+# Correctness and performance verdicts stay separate: this suite requires
+# verification.json, so a missing or failed reconciliation is never a pass.
+node "${SCRIPT_DIR}/run-verdict.mjs" --run-dir "${result_dir}" >/dev/null 2>&1 || {
+  printf 'warning: verdict.json was not written\n' >&2
+}
+
 node "${SCRIPT_DIR}/run-record.mjs" finish --run-dir "${result_dir}" \
   --status "${final_status}" --exit-code "${k6_status}" --note "${note}" >/dev/null
 

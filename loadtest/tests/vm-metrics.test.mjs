@@ -35,6 +35,8 @@ const sample = ({
     `db_pool_connections{state="used"} 2`,
     `db_pool_connections{state="idle"} 8`,
     `db_pool_connections{state="waiting"} 0`,
+    `# TYPE db_pool_connections_max gauge`,
+    `db_pool_connections_max 10`,
     `# TYPE http_request_duration_seconds histogram`,
     `http_request_duration_seconds_bucket{le="0.01"} 0`,
     `http_request_duration_seconds_bucket{le="0.1"} ${requests}`,
@@ -114,7 +116,56 @@ test("summarizeMetrics turns counter deltas into rps and cores per pod", () => {
   assert.equal(pod.eventloopP99MaxMs, 50);
   assert.equal(pod.rssMaxMb, 80);
   assert.deepEqual(pod.poolMax, { used: 2, idle: 8, waiting: 0 });
+  assert.equal(pod.poolMaxLimit, 10);
   assert.equal(summary.totals.errorRate, 5 / 600);
+});
+
+test("summarizeMetrics reports pool acquisition latency and time spent waiting", () => {
+  const body = ({ waiting, count, under10ms, under100ms }) =>
+    [
+      `# TYPE db_pool_connections gauge`,
+      `db_pool_connections{state="used"} 10`,
+      `db_pool_connections{state="idle"} 0`,
+      `db_pool_connections{state="waiting"} ${waiting}`,
+      `# TYPE db_pool_connections_max gauge`,
+      `db_pool_connections_max 10`,
+      `# TYPE db_pool_acquisition_duration_seconds histogram`,
+      `db_pool_acquisition_duration_seconds_bucket{le="0.01"} ${under10ms}`,
+      `db_pool_acquisition_duration_seconds_bucket{le="0.1"} ${under100ms}`,
+      `db_pool_acquisition_duration_seconds_bucket{le="+Inf"} ${count}`,
+      `db_pool_acquisition_duration_seconds_count ${count}`,
+      `db_pool_acquisition_errors_total{reason="timeout"} 0`,
+      `# TYPE http_requests_total counter`,
+      `http_requests_total{method="GET",route="/a",status_code="200"} ${count}`,
+    ].join("\n");
+
+  const rows = [
+    {
+      ts: "2026-12-04T10:00:00.000Z",
+      pod: "api-1",
+      metrics: body({ waiting: 0, count: 0, under10ms: 0, under100ms: 0 }),
+    },
+    {
+      ts: "2026-12-04T10:00:05.000Z",
+      pod: "api-1",
+      metrics: body({ waiting: 3, count: 10, under10ms: 5, under100ms: 10 }),
+    },
+    {
+      ts: "2026-12-04T10:00:10.000Z",
+      pod: "api-1",
+      metrics: body({ waiting: 0, count: 20, under10ms: 10, under100ms: 20 }),
+    },
+  ];
+  const summary = summarizeMetrics(rows);
+  const [pod] = summary.pods;
+
+  assert.equal(pod.poolWaitingSamples, 1);
+  assert.equal(pod.poolWaitingFraction, 1 / 3);
+  assert.equal(pod.poolAcquisition.count, 20);
+  assert.equal(pod.poolAcquisition.errors, 0);
+  assert.ok(pod.poolAcquisition.p95Ms > 80 && pod.poolAcquisition.p95Ms < 100);
+  assert.equal(summary.totals.poolAcquisitionCount, 20);
+  assert.equal(summary.totals.poolWaitingFraction, 1 / 3);
 });
 
 test("summarizeMetrics sums replicas and takes the worst event-loop lag", () => {

@@ -43,11 +43,16 @@ run.sh → resolve-experiment.mjs → config.mjs (one precedence contract)
 - **Dry run** — `--dry-run` prints the resolved configuration and the planned
   impact, then exits without HTTP, token minting, Docker, or a VM.
 - **Artifacts** — one directory per run under `loadtest/results/<run-id>/`.
+- **Evidence** — `analysis.json` derives steady-state, recovery and repeat
+  evidence; `verdict.json` keeps performance, correctness, environment and
+  evidence judgments separate; `faults.json` records explicit lab actions.
 
 ```bash
 make loadtest-local ARGS="--dry-run"       # show what a run would do
 make loadtest-capacity TARGET=local RATE=20 DURATION=10m
 make loadtest-matrix TARGET=local
+make loadtest-hold-expiry FIXTURE=... COUNT=100
+make loadtest-refund FIXTURE=...
 node loadtest/scripts/compare-results.mjs results/run-a results/run-b
 ```
 
@@ -121,6 +126,10 @@ loadtest/results/<run-id>/
   manifest.json   identity, commit, target, load shape, dataset id, generator, status
   summary.json    normalized results + the raw k6 summary under `raw`
   console.log     k6 stdout/stderr, including checks and aborts
+  analysis.json   steady-state window, API intervals, recovery/repeat evidence
+  verdict.json    performance/correctness/environment/evidence, with caveats
+  faults.json     explicit lab faults (when recorded)
+  environment.json / telemetry/   observed environment and collector samples (opt-in)
 ```
 
 `summary.json` separates **offered** load (rate, duration) from **achieved**
@@ -210,6 +219,96 @@ held_rooms >= quantity`, and the integration test
 `server/__tests__/integration/hold-inventory-contention.test.js` covers it.
 Refund-exactly-once for cancellations of paid bookings is covered by the existing
 `server/__tests__/integration/cancellation-refunds.test.js`.
+
+## Capacity confirmation
+
+A sweep that stops at the first failing rate is discovery, not a capacity claim.
+Experiment schema v2 adds `confirmation`:
+
+```json
+"candidateRepeats": 3,
+"confirmation": { "enabled": true, "confirmFailing": true, "interleave": true }
+```
+
+`candidateRepeats` is the total executions per confirmed rate (the sweep run
+plus two confirmations). `confirmFailing` re-runs the first non-passing rate;
+`interleave` alternates passing/failing confirmations. `matrix.json` records the
+counts and `mixedRates`; `analysis.json` reports median and range per rate. A
+rate that both passed and failed is reported as mixed, not as the best run.
+
+Fresh-overlay confirmation and rotated variant order still need an external
+orchestration step. `variant` labels the deployment in every manifest and
+comparison, but the matrix runner does not create a cluster.
+
+## Hold-expiry worker backlog
+
+`hold-expiry` scans MySQL, not one BullMQ job per hold. A completed scan is not
+completion; the unit is a hold that became due and was released.
+
+```bash
+make loadtest-fixtures ROOMS=200 GUESTS=2
+make loadtest-hold-expiry FIXTURE=loadtest/fixtures/generated/<id>.json COUNT=100
+make loadtest-hold-expiry FIXTURE=... RATE=5 DURATION=60s
+```
+
+The driver creates holds through the authenticated `POST /api/v1/hold`, moves
+their `expires_at` into the past (the API hardcodes 15 minutes; this is a
+documented lab acceleration), and polls MySQL until the real worker releases
+them. `analysis.json` records due→released latency, backlog, drain time and
+unresolved IDs. `verification.json` checks every hold was released and the
+fixture room's `held_rooms`/`booked_rooms` reconcile. A `200 /health` from the
+worker is not evidence of progress.
+
+## Paid cancellation/refund (lab provider)
+
+Paid financial runs use the provider simulator, never uncontrolled Stripe
+traffic:
+
+```bash
+make loadtest-provider STATE_DIR=/tmp/tn-provider PROVIDER_SCENARIO=loadtest/provider-sim/scenarios/webhook.json
+# API/worker: STRIPE_API_BASE=http://127.0.0.1:4242 STRIPE_SIMULATOR_ALLOW=1
+make loadtest-financial-fixtures FIXTURE=... BOOKINGS=20 OUT=loadtest/fixtures/generated/financial-<id>.json
+make loadtest-refund FIXTURE=loadtest/fixtures/generated/financial-<id>.json
+make loadtest-payout-fixtures FINANCIAL_FIXTURE=... OWNER_ID=... ACCOUNT_ID=... OUT=...
+make loadtest-payout FIXTURE=loadtest/fixtures/generated/payout-<id>.json --mode both
+```
+
+The fixture preparation runs the normal flow: hold → pending booking → payment
+intent → provider confirm → signed webhook → confirmed. The suite then cancels
+each booking once (quote → cancel → settlement poll). `verification.json` is
+independent of the cancellation service: it checks refund amounts, provider
+effects, ledger balance/cash, and inventory release. A `processing` refund at
+the deadline is unresolved, never a pass. See
+[`provider-sim/README.md`](./provider-sim/README.md) and
+[`fixtures/README.md`](./fixtures/README.md).
+
+Payout generation/processing has a separate **component benchmark**:
+`prepare-payout-fixtures.mjs` verifies a primary owner and payout-ready
+connected account, then `run-payout.mjs` calls the payout service directly. It
+measures allocation/transfer/ledger behaviour, not admin HTTP latency; run the
+admin path separately before calling it end-to-end. The financial fixture must
+have checked out before the payout cutoff, so create its base fixture with a
+past stay window. `payout-verification.mjs` checks one payout item per booking,
+item/payout arithmetic, transfer effects and `payout_paid` ledger groups.
+
+## Faults and mixed runs
+
+```bash
+node loadtest/scripts/record-fault.mjs --run-dir results/<id> \
+  --action "restart one api replica" --target deployment/api \
+  --expected-impact "one replica unavailable for <60s"
+node loadtest/scripts/record-fault.mjs --run-dir results/<id> \
+  --id <fault-id> --outcome observed --detail "readiness returned in 12s"
+node loadtest/scripts/run-mixed.mjs --target local --browsing-rate 20 \
+  --browsing-duration 10m --hold-expiry-fixture ... --count 100
+```
+
+Fault injection is explicit and separate from the load profile. `analysis.json`
+uses `faults.json` to time recovery against a predeclared envelope (default:
+three consecutive one-minute windows within 20% throughput and 2× baseline p95).
+A recovery run with no fault is only a load-profile validation. The mixed runner
+keeps one manifest per child and writes `mixed.json`; declared rates are inputs,
+not a model of real customer traffic.
 
 ## Soak, spike and recovery
 

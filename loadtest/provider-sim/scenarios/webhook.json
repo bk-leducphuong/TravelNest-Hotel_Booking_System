@@ -1,0 +1,14 @@
+{
+  "default": "success",
+  "payments": { "default": "success" },
+  "refunds": { "default": "success" },
+  "transfers": { "default": "success" },
+  "webhooks": {
+    "enabled": true,
+    "url": "http://127.0.0.1:3000/api/v1/webhooks/stripe",
+    "secret": "whsec_loadtest_simulator",
+    "duplicate": 0,
+    "delayMs": 0,
+    "sync": false
+  }
+}

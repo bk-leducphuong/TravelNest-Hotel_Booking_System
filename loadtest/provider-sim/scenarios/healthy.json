@@ -1,0 +1,15 @@
+{
+  "default": "success",
+  "payments": {
+    "default": "success"
+  },
+  "refunds": {
+    "default": "success"
+  },
+  "transfers": {
+    "default": "success"
+  },
+  "webhooks": {
+    "enabled": false
+  }
+}

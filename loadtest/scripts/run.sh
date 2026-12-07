@@ -80,6 +80,10 @@ if [[ "${suite}" == "contention" ]]; then
   exec "${SCRIPT_DIR}/run-contention.sh" "$@"
 fi
 
+if [[ "${suite}" == "refund" ]]; then
+  exec "${SCRIPT_DIR}/run-refund.sh" "$@"
+fi
+
 if [[ "${generator}" == "hetzner" ]]; then
   exec "${SCRIPT_DIR}/run-on-hetzner.sh" "$@"
 fi
@@ -152,6 +156,33 @@ if [[ -n "${DEPLOYMENT_JSON:-}" ]]; then
     --patch-json "{\"deployment\": ${DEPLOYMENT_JSON}}" >/dev/null
 fi
 
+# Observed environment for the diagnostic artifact: replicas, limits, probes,
+# pool budgets and node shape, captured before k6 starts. Opt-in because it
+# needs kubectl. A capture failure is recorded inside environment.json (status
+# "unavailable") and never aborts the run; missing telemetry must not look like
+# a zero-usage environment.
+if [[ "${LOADTEST_CAPTURE_ENV:-0}" == "1" ]]; then
+  capture_args=(
+    --out "${result_dir}/environment.json"
+    --namespace "${LOADTEST_NAMESPACE:-travelnest}"
+    --timeout-ms "${LOADTEST_CAPTURE_TIMEOUT_MS:-15000}"
+  )
+  if [[ -n "${DEPLOYMENT_JSON:-}" ]]; then
+    capture_args+=(--declared "${DEPLOYMENT_JSON}")
+  fi
+  if [[ -n "${LOADTEST_GENERATOR_JSON:-}" ]]; then
+    capture_args+=(--generator "${LOADTEST_GENERATOR_JSON}")
+  fi
+  if [[ -n "${LOADTEST_TELEMETRY_JSON:-}" ]]; then
+    capture_args+=(--telemetry "${LOADTEST_TELEMETRY_JSON}")
+  fi
+  if node "${SCRIPT_DIR}/capture-environment.mjs" "${capture_args[@]}"; then
+    :
+  else
+    printf 'warning: environment capture failed; the run continues without it\n' >&2
+  fi
+fi
+
 printf 'running: %s/%s against %s (%s)\n' "${suite}" "${profile}" "${target}" "${base_url}"
 printf 'artifacts: %s/\n\n' "${result_dir}"
 
@@ -167,8 +198,10 @@ export BYPASS_TOKEN="${bypass_token}"
 export AUTH_TOKEN="${auth_token}"
 export STRIPE_SECRET_KEY="${stripe_key}"
 
+k6_container="tn-k6-$$"
 docker_args=(
   run --rm -i
+  --name "${k6_container}"
   --network host
   --user "$(id -u):$(id -g)"
   -v "${LOADTEST_DIR}:/lt"
@@ -201,6 +234,17 @@ trap cleanup EXIT
 # Run the EXIT trap on Ctrl-C too, so an interrupted run records its status.
 trap 'exit 130' INT TERM
 
+# Bounded generator sampler: k6's CPU/memory and host load, so a
+# dropped-iteration run can be attributed to the app or to a starved generator.
+generator_sampler_pid=""
+generator_sampler_stop="${tmp_dir}/generator.stop"
+if [[ "${LOADTEST_GENERATOR_SAMPLE:-0}" == "1" ]]; then
+  bash "${SCRIPT_DIR}/generator-sampler.sh" --out "${result_dir}/generator.jsonl" \
+    --container "${k6_container}" --interval "${LOADTEST_GENERATOR_INTERVAL:-2}" \
+    --stop-file "${generator_sampler_stop}" >/dev/null 2>&1 &
+  generator_sampler_pid=$!
+fi
+
 set +e
 docker "${docker_args[@]}" 2>&1 | tee "${result_dir}/console.log"
 status=${PIPESTATUS[0]}
@@ -211,10 +255,48 @@ set -e
 node "${SCRIPT_DIR}/extract-phases.mjs" --console "${result_dir}/console.log" \
   --out "${result_dir}/phases.json" >/dev/null || true
 
+if [[ -n "${generator_sampler_pid}" ]]; then
+  touch "${generator_sampler_stop}" 2>/dev/null || true
+  wait "${generator_sampler_pid}" 2>/dev/null || true
+fi
+if [[ -f "${result_dir}/generator.jsonl" ]]; then
+  LOADTEST_TELEMETRY_JSONL="${LOADTEST_TELEMETRY_JSONL:-} ${result_dir}/generator.jsonl"
+fi
+
+# Optional telemetry: collector files are copied into `telemetry/` and
+# summarized inside the run window. Paths are space-separated; no path may
+# contain a space.
+if [[ -n "${LOADTEST_TELEMETRY_JSONL:-}" ]]; then
+  read -r -a telemetry_files <<<"${LOADTEST_TELEMETRY_JSONL}"
+  if node "${SCRIPT_DIR}/attach-telemetry.mjs" --run-dir "${result_dir}" \
+    "${telemetry_files[@]}" >/dev/null; then
+    :
+  else
+    printf 'warning: telemetry was not attached\n' >&2
+  fi
+fi
+
+# Close the manifest window first so the analysis can use finishedAt; the
+# artifact updates below only add links and never change the status.
 finished="true"
 node "${SCRIPT_DIR}/run-record.mjs" finish --run-dir "${result_dir}" \
   --status "$([[ ${status} -eq 0 ]] && echo completed || echo failed)" \
   --exit-code "${status}" >/dev/null
+
+# Derived evidence: steady-state window, per-interval API series, repeat
+# statistics and recovery timing. Missing inputs are recorded as unavailable;
+# this never changes the k6 exit status.
+node "${SCRIPT_DIR}/analyze-run.mjs" --run-dir "${result_dir}" >/dev/null 2>&1 || {
+  printf 'warning: analysis.json was not written\n' >&2
+}
+
+# Separated verdicts: performance from the normalized summary, correctness from
+# verification.json, environment from environment.json, evidence from the
+# telemetry status. Missing artifacts are classified, and a failure here never
+# changes the k6 exit status.
+node "${SCRIPT_DIR}/run-verdict.mjs" --run-dir "${result_dir}" >/dev/null 2>&1 || {
+  printf 'warning: verdict.json was not written\n' >&2
+}
 
 printf '\nartifacts: %s/ (summary.json, manifest.json, console.log)\n' "${result_dir}"
 exit "${status}"

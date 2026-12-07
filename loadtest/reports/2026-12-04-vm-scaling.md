@@ -82,10 +82,14 @@ produces 55-71 ms tail stalls.
 | 90/s (rep) | 90.0/s   | 0       | 0.00%  | 0.85         | 25.8 ms        | 10/10/10               | 58 / 23 ms         |
 | 120/s      | 118.5/s  | 892     | 0.00%  | 1.11         | **180.1 ms**   | 10/10/**787**          | **460 / 1014 ms**  |
 
-120/s is a failure by the dropped-iteration and latency thresholds, not by
-errors: the arrival-rate executor could not place every iteration. The pod
-still had ~0.9 core of quota free, so the wall is the single Node event loop
-plus a saturated 10-connection pool, not CPU.
+120/s is a failure by `dropped_iterations` (892) **alone**: the arrival-rate
+executor could not place every iteration. Every client latency ceiling was still
+met (search 460 ms < 2000, detail 319 < 1500, rooms 1014 < 1500, availability
+448 < 1000) and no request errored, so per the harness policy the offered-rate
+claim is **inconclusive**, not a clean capacity boundary - while the latency rise
+and the 787 queued pool requests remain direct evidence of saturation. The pod
+still had ~0.9 core of quota free, so the wall is the single Node event loop plus
+a saturated 10-connection pool, not CPU.
 
 ### C - 2 pods, 1 CPU each
 
@@ -98,7 +102,9 @@ plus a saturated 10-connection pool, not CPU.
 | 160/s (rep) | 159.9/s  | 0       | 0.00%  | 1.48         | 55.7 ms        | 10/10/19               | 66 / 74 ms         |
 
 No failing rate at 160/s for 2 pods sharing 2 cores - the same total CPU as B,
-but 1.8x the throughput. 160/s is a **lower bound** (the ladder stopped there).
+but **at least** 1.8x the throughput (160/s is C's lower bound; 90/s is B's last
+passing rate, not a lower bound). 160/s is a **lower bound** for C (the ladder
+stopped there).
 
 ### D - 4 pods, 1 CPU each
 
@@ -149,7 +155,9 @@ into multi-second stalls and errors. The API pods queued on the pool (waiting 10
 1. **Adding CPU to one pod stops paying early.** A (0.50 core at 30/s) -> B
    (0.81 core at 90/s) tripled throughput, but at 120/s B hit 180 ms event-loop
    lag and 787 pool waiters with ~0.9 core still free. Node's single event loop,
-   not the CPU quota, is the vertical ceiling.
+   not the CPU quota, is the vertical ceiling. That 120/s step failed only on
+   dropped iterations (latency ceilings were still met), so it is saturation
+   evidence plus an inconclusive offered-rate claim, not a measured maximum.
 2. **Adding pods scales until the database.** B (1x2) and C (2x1) have the same
    total CPU; C reached 160/s against B's 90/s wall. Two pods mean two event
    loops and two 10-connection pools.
@@ -164,9 +172,10 @@ into multi-second stalls and errors. The API pods queued on the pool (waiting 10
    coupled: more pods multiply connections, but also multiply contention on the
    same MySQL.
 5. **Degradation is a cliff, not a slope.** Below saturation p95 stays flat
-   (C: 42-74 ms across 60-160/s). Past it, p95 goes to hundreds of ms (B at
-   120/s: 460-1014 ms) or seconds (D under the DB outage: 9-41 s), with dropped
-   iterations rather than clean errors.
+   (C: 42-74 ms across 60-160/s). Past it, p95 rises to hundreds of ms (B at
+   120/s: 460-1014 ms - still under the client ceilings, but with 892 dropped
+   iterations) and to seconds when the database itself is disrupted (D:
+   9-41 s).
 
 ## Threats to validity
 
@@ -221,3 +230,17 @@ Artifacts (host `~/travelnest-loadtest/loadtest/results/`):
 `capacity-vm-scaling-20261204T161751Z` (D matrix),
 `vm-D-160-confirm` and `vm-D-probe-{3m,10}`, `vm-D-slirp-test` (D re-tests),
 `vm-baseline-A`, plus each run's `manifest.json` and `metrics-*.jsonl`.
+
+## Corrections
+
+- **2026-12-06 (P0 audit).** The B section originally said the 120/s step failed
+  "by the dropped-iteration and latency thresholds". Re-reading the recorded
+  p95s against `ACCEPTANCE_POLICY_VERSION 1` shows every latency ceiling was
+  met; the step failed on `dropped_iterations` alone, which makes the
+  offered-rate claim inconclusive rather than a clean boundary. The text now
+  says so and keeps the latency/pool evidence as saturation evidence.
+- **2026-12-06 (P0 audit).** C's "1.8x the throughput" is now "at least 1.8x",
+  because C's 160/s is a lower bound and B's 90/s is its last passing rate; a
+  ratio between a lower bound and a boundary is not a measured capacity ratio.
+- No numbers, run IDs or thresholds changed. The evidence is the same; only the
+  interpretation of the B 120/s verdict was wrong.

@@ -25,6 +25,11 @@ const INFORMATIONAL = [
   { field: 'k6 image', read: (run) => run.manifest.k6.image, why: 'generator version changed' },
   { field: 'cache policy', read: (run) => run.manifest.workload.cachePolicy, why: 'cache state changed' },
   {
+    field: 'variant',
+    read: (run) => run.manifest.variant ?? null,
+    why: 'deployment variant differs; a capacity comparison must name which shapes produced the rates',
+  },
+  {
     field: 'deployment',
     read: (run) => JSON.stringify(run.manifest.deployment.resources ?? null),
     why: 'deployment resources changed (expected for a scaling comparison)',

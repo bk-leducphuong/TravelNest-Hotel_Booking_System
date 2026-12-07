@@ -13,7 +13,7 @@
  * passes them in, which keeps this testable without a repository or a cloud.
  */
 
-import { createHash } from 'node:crypto';
+import { createHash } from "node:crypto";
 
 export const MANIFEST_SCHEMA_VERSION = 1;
 
@@ -22,11 +22,11 @@ export function sanitizeUrl(value) {
   if (!value) return null;
   try {
     const url = new URL(value);
-    url.username = '';
-    url.password = '';
-    url.search = '';
-    url.hash = '';
-    return url.toString().replace(/\/+$/, '');
+    url.username = "";
+    url.password = "";
+    url.search = "";
+    url.hash = "";
+    return url.toString().replace(/\/+$/, "");
   } catch {
     return null;
   }
@@ -40,7 +40,7 @@ export function datasetId(workload) {
     windows: workload.windows,
     hotelLimit: workload.hotelLimit,
   });
-  return createHash('sha256').update(material).digest('hex').slice(0, 12);
+  return createHash("sha256").update(material).digest("hex").slice(0, 12);
 }
 
 export function buildManifest({
@@ -49,14 +49,14 @@ export function buildManifest({
   git = { sha: null, branch: null, dirty: null },
   generator = {},
   deployment = {},
-  cachePolicy = 'unknown',
+  cachePolicy = "unknown",
 }) {
   const timestamp = now.toISOString();
 
   return {
     schemaVersion: MANIFEST_SCHEMA_VERSION,
     runId: config.runId,
-    status: 'running',
+    status: "running",
     createdAt: timestamp,
     startedAt: timestamp,
     finishedAt: null,
@@ -65,10 +65,15 @@ export function buildManifest({
     commit: {
       sha: git.sha ?? null,
       branch: git.branch ?? null,
-      dirty: typeof git.dirty === 'boolean' ? git.dirty : null,
+      dirty: typeof git.dirty === "boolean" ? git.dirty : null,
     },
     suite: config.suite.name,
     profile: config.profile,
+    variant: config.variant ?? null,
+    provider: {
+      mode: config.provider?.mode ?? "not-recorded",
+      simulatorVersion: config.provider?.simulatorVersion ?? null,
+    },
     target: {
       name: config.target.name,
       baseUrl: sanitizeUrl(config.target.baseUrl),
@@ -95,7 +100,10 @@ export function buildManifest({
       preAllocatedVUs: config.load.preAllocatedVUs,
       maxVUs: config.load.maxVUs,
     },
-    payment: { enabled: config.payment.enabled, testModeOnly: config.payment.testModeOnly },
+    payment: {
+      enabled: config.payment.enabled,
+      testModeOnly: config.payment.testModeOnly,
+    },
     k6: { image: config.k6.image },
     generator: {
       name: config.generator.name,
@@ -112,13 +120,23 @@ export function buildManifest({
       revision: deployment.revision ?? null,
       note:
         deployment.note ??
-        'not observed by this run; do not read checked-in manifests as observed deployment state',
+        "not observed by this run; do not read checked-in manifests as observed deployment state",
     },
     artifacts: {
       resultDir: config.paths.runDir,
-      summary: 'summary.json',
-      console: 'console.log',
+      summary: "summary.json",
+      console: "console.log",
       verification: null,
+      // Written by `scripts/capture-environment.mjs` when the run opts in.
+      environment: null,
+      // Written by `scripts/run-verdict.mjs` after k6 finishes.
+      verdict: null,
+      // Collector files attached by `scripts/attach-telemetry.mjs`.
+      telemetry: null,
+      // Derived steady-state/recovery/repeat evidence.
+      analysis: null,
+      // Explicit lab faults recorded by `scripts/record-fault.mjs`.
+      faults: null,
     },
     // Booleans only. Values live in the environment, never in an artifact.
     secrets: {
@@ -130,7 +148,7 @@ export function buildManifest({
   };
 }
 
-export const FINAL_STATUSES = ['completed', 'failed', 'aborted', 'interrupted'];
+export const FINAL_STATUSES = ["completed", "failed", "aborted", "interrupted"];
 
 /**
  * Merge a completion record into a manifest. Only the fields a finished run can
@@ -138,7 +156,7 @@ export const FINAL_STATUSES = ['completed', 'failed', 'aborted', 'interrupted'];
  */
 export function finalizeManifest(
   manifest,
-  { status, exitCode = null, finishedAt = new Date(), note = null }
+  { status, exitCode = null, finishedAt = new Date(), note = null },
 ) {
   if (!FINAL_STATUSES.includes(status)) {
     throw new Error(`finalizeManifest: unknown status "${status}"`);
@@ -154,8 +172,8 @@ export function finalizeManifest(
 
 /** Map a process outcome to a manifest status without guessing. */
 export function statusForOutcome({ exitCode, interrupted = false }) {
-  if (interrupted) return 'interrupted';
-  if (exitCode === 0) return 'completed';
-  if (exitCode === 2) return 'aborted';
-  return 'failed';
+  if (interrupted) return "interrupted";
+  if (exitCode === 0) return "completed";
+  if (exitCode === 2) return "aborted";
+  return "failed";
 }
