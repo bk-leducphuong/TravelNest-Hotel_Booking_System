@@ -129,6 +129,7 @@ funnel) a guest token, then runs k6 in Docker.
 | `make loadtest-hold-expiry FIXTURE=... COUNT=100`                  | hold-expiry worker burst/backlog                         |
 | `make loadtest-financial-fixtures FIXTURE=... BOOKINGS=20 OUT=...` | create paid bookings via the lab provider                |
 | `make loadtest-refund FIXTURE=...`                                 | cancel paid bookings and verify refunds/ledger           |
+| `make loadtest-refund-case CASE=duplicate-cancel FIXTURE=...`      | focused concurrent-cancellation correctness case         |
 | `make loadtest-payout-fixtures FINANCIAL_FIXTURE=... OWNER_ID=... ACCOUNT_ID=... OUT=...` | pin payout prerequisites |
 | `make loadtest-payout FIXTURE=...`                                 | generate/process payouts (component benchmark)           |
 | `make loadtest-provider`                                           | start the lab payment-provider simulator                 |
@@ -511,6 +512,20 @@ suite performs one cancellation per booking and polls refund settlement. The
 independent verifier checks the cancellation decision, refund row, provider
 journal, ledger balance/cash and inventory. `processing` obligations remain
 unresolved. The suite is local-only and refuses non-simulator provider modes.
+
+A focused duplicate-cancellation case runs five concurrent `DELETE`s with one
+quote:
+
+```bash
+AUTH_TOKEN=... make loadtest-refund-case CASE=duplicate-cancel \
+  FIXTURE=loadtest/fixtures/generated/financial-<id>.json \
+  BASE_URL=http://localhost:3200 MYSQL_ENV_FILE=/tmp/isolated.env
+```
+
+It requires one non-replay success, accepted replays/conflicts, one refund and
+one provider effect, then runs the same independent verifier. Use an isolated
+worker/database; a shared worker that scans all due refunds can claim the test
+obligation with the wrong provider configuration.
 
 ### Faults and mixed workloads
 
@@ -938,6 +953,7 @@ reused by later runs.
 | `loadtest/scripts/run-hold-expiry.mjs`    | hold producer, forced expiry and worker verification|
 | `loadtest/scripts/prepare-financial-fixtures.mjs` | paid bookings through the lab provider      |
 | `loadtest/scripts/run-refund.sh`          | refund suite entry + independent verification       |
+| `loadtest/scripts/run-refund-cases.mjs`   | focused duplicate-cancellation case                 |
 | `loadtest/scripts/prepare-payout-fixtures.mjs` | verify owner/account prerequisites             |
 | `loadtest/scripts/run-payout.mjs`         | payout component benchmark + verification           |
 | `loadtest/scripts/run-mixed.mjs`          | parent/child mixed workload orchestration           |

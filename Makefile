@@ -11,7 +11,7 @@ ARGS ?=
 	loadtest-fixtures loadtest-contention loadtest-cleanup-fixture \
 	loadtest-soak loadtest-spike loadtest-recovery \
 	loadtest-hold-expiry loadtest-financial-fixtures loadtest-refund \
-	loadtest-payout-fixtures loadtest-payout loadtest-provider \
+	loadtest-refund-case loadtest-payout-fixtures loadtest-payout loadtest-provider \
 	loadtest-observe-deployment loadtest-traffic-spread \
 	load-test-read load-test-booking
 
@@ -118,6 +118,7 @@ DATASET ?=
 TARGET ?=
 VARIANT ?=
 RUN ?=
+MYSQL_ENV_FILE ?=
 RATE ?=
 PEAK_RATE ?=
 EXPERIMENT ?=
@@ -222,6 +223,11 @@ loadtest-financial-fixtures:
 loadtest-refund:
 	@./loadtest/scripts/run-refund.sh \
 		--target "$(or $(TARGET),local)" $(if $(FIXTURE),--fixture "$(FIXTURE)") $(RUN_ARGS)
+
+loadtest-refund-case:
+	@node ./loadtest/scripts/run-refund-cases.mjs --case "$(CASE)" \
+		$(if $(FIXTURE),--fixture "$(FIXTURE)") --base-url "$(BASE_URL)" \
+		$(if $(MYSQL_ENV_FILE),--mysql-env-file "$(MYSQL_ENV_FILE)") $(ARGS)
 
 loadtest-payout-fixtures:
 	@node ./loadtest/scripts/prepare-payout-fixtures.mjs \

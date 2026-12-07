@@ -291,6 +291,19 @@ have checked out before the payout cutoff, so create its base fixture with a
 past stay window. `payout-verification.mjs` checks one payout item per booking,
 item/payout arithmetic, transfer effects and `payout_paid` ledger groups.
 
+A focused duplicate-cancellation case is separate from the rate sweep:
+
+```bash
+AUTH_TOKEN=... make loadtest-refund-case CASE=duplicate-cancel \
+  FIXTURE=loadtest/fixtures/generated/financial-<id>.json \
+  BASE_URL=http://localhost:3000 MYSQL_ENV_FILE=server/.env.development
+```
+
+It fires five concurrent cancellations with one quote and requires exactly one
+non-replay success, one refund/provider effect and a clean independent
+verification. The shared dev worker must not scan the test schema; use an
+isolated database/Redis worker for financial cases.
+
 ## Faults and mixed runs
 
 ```bash
