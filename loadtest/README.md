@@ -66,7 +66,6 @@ LOADTEST_E2E=1 node --test --test-name-pattern="end to end" loadtest/tests/runne
 The opt-in end-to-end test serves a fixture API from Node and runs a real k6
 smoke through Docker, including the failed-threshold exit code (99).
 
-
 ## Read path
 
 Anonymous, read-only, no writes. Drives the five routes that produce most of the
@@ -116,7 +115,6 @@ described in [`experiments/README.md`](./experiments/README.md):
 make loadtest-matrix TARGET=local
 ```
 
-
 ## Artifacts and verdicts
 
 Every run writes one directory, created before k6 starts:
@@ -139,11 +137,11 @@ threshold verdict.
 
 The verdict is stricter than k6's exit code:
 
-| Verdict        | Meaning                                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------- |
+| Verdict        | Meaning                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------- |
 | `pass`         | every threshold passed for the whole interval, no throttling, no dropped iterations, enough samples |
-| `inconclusive` | dropped iterations (generator could not offer the rate) or too few samples — **not** a pass  |
-| `fail`         | a latency/error/throttle threshold was crossed                                              |
+| `inconclusive` | dropped iterations (generator could not offer the rate) or too few samples — **not** a pass         |
+| `fail`         | a latency/error/throttle threshold was crossed                                                      |
 
 Shell exit status is k6's: `0` pass, `99` failed threshold, `108` aborted.
 `run.sh` preserves it through `tee`, and a failed threshold never becomes a
@@ -167,14 +165,14 @@ passing rate, the first failing rate, or an explicit lower bound.
 then verifies the database. It does not search or redistribute load, because the
 question is not "can the API answer" but "is the inventory invariant true".
 
-| Case                      | Execution                                                                 | Invariant                                        |
-| ------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------ |
-| `last-room`               | 10 guests, one room, one bounded attempt window                            | active allocation ≤ 1                            |
-| `limited-stock`           | 20 guests, five rooms                                                      | active allocation ≤ 5                            |
-| `hold-expiry`             | one unpaid hold forced past `expires_at`, then 10 guests race for the room | expiry releases once; capacity restored          |
-| `duplicate-booking`       | identical concurrent `POST /bookings`, one `Idempotency-Key`               | exactly one booking effect                       |
-| `cancellation-retry`      | concurrent `DELETE /bookings/:id`, one cancellation quote                  | inventory released exactly once                  |
-| `duplicate-payment-event` | one signed `payment_intent.succeeded` delivered 3× concurrently            | one confirmation/payment/ledger/webhook effect   |
+| Case                      | Execution                                                                  | Invariant                                      |
+| ------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------- |
+| `last-room`               | 10 guests, one room, one bounded attempt window                            | active allocation ≤ 1                          |
+| `limited-stock`           | 20 guests, five rooms                                                      | active allocation ≤ 5                          |
+| `hold-expiry`             | one unpaid hold forced past `expires_at`, then 10 guests race for the room | expiry releases once; capacity restored        |
+| `duplicate-booking`       | identical concurrent `POST /bookings`, one `Idempotency-Key`               | exactly one booking effect                     |
+| `cancellation-retry`      | concurrent `DELETE /bookings/:id`, one cancellation quote                  | inventory released exactly once                |
+| `duplicate-payment-event` | one signed `payment_intent.succeeded` delivered 3× concurrently            | one confirmation/payment/ledger/webhook effect |
 
 ```bash
 make loadtest-fixtures ROOMS=5 GUESTS=20           # create the fixture once
@@ -301,12 +299,19 @@ AUTH_TOKEN=... make loadtest-refund-case CASE=duplicate-cancel \
 
 It fires five concurrent cancellations with one quote and requires exactly one
 non-replay success, one refund/provider effect and a clean independent
-verification. `CASE=lost-response` instead starts the simulator with
+verification. `CASE=lost-response` starts the simulator with
 `refunds.sequence: ["accept-lost-response"]`: the provider accepts the refund and
 drops the response, then the worker must reconcile the same external effect
-without a duplicate. Use an isolated worker/database; a shared worker that scans
-all due refunds can claim the test obligation with the wrong provider
-configuration.
+without a duplicate.
+
+The runner also covers the remaining P5 cases:
+`duplicate-refund` (pause the worker, run two attempts on one obligation),
+`provider-decline` (decline then success across retry/backoff),
+`duplicate-webhook` (replay `refund.updated` and send a stale `refund.created`),
+`worker-interruption` (hold the worker while the obligation is created), and
+`partial-refund`/`non-refundable` (policy-specific amounts). Use an isolated
+worker/database; a shared worker that scans all due refunds can claim the test
+obligation with the wrong provider configuration.
 
 ## Faults and mixed runs
 
@@ -338,11 +343,11 @@ make loadtest-spike TARGET=local RATE=20          # peak = 120% of RATE
 make loadtest-soak TARGET=local RATE=20 DURATION=20m ARGS="--dry-run"
 ```
 
-| Profile    | Shape                                                                                  | Default                         |
-| ---------- | -------------------------------------------------------------------------------------- | ------------------------------- |
-| `soak`     | `constant-arrival-rate` at 60–70% of measured capacity                                 | 2 h                             |
-| `spike`    | `ramping-arrival-rate`: normal → ramp → peak hold → normal → recovery observation       | peak 120% of rate, 120 s hold   |
-| `recovery` | moderate `constant-arrival-rate` while an operator performs one documented fault action | 5 min                           |
+| Profile    | Shape                                                                                   | Default                       |
+| ---------- | --------------------------------------------------------------------------------------- | ----------------------------- |
+| `soak`     | `constant-arrival-rate` at 60–70% of measured capacity                                  | 2 h                           |
+| `spike`    | `ramping-arrival-rate`: normal → ramp → peak hold → normal → recovery observation       | peak 120% of rate, 120 s hold |
+| `recovery` | moderate `constant-arrival-rate` while an operator performs one documented fault action | 5 min                         |
 
 Fault injection is deliberately **not** part of the profile: restarting a replica
 is an explicit, timestamped operator step, never a side effect of a load test.

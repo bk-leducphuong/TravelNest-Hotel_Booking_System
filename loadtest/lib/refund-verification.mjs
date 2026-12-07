@@ -54,6 +54,7 @@ export function verifyRefundRun({
   const checks = [];
   const bookingById = new Map(bookings.map((booking) => [booking.id, booking]));
   const expected = Array.isArray(fixture?.bookings) ? fixture.bookings : [];
+  const bookingIds = new Set(expected.map((entry) => String(entry.id)));
   const unresolved = [];
 
   const missing = expected.filter((entry) => !bookingById.has(entry.id));
@@ -226,7 +227,10 @@ export function verifyRefundRun({
   }
 
   const provider = verifyProviderEffects({
-    journal,
+    journal: journal.filter((entry) => {
+      const bookingId = entry.metadata?.booking_id;
+      return !bookingId || bookingIds.has(String(bookingId));
+    }),
     obligations: refunds.map((refund) => ({
       id: refund.id,
       // Stripe amounts are minor units; the local refund row is major units.

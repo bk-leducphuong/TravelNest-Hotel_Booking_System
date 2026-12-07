@@ -391,6 +391,50 @@ test("the real Stripe SDK speaks to the simulator over HTTP", async () => {
   assert.ok(base.startsWith("http://127.0.0.1:"));
 });
 
+test("the simulator exposes lab-only scenario and webhook controls", async () => {
+  const { simulator, base } = await start();
+  const control = await fetch(`${base}/__scenario`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      refunds: { sequence: ["decline"] },
+      webhooks: { enabled: false },
+    }),
+  });
+  assert.equal(control.status, 200);
+  assert.equal((await control.json()).webhooks.enabled, false);
+
+  const intent = await (
+    await post(
+      base,
+      "/v1/payment_intents",
+      { amount: "1000", currency: "usd", confirm: "true" },
+      { key: "control-pay" },
+    )
+  ).json();
+  const refund = await post(
+    base,
+    "/v1/refunds",
+    { charge: intent.latest_charge, amount: "500" },
+    { key: "control-refund" },
+  );
+  assert.equal(refund.status, 402);
+
+  const webhook = await fetch(`${base}/__webhook`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      type: "refund.updated",
+      object: { id: "re_control", object: "refund" },
+      repeat: 2,
+    }),
+  });
+  assert.equal(webhook.status, 200);
+  assert.deepEqual((await webhook.json()).deliveries, [[], []]);
+
+  await simulator.close();
+});
+
 test("the journal verifier fails duplicate, unmatched and mispriced effects", () => {
   const journal = [
     {

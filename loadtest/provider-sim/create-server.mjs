@@ -151,8 +151,29 @@ export function createProviderSimulator({
 } = {}) {
   if (!stateDir) throw new Error("stateDir is required");
   const store = createStore({ stateDir });
-  const webhooks = webhookConfig(scenario);
+  let webhooks = webhookConfig(scenario);
   const startedAt = now().toISOString();
+
+  /**
+   * Lab-only control: replace the active scenario and webhook config. Sequence
+   * counters reset so a case can declare a deterministic first fault.
+   */
+  function setScenario(nextScenario = {}) {
+    if (
+      !nextScenario ||
+      typeof nextScenario !== "object" ||
+      Array.isArray(nextScenario)
+    ) {
+      throw new Error("scenario must be an object");
+    }
+    // Merge operation keys so a case can change only refunds and keep the
+    // webhook target that the API/worker were started with.
+    scenario = { ...scenario, ...nextScenario };
+    webhooks = webhookConfig(scenario);
+    store.state.sequence = {};
+    store.commit();
+    return { scenario, webhooks };
+  }
 
   function newEvent(type, object) {
     const event = {
@@ -1070,6 +1091,58 @@ export function createProviderSimulator({
     const queryParams = Object.fromEntries(url.searchParams.entries());
     if (method === "GET") params = { ...queryParams };
 
+    // Lab-only controls. The simulator only starts behind an explicit lab
+    // opt-in, so these cannot be reached in production.
+    if (pathname === "/__scenario" && method === "POST") {
+      try {
+        const updated = setScenario(params);
+        return json(res, 200, {
+          status: "ok",
+          scenario: updated.scenario,
+          webhooks: updated.webhooks,
+        });
+      } catch (controlError) {
+        return stripeError(
+          res,
+          400,
+          "invalid_request_error",
+          "invalid_scenario",
+          controlError.message,
+        );
+      }
+    }
+
+    if (pathname === "/__webhook" && method === "POST") {
+      if (typeof params.type !== "string" || !params.object) {
+        return stripeError(
+          res,
+          400,
+          "invalid_request_error",
+          "invalid_webhook",
+          "type and object are required",
+        );
+      }
+      const repeat = Math.max(1, Math.min(10, Number(params.repeat ?? 1)));
+      const delayMs = Math.max(0, Number(params.delayMs ?? 0));
+      const deliveries = [];
+      for (let index = 0; index < repeat; index += 1) {
+        if (delayMs > 0) await sleep(delayMs);
+        const event = params.id
+          ? {
+              id: params.id,
+              object: "event",
+              created: Math.floor(Date.now() / 1000),
+              type: params.type,
+              livemode: false,
+              data: { object: params.object },
+              pending_webhooks: 1,
+            }
+          : newEvent(params.type, params.object);
+        deliveries.push(await deliver(event));
+      }
+      return json(res, 200, { status: "ok", deliveries });
+    }
+
     const idempotencyKey = String(req.headers["idempotency-key"] ?? "") || null;
     const hint = String(req.headers["x-sim-scenario"] ?? "") || null;
     if (hint)
@@ -1244,8 +1317,13 @@ export function createProviderSimulator({
   return {
     server,
     store,
-    webhooks,
-    scenario,
+    get webhooks() {
+      return webhooks;
+    },
+    get scenario() {
+      return scenario;
+    },
+    setScenario,
     host,
     get port() {
       const address = server.address();

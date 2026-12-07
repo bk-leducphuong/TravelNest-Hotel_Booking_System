@@ -121,6 +121,36 @@ test("a missing provider effect, wrong amount or unbalanced ledger fails", () =>
   );
 });
 
+test("journal effects from other fixture bookings do not contaminate this run", () => {
+  const refund = {
+    id: "r1",
+    booking_id: "b1",
+    amount: 200,
+    currency: "USD",
+    status: "succeeded",
+    provider_refund_id: "re_r1",
+  };
+  const journal = [
+    ...journalFor(refund).map((entry) => ({
+      ...entry,
+      metadata: { ...entry.metadata, booking_id: "b1" },
+    })),
+    {
+      ...journalFor({ id: "r-other", amount: 99 })[0],
+      metadata: { refund_record_id: "r-other", booking_id: "other-booking" },
+    },
+  ];
+  const result = verifyRefundRun({
+    fixture,
+    bookings: [booking("b1", refund, 200), booking("b2")],
+    refunds: [refund],
+    ledgerEntries: ledgerFor(refund),
+    journal,
+    inventoryRows: inventory,
+  });
+  assert.equal(result.ok, true);
+});
+
 test("a booking left uncancelled is unresolved, never silently dropped", () => {
   const result = verifyRefundRun({
     fixture,

@@ -108,31 +108,31 @@ trap cost one debugging session already.
 One command. `scripts/run.sh` resolves the target, the bypass token and (for the
 funnel) a guest token, then runs k6 in Docker.
 
-| Command                                                            | What it does                                             |
-| ------------------------------------------------------------------ | -------------------------------------------------------- |
-| `make loadtest`                                                    | read path → prod, 12 peak VUs, ~10m30s                   |
-| `make loadtest-local`                                              | read path → `http://localhost:3000`                      |
-| `make loadtest-smoke`                                              | read path, 2 VUs for 20 s — plumbing check               |
-| `make loadtest-funnel`                                             | booking funnel → prod, no payment                        |
-| `make loadtest-funnel-pay`                                         | funnel + Stripe test payment (real confirmation metrics) |
-| `make loadtest-remote`                                             | read path from an ephemeral Hetzner VM                   |
-| `make loadtest-cleanup`                                            | delete the rows the runs created (prod)                  |
-| `make loadtest-capacity TARGET=local RATE=20 DURATION=10m`         | one constant-arrival-rate run                            |
-| `make loadtest-matrix TARGET=local`                                | warm-up + rate sweep + boundary repeats                  |
-| `make loadtest-compare RESULTS="a b"`                              | compare two or more run directories                      |
-| `make loadtest-fixtures ROOMS=5 GUESTS=20`                         | create a local contention fixture                        |
-| `make loadtest-contention TARGET=local FIXTURE=... CASE=last-room` | one correctness case                                     |
-| `make loadtest-cleanup-fixture FIXTURE=... YES=1`                  | delete that fixture's rows and users                     |
-| `make loadtest-soak TARGET=local RATE=15 DURATION=2h`              | sustained browsing load                                  |
-| `make loadtest-spike TARGET=local RATE=20`                         | normal → 120% peak → recovery observation                |
-| `make loadtest-recovery TARGET=local RATE=15`                      | moderate load for a fault action                         |
-| `make loadtest-hold-expiry FIXTURE=... COUNT=100`                  | hold-expiry worker burst/backlog                         |
-| `make loadtest-financial-fixtures FIXTURE=... BOOKINGS=20 OUT=...` | create paid bookings via the lab provider                |
-| `make loadtest-refund FIXTURE=...`                                 | cancel paid bookings and verify refunds/ledger           |
-| `make loadtest-refund-case CASE=duplicate-cancel FIXTURE=...`      | focused concurrent-cancellation correctness case         |
-| `make loadtest-payout-fixtures FINANCIAL_FIXTURE=... OWNER_ID=... ACCOUNT_ID=... OUT=...` | pin payout prerequisites |
-| `make loadtest-payout FIXTURE=...`                                 | generate/process payouts (component benchmark)           |
-| `make loadtest-provider`                                           | start the lab payment-provider simulator                 |
+| Command                                                                                   | What it does                                             |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `make loadtest`                                                                           | read path → prod, 12 peak VUs, ~10m30s                   |
+| `make loadtest-local`                                                                     | read path → `http://localhost:3000`                      |
+| `make loadtest-smoke`                                                                     | read path, 2 VUs for 20 s — plumbing check               |
+| `make loadtest-funnel`                                                                    | booking funnel → prod, no payment                        |
+| `make loadtest-funnel-pay`                                                                | funnel + Stripe test payment (real confirmation metrics) |
+| `make loadtest-remote`                                                                    | read path from an ephemeral Hetzner VM                   |
+| `make loadtest-cleanup`                                                                   | delete the rows the runs created (prod)                  |
+| `make loadtest-capacity TARGET=local RATE=20 DURATION=10m`                                | one constant-arrival-rate run                            |
+| `make loadtest-matrix TARGET=local`                                                       | warm-up + rate sweep + boundary repeats                  |
+| `make loadtest-compare RESULTS="a b"`                                                     | compare two or more run directories                      |
+| `make loadtest-fixtures ROOMS=5 GUESTS=20`                                                | create a local contention fixture                        |
+| `make loadtest-contention TARGET=local FIXTURE=... CASE=last-room`                        | one correctness case                                     |
+| `make loadtest-cleanup-fixture FIXTURE=... YES=1`                                         | delete that fixture's rows and users                     |
+| `make loadtest-soak TARGET=local RATE=15 DURATION=2h`                                     | sustained browsing load                                  |
+| `make loadtest-spike TARGET=local RATE=20`                                                | normal → 120% peak → recovery observation                |
+| `make loadtest-recovery TARGET=local RATE=15`                                             | moderate load for a fault action                         |
+| `make loadtest-hold-expiry FIXTURE=... COUNT=100`                                         | hold-expiry worker burst/backlog                         |
+| `make loadtest-financial-fixtures FIXTURE=... BOOKINGS=20 OUT=...`                        | create paid bookings via the lab provider                |
+| `make loadtest-refund FIXTURE=...`                                                        | cancel paid bookings and verify refunds/ledger           |
+| `make loadtest-refund-case CASE=duplicate-cancel FIXTURE=...`                             | focused concurrent-cancellation correctness case         |
+| `make loadtest-payout-fixtures FINANCIAL_FIXTURE=... OWNER_ID=... ACCOUNT_ID=... OUT=...` | pin payout prerequisites                                 |
+| `make loadtest-payout FIXTURE=...`                                                        | generate/process payouts (component benchmark)           |
+| `make loadtest-provider`                                                                  | start the lab payment-provider simulator                 |
 
 Knobs go in as **make variables**, not flags — `make` parses `--duration` itself
 and fails with "unrecognized option" before the recipe runs:
@@ -275,12 +275,12 @@ experiment, applied by a committed patch to
 `deploy/k8s/apps/api/overlays/prod/kustomization.yaml` (never `kubectl scale`).
 **This mutates production; it needs explicit approval and a stated impact.**
 
-| Variant | replicas | cpu limit | memory | impact |
-| --- | --- | --- | --- | --- |
-| A | 1 | `1` | 1Gi | current baseline |
-| B | 1 | `2` | 1Gi | one pod restart; no DB/Socket.IO change |
-| C | 2 | `1` | 1Gi | 20 DB connections; Socket.IO split |
-| D | 4 | `1` | 1Gi | 40 DB connections; Socket.IO split; all 4 cores claimed |
+| Variant | replicas | cpu limit | memory | impact                                                  |
+| ------- | -------- | --------- | ------ | ------------------------------------------------------- |
+| A       | 1        | `1`       | 1Gi    | current baseline                                        |
+| B       | 1        | `2`       | 1Gi    | one pod restart; no DB/Socket.IO change                 |
+| C       | 2        | `1`       | 1Gi    | 20 DB connections; Socket.IO split                      |
+| D       | 4        | `1`       | 1Gi    | 40 DB connections; Socket.IO split; all 4 cores claimed |
 
 Preconditions:
 
@@ -526,8 +526,14 @@ It requires one non-replay success, accepted replays/conflicts, one refund and
 one provider effect, then runs the same independent verifier. `CASE=lost-response`
 needs a simulator started with `refunds.sequence: ["accept-lost-response"]`; the
 provider accepts and drops the response, and the worker must reconcile one
-effect. Use an isolated worker/database; a shared worker that scans all due
-refunds can claim the test obligation with the wrong provider configuration.
+effect. The other cases are `duplicate-refund`, `provider-decline`,
+`duplicate-webhook`, `worker-interruption`, `partial-refund` and `non-refundable`.
+Use an isolated worker/database; a shared worker that scans all due refunds can
+claim the test obligation with the wrong provider configuration.
+
+The simulator exposes lab-only `POST /__scenario` and `POST /__webhook` controls
+so a case can set the next fault sequence or replay a webhook without restarting
+the API/worker. They only exist on the simulator process.
 
 ### Faults and mixed workloads
 
@@ -941,46 +947,47 @@ reused by later runs.
 
 ## Where things live
 
-| Path                                      | Contents                                            |
-| ----------------------------------------- | --------------------------------------------------- |
-| `loadtest/k6/read-path.js`                | read-path entry (profile selected by env)           |
-| `loadtest/k6/profiles/`                   | smoke, baseline, capacity, soak, spike, recovery    |
-| `loadtest/k6/workloads/`                  | browsing / booking / payment request flows          |
-| `loadtest/k6/lib/`                        | k6-side config, HTTP, discovery, phases, summary    |
-| `loadtest/lib/`                           | pure Node-testable config, summary, compare code    |
-| `loadtest/k6/booking-funnel.js`           | funnel scenario, window discovery, write gates      |
-| `loadtest/k6/booking-contention.js`       | competing holds/bookings/cancels for one fixture    |
-| `loadtest/k6/cancellation-refund.js`      | paid cancellation/refund workload                   |
-| `loadtest/provider-sim/`                  | durable lab payment provider + scenarios + journal  |
-| `loadtest/scripts/run-hold-expiry.mjs`    | hold producer, forced expiry and worker verification|
-| `loadtest/scripts/prepare-financial-fixtures.mjs` | paid bookings through the lab provider      |
-| `loadtest/scripts/run-refund.sh`          | refund suite entry + independent verification       |
-| `loadtest/scripts/run-refund-cases.mjs`   | focused duplicate-cancellation case                 |
-| `loadtest/scripts/prepare-payout-fixtures.mjs` | verify owner/account prerequisites             |
-| `loadtest/scripts/run-payout.mjs`         | payout component benchmark + verification           |
-| `loadtest/scripts/run-mixed.mjs`          | parent/child mixed workload orchestration           |
-| `loadtest/scripts/record-fault.mjs`       | explicit lab fault timeline                         |
-| `loadtest/scripts/analyze-run.mjs`        | `analysis.json` for one run                         |
-| `loadtest/scripts/analyze-matrix.mjs`     | per-rate repeat statistics                          |
-| `loadtest/scripts/run.sh`                 | resolve → manifest → k6 → phases → summary          |
-| `loadtest/scripts/run-contention.sh`      | fixture reset → k6 → verification                   |
-| `loadtest/scripts/prepare-fixtures.sh`    | local hotel/room/inventory + verified identities    |
-| `loadtest/scripts/expire-hold.mjs`        | force a fixture hold past expiry and wait           |
-| `loadtest/scripts/verify-bookings.mjs`    | read-only invariant reconciliation                  |
-| `loadtest/fixtures/`                      | fixture example, README, gitignored generated/      |
-| `loadtest/scripts/run-on-hetzner.sh`      | ephemeral create → run → collect → delete           |
-| `loadtest/scripts/run-matrix.sh`          | warm-up + rate sweep + boundary repeats             |
-| `loadtest/scripts/resolve-experiment.mjs` | one configuration contract (precedence, validation) |
-| `loadtest/scripts/compare-results.mjs`    | comparability refusal + capacity boundary report    |
-| `loadtest/scripts/observe-deployment.mjs` | read-only prod deployment → `DEPLOYMENT_JSON`       |
-| `loadtest/scripts/check-traffic-spread.mjs`| per-replica traffic evidence from Grafana          |
-| `loadtest/experiments/prod-scaling-shared.json`| A/B/C/D shared ladder for prod               |
-| `loadtest/experiments/`                   | JSON matrix definitions                             |
-| `loadtest/reports/`                       | curated reports and the template                    |
-| `loadtest/results/`                       | per-run artifacts (gitignored)                      |
-| `loadtest/tests/`                         | Node test runner suites                             |
-| `loadtest/scripts/get-token.sh`           | Keycloak password grant + claim check               |
-| `loadtest/cloud-init.yaml`                | generator bootstrap (Docker, jq, rsync, k6 image)   |
-| `deploy/k8s/monitoring/dashboards/`       | the three dashboard JSONs                           |
-| `deploy/k8s/monitoring/alerts/README.md`  | rule definitions and threshold provenance           |
-| `server/platform/metrics/`                | what the API actually measures                      |
+| Path                                              | Contents                                             |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| `loadtest/k6/read-path.js`                        | read-path entry (profile selected by env)            |
+| `loadtest/k6/profiles/`                           | smoke, baseline, capacity, soak, spike, recovery     |
+| `loadtest/k6/workloads/`                          | browsing / booking / payment request flows           |
+| `loadtest/k6/lib/`                                | k6-side config, HTTP, discovery, phases, summary     |
+| `loadtest/lib/`                                   | pure Node-testable config, summary, compare code     |
+| `loadtest/k6/booking-funnel.js`                   | funnel scenario, window discovery, write gates       |
+| `loadtest/k6/booking-contention.js`               | competing holds/bookings/cancels for one fixture     |
+| `loadtest/k6/cancellation-refund.js`              | paid cancellation/refund workload                    |
+| `loadtest/provider-sim/`                          | durable lab payment provider + scenarios + journal   |
+| `loadtest/scripts/run-hold-expiry.mjs`            | hold producer, forced expiry and worker verification |
+| `loadtest/scripts/prepare-financial-fixtures.mjs` | paid bookings through the lab provider               |
+| `loadtest/scripts/run-refund.sh`                  | refund suite entry + independent verification        |
+| `loadtest/scripts/run-refund-cases.mjs`           | focused duplicate-cancellation case                  |
+| `loadtest/scripts/process-refund.mjs`             | one refund attempt for lease-race tests              |
+| `loadtest/scripts/prepare-payout-fixtures.mjs`    | verify owner/account prerequisites                   |
+| `loadtest/scripts/run-payout.mjs`                 | payout component benchmark + verification            |
+| `loadtest/scripts/run-mixed.mjs`                  | parent/child mixed workload orchestration            |
+| `loadtest/scripts/record-fault.mjs`               | explicit lab fault timeline                          |
+| `loadtest/scripts/analyze-run.mjs`                | `analysis.json` for one run                          |
+| `loadtest/scripts/analyze-matrix.mjs`             | per-rate repeat statistics                           |
+| `loadtest/scripts/run.sh`                         | resolve → manifest → k6 → phases → summary           |
+| `loadtest/scripts/run-contention.sh`              | fixture reset → k6 → verification                    |
+| `loadtest/scripts/prepare-fixtures.sh`            | local hotel/room/inventory + verified identities     |
+| `loadtest/scripts/expire-hold.mjs`                | force a fixture hold past expiry and wait            |
+| `loadtest/scripts/verify-bookings.mjs`            | read-only invariant reconciliation                   |
+| `loadtest/fixtures/`                              | fixture example, README, gitignored generated/       |
+| `loadtest/scripts/run-on-hetzner.sh`              | ephemeral create → run → collect → delete            |
+| `loadtest/scripts/run-matrix.sh`                  | warm-up + rate sweep + boundary repeats              |
+| `loadtest/scripts/resolve-experiment.mjs`         | one configuration contract (precedence, validation)  |
+| `loadtest/scripts/compare-results.mjs`            | comparability refusal + capacity boundary report     |
+| `loadtest/scripts/observe-deployment.mjs`         | read-only prod deployment → `DEPLOYMENT_JSON`        |
+| `loadtest/scripts/check-traffic-spread.mjs`       | per-replica traffic evidence from Grafana            |
+| `loadtest/experiments/prod-scaling-shared.json`   | A/B/C/D shared ladder for prod                       |
+| `loadtest/experiments/`                           | JSON matrix definitions                              |
+| `loadtest/reports/`                               | curated reports and the template                     |
+| `loadtest/results/`                               | per-run artifacts (gitignored)                       |
+| `loadtest/tests/`                                 | Node test runner suites                              |
+| `loadtest/scripts/get-token.sh`                   | Keycloak password grant + claim check                |
+| `loadtest/cloud-init.yaml`                        | generator bootstrap (Docker, jq, rsync, k6 image)    |
+| `deploy/k8s/monitoring/dashboards/`               | the three dashboard JSONs                            |
+| `deploy/k8s/monitoring/alerts/README.md`          | rule definitions and threshold provenance            |
+| `server/platform/metrics/`                        | what the API actually measures                       |
