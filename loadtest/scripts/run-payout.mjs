@@ -16,7 +16,7 @@
  */
 
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   parseFlags,
@@ -36,9 +36,9 @@ const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..");
 function usage(message) {
   if (message) process.stderr.write(`run-payout: ${message}\n`);
   process.stderr.write(
-    "usage: run-payout.mjs --fixture <payout.json> [--mode generate|process|both]\n" +
-      "         [--concurrency 1] [--out-dir DIR] [--limit N] [--dry-run]\n" +
-      "         [--mysql-env-file FILE]\n",
+    "usage: run-payout.mjs --fixture <payout.json> [--mode generate|process|both|verify]\n" +
+      "         [--concurrency 1] [--payout-id ID[,ID]] [--out-dir DIR] [--limit N]\n" +
+      "         [--dry-run] [--mysql-env-file FILE]\n",
   );
   process.exitCode = 2;
   return 2;
@@ -84,8 +84,8 @@ if (!validated.ok) {
 }
 const fixture = validated.fixture;
 const mode = flags.mode ?? "both";
-if (!["generate", "process", "both"].includes(mode)) {
-  usage("--mode must be generate, process or both");
+if (!["generate", "process", "both", "verify"].includes(mode)) {
+  usage("--mode must be generate, process, both or verify");
   process.exit(2);
 }
 const limit =
@@ -125,7 +125,7 @@ const { payoutService, processPayout, sequelize } = await loadApplication();
 
 let generated = { scanned: 0, created: 0, payouts: [] };
 const generation = { status: "skipped", durationMs: null, error: null };
-if (mode !== "process") {
+if (mode !== "process" && mode !== "verify") {
   const start = Date.now();
   try {
     generated = await payoutService.createEligiblePayouts({
@@ -143,20 +143,24 @@ if (mode !== "process") {
   }
 }
 
-const payoutIds =
-  generated.payouts?.map((payout) => payout.id) ??
-  parseRows(
-    runMysql(
-      `SELECT id FROM payouts
+const payoutIds = flags["payout-id"]
+  ? String(flags["payout-id"])
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean)
+  : (generated.payouts?.map((payout) => payout.id) ??
+    parseRows(
+      runMysql(
+        `SELECT id FROM payouts
         WHERE hotel_id = '${fixture.hotelId}' AND owner_id = '${fixture.ownerId}'
           AND status = 'pending' LIMIT ${Math.max(1, Math.floor(limit))};`,
-      { envFile },
-    ),
-    ["id"],
-  ).map((row) => row.id);
+        { envFile },
+      ),
+      ["id"],
+    ).map((row) => row.id));
 
 const processing = [];
-if (mode !== "generate") {
+if (mode !== "generate" && mode !== "verify") {
   let index = 0;
   const workers = Array.from(
     { length: Math.min(concurrency, payoutIds.length) },
@@ -252,6 +256,7 @@ const verification = verifyPayoutRun({
 });
 const finishedAt = new Date();
 
+mkdirSync(outDir, { recursive: true });
 writeJson(path.join(outDir, "analysis.json"), {
   schemaVersion: 1,
   runId: fixture.runId,

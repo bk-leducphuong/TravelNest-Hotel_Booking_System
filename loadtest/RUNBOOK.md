@@ -567,6 +567,12 @@ whose checkout is before the cutoff; it does not forge them. `verification.json`
 checks one item per booking, payout/item arithmetic, transfer effects and
 `payout_paid` ledger groups.
 
+Re-verify an already paid payout without generating or transferring again:
+
+```bash
+make loadtest-payout FIXTURE=... ARGS="--mode verify --payout-id <payout-id>"
+```
+
 ### Booking funnel (`k6/booking-funnel.js`)
 
 Writes real rows, so it is gated: it refuses to start without `AUTH_TOKEN` **and**

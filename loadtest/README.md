@@ -284,7 +284,8 @@ Payout generation/processing has a separate **component benchmark**:
 `prepare-payout-fixtures.mjs` verifies a primary owner and payout-ready
 connected account, then `run-payout.mjs` calls the payout service directly. It
 measures allocation/transfer/ledger behaviour, not admin HTTP latency; run the
-admin path separately before calling it end-to-end. The financial fixture must
+admin path separately before calling it end-to-end. `--mode verify --payout-id
+<id>` rechecks an existing payout without another transfer. The financial fixture must
 have checked out before the payout cutoff, so create its base fixture with a
 past stay window. `payout-verification.mjs` checks one payout item per booking,
 item/payout arithmetic, transfer effects and `payout_paid` ledger groups.
