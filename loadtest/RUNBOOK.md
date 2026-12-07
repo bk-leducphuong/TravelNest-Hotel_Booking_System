@@ -203,7 +203,23 @@ status.
 | -------------------------------- | ------------------------------------------------------------------------- |
 | API pods                         | `scripts/vm-metrics-scraper.sh` inside the VM (`/metrics` per pod)        |
 | Worker, MySQL, Redis, containers | `scripts/vm-telemetry-collector.sh` inside the VM                         |
+| Local API/worker/MySQL/Redis     | `scripts/local-telemetry-collector.sh` for a lab process on this machine   |
 | Generator                        | `LOADTEST_GENERATOR_SAMPLE=1`, sampled by `run.sh` into `generator.jsonl` |
+
+For a local fault/recovery experiment, sample the local processes every 2 s:
+
+```bash
+./loadtest/scripts/local-telemetry-collector.sh --out /tmp/p7.jsonl \
+  --api-url http://localhost:9470 --worker-url http://localhost:4001
+# ... run the load/fault ...
+touch /tmp/tn-local-telemetry.stop
+node loadtest/scripts/attach-telemetry.mjs --run-dir loadtest/results/<run> /tmp/p7.jsonl
+node loadtest/scripts/analyze-run.mjs --run-dir loadtest/results/<run>
+```
+
+The API URL is the dedicated metrics port (`METRICS_PORT`), not the public API
+port. Worker metrics may be absent on a read-only run; the analyzer marks that
+source unavailable rather than zero.
 
 Collector files written **inside the VM** must be copied to the host first:
 `LOADTEST_TELEMETRY_JSONL` only accepts host paths. Attach them after the run:
@@ -973,6 +989,7 @@ reused by later runs.
 | `loadtest/scripts/run-payout.mjs`                 | payout component benchmark + verification            |
 | `loadtest/scripts/run-mixed.mjs`                  | parent/child mixed workload orchestration            |
 | `loadtest/scripts/record-fault.mjs`               | explicit lab fault timeline                          |
+| `loadtest/scripts/local-telemetry-collector.sh`   | local API/worker/MySQL/Redis sampler                 |
 | `loadtest/scripts/analyze-run.mjs`                | `analysis.json` for one run                          |
 | `loadtest/scripts/analyze-matrix.mjs`             | per-rate repeat statistics                           |
 | `loadtest/scripts/run.sh`                         | resolve → manifest → k6 → phases → summary           |

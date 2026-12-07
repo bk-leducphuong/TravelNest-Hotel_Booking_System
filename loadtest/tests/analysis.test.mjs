@@ -295,6 +295,32 @@ test("analyzeRecovery times the return to a predeclared envelope after a fault",
   assert.equal(missing.status, "unavailable");
 });
 
+test("recovery baseline starts at run start, not five minutes of pre-run idle", () => {
+  const faultStart = "2026-12-06T10:02:00.000Z";
+  const intervals = [
+    interval("2026-12-06T10:00:30.000Z", { requests: 1200, rps: 20 }),
+    interval("2026-12-06T10:01:30.000Z", { requests: 1200, rps: 20 }),
+    interval("2026-12-06T10:02:30.000Z", { requests: 120, rps: 2 }),
+  ];
+  const result = analyzeRecovery({
+    faults: {
+      faults: [
+        {
+          id: "restart",
+          action: "restart",
+          startedAt: faultStart,
+          endedAt: "2026-12-06T10:02:05.000Z",
+        },
+      ],
+    },
+    intervals,
+    runStartedAt: "2026-12-06T10:00:00.000Z",
+  });
+  assert.equal(result.faults[0].baseline.meanRps, 20);
+  assert.equal(result.faults[0].status, "inconclusive");
+  assert.match(result.faults[0].detail, /post-fault window/);
+});
+
 test("repeatStats reports a median and range, and counts non-passing runs", () => {
   const summary = (status, rps, p95) => ({
     verdict: { status },

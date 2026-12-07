@@ -493,7 +493,12 @@ function windowsOf(intervals, seconds) {
  * each fault. The envelope is an input, not something tuned after seeing the
  * failure: `faults.json` carries it, falling back to the documented default.
  */
-export function analyzeRecovery({ faults, intervals, defaultEnvelope } = {}) {
+export function analyzeRecovery({
+  faults,
+  intervals,
+  defaultEnvelope,
+  runStartedAt = null,
+} = {}) {
   const list = Array.isArray(faults?.faults) ? faults.faults : [];
   if (list.length === 0 || intervals.length === 0) {
     return {
@@ -520,7 +525,11 @@ export function analyzeRecovery({ faults, intervals, defaultEnvelope } = {}) {
       };
     }
 
-    const baselineFrom = addSeconds(startedAt, -300);
+    const baselineFloor = runStartedAt ?? addSeconds(startedAt, -300);
+    const baselineFrom =
+      Date.parse(baselineFloor) > Date.parse(addSeconds(startedAt, -300))
+        ? baselineFloor
+        : addSeconds(startedAt, -300);
     const baselineIntervals = intervals.filter(
       (interval) =>
         interval.tsMs >= Date.parse(baselineFrom) &&
@@ -549,6 +558,27 @@ export function analyzeRecovery({ faults, intervals, defaultEnvelope } = {}) {
       1,
       Number(envelope.requiredConsecutiveWindows) || 1,
     );
+    if (windows.length < required) {
+      return {
+        id: fault.id ?? null,
+        action: fault.action ?? null,
+        target: fault.target ?? null,
+        startedAt,
+        endedAt,
+        envelope,
+        baseline: {
+          from: baselineFrom,
+          requests: baseline.requests,
+          meanRps: baseline.meanRps,
+          p95Ms: baseline.p95Ms,
+        },
+        status: "inconclusive",
+        detail: `only ${windows.length} post-fault window(s); ${required} required before a recovery claim`,
+        recoveredAt: null,
+        recoveredInSeconds: null,
+        windowsEvaluated: windows.length,
+      };
+    }
     let streak = 0;
     let recoveredAt = null;
     let evaluated = 0;
@@ -679,7 +709,18 @@ export function buildAnalysis({
     seconds: secondsBetween(manifest?.startedAt, manifest?.finishedAt),
   };
   const steady = steadyStateWindow({ manifest, phases });
-  const intervals = apiIntervals(apiSamples);
+  const runFrom = manifest?.startedAt
+    ? Date.parse(manifest.startedAt)
+    : -Infinity;
+  const runTo = manifest?.finishedAt
+    ? Date.parse(manifest.finishedAt)
+    : Infinity;
+  const intervals = apiIntervals(
+    (Array.isArray(apiSamples) ? apiSamples : []).filter((sample) => {
+      const ts = Date.parse(sample?.ts);
+      return Number.isFinite(ts) && ts >= runFrom && ts <= runTo;
+    }),
+  );
   const steadyIntervals =
     steady.status === "observed"
       ? intervalsWithin(intervals, { from: steady.from, to: steady.to })
@@ -741,6 +782,7 @@ export function buildAnalysis({
       faults,
       intervals,
       defaultEnvelope: recoveryEnvelope,
+      runStartedAt: manifest?.startedAt ?? null,
     }),
     evidence,
   };
