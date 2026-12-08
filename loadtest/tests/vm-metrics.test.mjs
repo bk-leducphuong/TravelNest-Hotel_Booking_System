@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  parseMysqlStatus,
   parsePromText,
   quantileFromBuckets,
   selectWindow,
   summarizeMetrics,
+  summarizeMysql,
 } from "../lib/vm-metrics.mjs";
 
 const MB = 1024 * 1024;
@@ -236,4 +238,86 @@ test("pool states are reported separately so starvation is visible", () => {
 
   const summary = summarizeMetrics(rows);
   assert.deepEqual(summary.totals.poolMax, { used: 10, idle: 8, waiting: 787 });
+});
+
+const mysqlSample = (ts, variables) => ({
+  ts,
+  mysql: Object.entries(variables)
+    .map(([name, value]) => `${name}\t${value}`)
+    .join("\n"),
+});
+
+test("parseMysqlStatus reads name/value lines and ignores noise", () => {
+  const values = parseMysqlStatus(
+    [
+      "mysql: [Warning] Using a password on the command line interface can be insecure.",
+      "Threads_running\t3",
+      "Queries\t1000",
+      "",
+    ].join("\n"),
+  );
+  assert.equal(values.get("Threads_running"), "3");
+  assert.equal(values.get("Queries"), "1000");
+  assert.equal(values.size, 2);
+});
+
+test("summarizeMysql derives deltas, maxima and a buffer-pool hit ratio", () => {
+  const rows = [
+    mysqlSample("2026-12-04T10:00:00.000Z", {
+      Threads_running: 2,
+      Threads_connected: 11,
+      Queries: 1000,
+      Slow_queries: 0,
+      Innodb_row_lock_waits: 4,
+      Innodb_deadlocks: 0,
+      Created_tmp_disk_tables: 2,
+      Aborted_connects: 1,
+      Innodb_buffer_pool_read_requests: 100000,
+      Innodb_buffer_pool_reads: 500,
+      Uptime: 1000,
+      innodb_buffer_pool_size: 134217728,
+      max_connections: 151,
+    }),
+    mysqlSample("2026-12-04T10:01:00.000Z", {
+      Threads_running: 14,
+      Threads_connected: 31,
+      Queries: 7000,
+      Slow_queries: 3,
+      Innodb_row_lock_waits: 9,
+      Innodb_deadlocks: 1,
+      Created_tmp_disk_tables: 4,
+      Aborted_connects: 2,
+      Innodb_buffer_pool_read_requests: 300000,
+      Innodb_buffer_pool_reads: 1500,
+      Uptime: 1060,
+      innodb_buffer_pool_size: 134217728,
+      max_connections: 151,
+    }),
+  ];
+  const summary = summarizeMysql(rows);
+
+  assert.equal(summary.samples, 2);
+  assert.equal(summary.threadsRunningMax, 14);
+  assert.equal(summary.threadsConnectedMax, 31);
+  assert.equal(summary.queriesPerSecond, 100); // 6000 queries / 60 s
+  assert.equal(summary.slowQueries, 3);
+  assert.equal(summary.rowLockWaits, 5);
+  assert.equal(summary.deadlocks, 1);
+  assert.equal(summary.bufferPoolReads, 1000);
+  assert.equal(summary.bufferPoolHitRatio, 0.995); // 1 - 1000/200000
+  assert.equal(summary.bufferPoolSizeBytes, 134217728);
+  assert.equal(summary.maxConnections, 151);
+  assert.equal(summary.restarts, 0);
+});
+
+test("summarizeMysql treats a decreasing Uptime as a restart and withholds deltas", () => {
+  const rows = [
+    mysqlSample("2026-12-04T10:00:00.000Z", { Uptime: 9000, Queries: 900000 }),
+    mysqlSample("2026-12-04T10:00:10.000Z", { Uptime: 2, Queries: 5 }),
+  ];
+  const summary = summarizeMysql(rows);
+
+  assert.equal(summary.restarts, 1);
+  assert.equal(summary.queriesPerSecond, null);
+  assert.equal(summary.slowQueries, null);
 });

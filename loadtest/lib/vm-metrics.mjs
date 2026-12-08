@@ -176,6 +176,103 @@ export function quantileFromBuckets(buckets, quantile) {
 }
 
 /**
+ * Parse MySQL `SHOW GLOBAL STATUS`/`VARIABLES` output (`Variable_name\tValue`
+ * lines, as written by `mysql -N -B`). Blank lines and the password warning are
+ * ignored; unknown keys are kept so the caller decides what matters.
+ */
+export function parseMysqlStatus(text) {
+  const values = new Map();
+  for (const line of String(text).split("\n")) {
+    const [name, value] = line.split("\t");
+    if (!name || value === undefined) continue;
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name.trim())) continue;
+    values.set(name.trim(), value.trim());
+  }
+  return values;
+}
+
+/**
+ * Summarize MySQL samples (`{ts, mysql}`) in a window.
+ *
+ * Counters are deltas between the first and last sample, gauges are maxima.
+ * A decreasing `Uptime` is a restart: deltas across it are then reported as
+ * null rather than as a large negative or a misleadingly small positive number.
+ * Returns `null` when the window has no samples.
+ */
+export function summarizeMysql(samples, window = {}) {
+  const selected = selectWindow(
+    samples.filter((sample) => typeof sample.mysql === "string"),
+    window,
+  ).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+  if (selected.length === 0) return null;
+
+  const parsed = selected.map((sample) => parseMysqlStatus(sample.mysql));
+  const first = parsed[0];
+  const last = parsed[parsed.length - 1];
+  const number = (map, key) => {
+    const value = Number(map.get(key));
+    return Number.isFinite(value) ? value : null;
+  };
+
+  let restarts = 0;
+  for (let index = 1; index < parsed.length; index += 1) {
+    const previous = number(parsed[index - 1], "Uptime");
+    const current = number(parsed[index], "Uptime");
+    if (previous !== null && current !== null && current < previous) restarts += 1;
+  }
+
+  const delta = (key) => {
+    if (restarts > 0) return null;
+    const before = number(first, key);
+    const after = number(last, key);
+    if (before === null || after === null || after < before) return null;
+    return after - before;
+  };
+
+  const elapsedSeconds = Math.max(
+    (Date.parse(selected[selected.length - 1].ts) - Date.parse(selected[0].ts)) /
+      1000,
+    0,
+  );
+  const queries = delta("Queries");
+  const readRequests = delta("Innodb_buffer_pool_read_requests");
+  const diskReads = delta("Innodb_buffer_pool_reads");
+  const bufferPoolSize = number(last, "innodb_buffer_pool_size");
+  const maxConnections = number(last, "max_connections");
+
+  const maxGauge = (key) =>
+    parsed.reduce((max, map) => {
+      const value = number(map, key);
+      return value !== null && value > max ? value : max;
+    }, 0);
+
+  return {
+    samples: selected.length,
+    from: selected[0].ts,
+    to: selected[selected.length - 1].ts,
+    seconds: elapsedSeconds,
+    threadsRunningMax: maxGauge("Threads_running"),
+    threadsConnectedMax: maxGauge("Threads_connected"),
+    queriesPerSecond:
+      queries !== null && elapsedSeconds > 0 ? queries / elapsedSeconds : null,
+    slowQueries: delta("Slow_queries"),
+    rowLockWaits: delta("Innodb_row_lock_waits"),
+    deadlocks: delta("Innodb_deadlocks"),
+    tmpDiskTables: delta("Created_tmp_disk_tables"),
+    abortedConnects: delta("Aborted_connects"),
+    bufferPoolReads: diskReads,
+    bufferPoolReadRequests: readRequests,
+    bufferPoolHitRatio:
+      readRequests !== null && readRequests > 0 && diskReads !== null
+        ? 1 - diskReads / readRequests
+        : null,
+    bufferPoolSizeBytes: bufferPoolSize,
+    maxConnections,
+    restarts,
+  };
+}
+
+/**
  * Aggregate one pod's samples over the window.
  *
  * Counters use `last - first`; if the pod restarted inside the window the delta

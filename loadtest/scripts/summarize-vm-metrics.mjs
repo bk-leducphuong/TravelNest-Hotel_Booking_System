@@ -14,7 +14,11 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { summarizeMetrics, toMarkdown } from "../lib/vm-metrics.mjs";
+import {
+  summarizeMetrics,
+  summarizeMysql,
+  toMarkdown,
+} from "../lib/vm-metrics.mjs";
 
 function usage(message) {
   if (message) process.stderr.write(`summarize-vm-metrics: ${message}\n`);
@@ -30,7 +34,10 @@ function readSamples(file) {
     .split("\n")
     .filter((line) => line.trim() !== "")
     .map((line) => JSON.parse(line))
-    .filter((entry) => typeof entry.metrics === "string");
+    .filter(
+      (entry) =>
+        typeof entry.metrics === "string" || typeof entry.mysql === "string",
+    );
 }
 
 /** Window from a run manifest, or `{}` when the manifest has no timestamps. */
@@ -72,15 +79,45 @@ if (runDir) {
 const summaries = files.map((file) => {
   const samples = readSamples(file);
   if (samples.length === 0) throw new Error(`no metric samples in ${file}`);
-  return { file, summary: summarizeMetrics(samples, window) };
+  return {
+    file,
+    summary: summarizeMetrics(samples, window),
+    mysql: summarizeMysql(samples, window),
+  };
 });
+
+const mysqlLine = (mysql) => {
+  const round = (value, digits = 1) =>
+    value === null || value === undefined ? "n/a" : Number(value).toFixed(digits);
+  return [
+    `mysql samples ${mysql.samples}`,
+    `threads running max ${round(mysql.threadsRunningMax, 0)}`,
+    `connected max ${round(mysql.threadsConnectedMax, 0)}`,
+    `qps ${round(mysql.queriesPerSecond)}`,
+    `slow queries ${round(mysql.slowQueries, 0)}`,
+    `row-lock waits ${round(mysql.rowLockWaits, 0)}`,
+    `deadlocks ${round(mysql.deadlocks, 0)}`,
+    `buffer-pool hit ${
+      mysql.bufferPoolHitRatio === null
+        ? "n/a"
+        : `${(mysql.bufferPoolHitRatio * 100).toFixed(4)}%`
+    }`,
+    `restarts ${mysql.restarts}`,
+    `buffer pool ${
+      mysql.bufferPoolSizeBytes === null
+        ? "n/a"
+        : `${(mysql.bufferPoolSizeBytes / (1024 * 1024)).toFixed(0)} MiB`
+    }`,
+    `max connections ${round(mysql.maxConnections, 0)}`,
+  ].join(" · ");
+};
 
 if (format === "json") {
   process.stdout.write(
     `${JSON.stringify({ window, runs: summaries }, null, 2)}\n`,
   );
 } else {
-  for (const { file, summary } of summaries) {
+  for (const { file, summary, mysql } of summaries) {
     process.stdout.write(`### ${path.basename(file)}\n`);
     process.stdout.write(
       `window ${summary.window.from} → ${summary.window.to} (${summary.window.seconds.toFixed(0)}s)\n\n`,
@@ -91,5 +128,6 @@ if (format === "json") {
         `p99 ${summary.totals.p99Ms.toFixed(1)} ms, ` +
         `errors ${summary.totals.errors}/${summary.totals.requests}\n\n`,
     );
+    if (mysql) process.stdout.write(`${mysqlLine(mysql)}\n\n`);
   }
 }
