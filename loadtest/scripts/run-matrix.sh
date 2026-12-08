@@ -116,6 +116,12 @@ if [[ "${warmup_enabled}" == "true" ]]; then
   set -e
   record "warmup" "${warmup_rate}" "$([[ ${warmup_status} -eq 0 ]] && echo passed || echo failed)" "${matrix_dir}/warmup" "warmup"
   printf '\n'
+  # A warm-up that crosses the error/latency thresholds means the baseline is
+  # not ready; measuring a ladder from there would record recovery, not capacity.
+  if [[ ${warmup_status} -ne 0 ]]; then
+    printf 'warm-up failed (exit %s); refusing to measure from an unverified baseline\n' "${warmup_status}" >&2
+    exit 1
+  fi
 fi
 
 last_passing=""
