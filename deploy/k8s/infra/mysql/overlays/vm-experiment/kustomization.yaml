@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: travelnest
+# Lab-only MySQL overlay for the P2 tuning experiments on the dedicated VM.
+#
+# It starts identical to the local overlay and changes one experimental input at
+# a time (probe tolerance, buffer pool, CPU). Commit a patch here, let Argo sync,
+# run the workload, then revert. These values are experiment inputs, not
+# production recommendations.
+resources:
+  - ../../base
+generators:
+  - secret-generator.yaml
+patches:
+  - target:
+      kind: StatefulSet
+      name: mysql
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 1Gi
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: 3Gi
