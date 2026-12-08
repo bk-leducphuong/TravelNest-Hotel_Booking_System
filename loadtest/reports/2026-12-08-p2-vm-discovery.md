@@ -180,6 +180,19 @@ MySQL/connection budget rather than API CPU. Only the 10-minute confirmation
 block is capacity evidence, and it already overturned one 3-minute boundary, so
 the discovery rows for B/C/D stay provisional until their blocks run.
 
+## D at 160/s — a clean pass on a quiet host
+
+Run `capacity-p2-mysql-diag-20261208T033022Z` (D, 4 × 1 CPU, 3 minutes):
+
+| Requests | Throughput | Dropped | Failed | Search p95 | Server p95 | API CPU | Pool waiting max |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 28,801 | 159.97/s | 0 | 0 | 59 ms | 47 ms | 2.14 / 4 cores | 4 (1% of samples) |
+
+So D at 160/s is **mixed across three observations**: failed once after a long
+ladder (10 s p95, 1,021 waiters), passed once mid-ladder, and passed cleanly
+here. The fresh-overlay confirmation decides which is representative; the
+10-minute block now anchors at 120/s in case 160/s fails again.
+
 ## Invalid “A” run (excluded)
 
 Run `capacity-p2-discovery-20261208T015708Z` was started after patching the
