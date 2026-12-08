@@ -251,9 +251,19 @@ Latest run: API 1.74 of 2 cores, event-loop p99 **238 ms**, pool 10/10 with
 **1,381 waiters in 79% of samples**, server p95 10 s. MySQL fell to 860 qps with
 11 threads — the API is the collapsing side at 200/s, not the database.
 
-**C final: 160/s clean, 180/s mixed (2 of 3), 200/s non-passing (3 of 3).** The
-160/s point is repeated twice more so the candidate passing rate also has three
-total ten-minute executions.
+**C final: 160/s clean, 180/s mixed (2 of 3), 200/s non-passing (3 of 3).**
+
+### C repeated 160/s after the 200/s collapse (discarded)
+
+Two 160/s repeats were run immediately after the 200/s failures, on the same
+boot. Both failed the same way as A at 120/s: 149/s achieved, event-loop p99
+**262 ms**, **1,146 pool waiters in 72% of samples**, while MySQL was idle at
+745 qps with 7 threads. The API pods had also restarted (liveness) during the
+200/s collapse, minutes earlier.
+
+This is the plan's 6.1.6 warning in practice: readiness turning green is not
+recovery. A run after a collapse starts from a degraded baseline, so those two
+repeats are **discarded** and 160/s is repeated on a fresh boot instead.
 
 ## Boundary summary (discovery)
 
