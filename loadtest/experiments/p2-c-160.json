@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-c-160",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "C",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [160],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "Repeat C at 160/s so the candidate passing rate has three total ten-minute executions, matching the A and D blocks. The 160/s sweep execution already counts as the first."
+}
