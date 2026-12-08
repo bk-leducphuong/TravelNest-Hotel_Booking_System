@@ -19,6 +19,7 @@
     "duration": "2m"
   },
   "rates": [
+    120,
     160,
     180,
     200
@@ -30,5 +31,5 @@
     "interleave": true
   },
   "stopOnFailure": true,
-  "notes": "P2.1 confirmation for variant D (4 replicas x 1 CPU, pool 10 each). The 160/s discovery was mixed and a fresh 160/s baseline passed cleanly, so 180/s is included to refine the 160-200 gap; the ladder stops at the first non-passing step."
+  "notes": "D confirmation on a fresh overlay. 120/s anchors the ladder in case 160/s fails at ten minutes; 180/s refines the 160-200 gap. Three total 10-minute executions at the last passing and first non-passing rate, interleaved; the sweep execution counts as one. Report mixed outcomes as mixed."
 }
