@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-mysql-diag",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "3m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "1m"
+  },
+  "rates": [160],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "P2.3 MySQL diagnostic point on variant D at 160/s. Not a capacity measurement: it holds the workload fixed while one MySQL input changes (probe timeout, buffer pool, CPU). The lab generator starts dropping iterations above ~155/s, so compare probe events, pool waiters, latency and failures, not only the pass/fail threshold."
+}
