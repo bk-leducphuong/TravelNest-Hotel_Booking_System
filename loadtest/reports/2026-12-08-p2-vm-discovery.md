@@ -171,7 +171,28 @@ Run `capacity-p2-discovery-20261208T024101Z`:
 
 B reaches 120/s using 1.19 of its 2 cores, with no queueing beyond a brief
 24-wait spike; at 160/s it is pool-bound again (1,079 waiters, server p95 10 s)
-and drops 2,705 iterations. **B boundary: 120/s passing, 160/s non-passing.**
+and drops 2,705 iterations. Discovery boundary: 120/s passing, 160/s non-passing.
+
+### B confirmation — 140 passes, 160 fails
+
+Run `capacity-p2-confirm-B-20261208T162503Z`, fresh overlay, mailpit healthy,
+10-minute executions:
+
+| Rate | Executions | Result | Requests | Achieved | Dropped | Failed | Search p95 |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 120 | 1 | pass | 72,002 | 120.0/s | 0 | 0 | 66 ms |
+| 140 | 3 | **all pass** | 84,001 / 84,002 / 84,002 | 140.0/s | 0 | 0 | 65–70 ms |
+| 160 | 3 | **all fail** | 95,152 / 86,329 / 95,108 | 157.8 / 143.1 / 157.8/s | 850 / 9,672 / 893 | 16.8% / 7.4% / 18.6% | 3.7–4.7 s |
+
+At 140/s: MySQL 790 qps with 5–7 threads, API 1.21 of 2 cores, pool waiters
+peaking at 136 (40% of samples) — close to its ten-connection limit but stable.
+At 160/s: MySQL **drops** to 737 qps with only 8 threads, API CPU stays 1.22–1.30,
+event-loop 54–66 ms, and pool waiters reach **1,059–1,125 in 86–95% of samples**.
+This is not a MySQL CPU collapse (threads stay at 8); it is B's single pod and
+its ten-connection pool saturating.
+
+**B result: 140/s passes (3 × 10 min), 160/s fails (3 × 10 min).** The discovery
+ladder had no 140 point, so its 120→160 gap hid the real boundary.
 
 ## C discovery — 2 replicas × 1 CPU
 
@@ -198,7 +219,7 @@ dropped iterations follow from slow responses filling the VU pool.
 | Variant | Shape | Passing | Non-passing | Failure mode at boundary |
 | --- | --- | ---: | ---: | --- |
 | A | 1 × 1 CPU | **90/s (3 × 10 min)** | **120/s (3 × 10 min)** | event-loop bound; MySQL idle (0 slow queries), 0.84 core used |
-| B | 1 × 2 CPU | 120/s (discovery) | 160/s (discovery) | pool waiters 1,079, server p95 10 s, 24.5% failed |
+| B | 1 × 2 CPU | **140/s (3 × 10 min)** | **160/s (3 × 10 min)** | 10-connection pool saturates; 1,100 waiters, 7–19% failed |
 | C | 2 × 1 CPU | 120/s (discovery) | 160/s (discovery) | latency only: server p95 3.2 s, waiters 982, 0% failed |
 | D | 4 × 1 CPU | **120/s (3 × 10 min)** | **160/s mixed (1 of 3), 200/s failed** | MySQL-bound; collapse to 10 s p95, 748 waiters |
 
