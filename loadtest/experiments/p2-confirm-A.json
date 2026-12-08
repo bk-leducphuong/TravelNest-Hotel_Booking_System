@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-confirm-A",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "A",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [60, 90],
+  "candidateRepeats": 3,
+  "confirmation": {
+    "enabled": true,
+    "confirmFailing": true,
+    "interleave": true
+  },
+  "stopOnFailure": true,
+  "notes": "P2.1 confirmation for variant A (1 replica x 1 CPU, pool 10). Discovery found 60/s passing and 90/s non-passing. This runs 10-minute executions, three total at each rate, interleaved; the sweep execution counts as one of the three. A failed warm-up aborts the matrix. Report mixed outcomes as mixed, not as the best run."
+}
