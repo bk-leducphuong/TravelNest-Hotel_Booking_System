@@ -288,8 +288,35 @@ not as the best run.
   cannot sustain the offered rate. It remains a valid (smaller) experiment for
   the restart-safety question, not for this boundary.
 - **The decisive change is MySQL CPU 1 → 2**, holding API shape, pool size,
-  buffer pool and workload fixed. It is running as three 10-minute 160/s
-  executions and will be reported separately.
+  buffer pool and workload fixed. Results below.
+
+## MySQL 1 → 2 CPU at 160/s — the collapse disappears
+
+Three 10-minute executions, D shape, pool 10, buffer pool 128 MiB, workload
+unchanged. Only the MySQL CPU limit changed.
+
+| Run | Requests | Achieved | Dropped | Failed | Search p95 | MySQL threads | MySQL qps | Buffer-pool reads | API pool waiters |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 94,942 | 158.2/s | 1,060 | 0 | 67 ms | 6 | 893 | 1,211 | 177 (2.5%) |
+| 2 | 96,002 | 160.0/s | 0 | 0 | 49 ms | 6 | 903 | 4 | 4 (0.4%) |
+| 3 | 96,002 | 160.0/s | 0 | 0 | 67 ms | 6 | 903 | 0 | 33 (1.1%) |
+
+Compare the 1-CPU executions at the same rate: threads **26–33**, qps **775–852**
+(falling), pool waiters **742–748**, p95 **8–10 s**. With 2 CPU, MySQL
+concurrency stays at **6** in every execution, qps holds at ~900, and server p95
+stays at **46–49 ms**. API CPU is unchanged (~2.1–2.35 of 4), so the improvement
+is not API-side.
+
+Run 1 is the only one that fell short of the offered rate (1.1% dropped) and it
+is also the only one with meaningful buffer-pool disk reads (1,211) — it ran
+immediately after the MySQL restart, on a cold cache. Runs 2 and 3 read 4 and 0
+pages and sustained 160/s exactly. The shortfall is attributed to the restart,
+not to 2 CPU being insufficient.
+
+**Conclusion:** the 1-CPU MySQL was the binding constraint at 160/s. Doubling
+MySQL CPU removes the congestion collapse while the API shape, connection pool
+and buffer pool stay fixed. This is a lab result, not a production
+recommendation.
 
 ### A note on applying the MySQL experiment
 
