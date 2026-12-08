@@ -107,6 +107,27 @@ waiters (peak 565), server p95 is 7.3 s and 18.6% of checks fail. The 90/s run
 also dropped 265 iterations (1.6%), so it is reported as a non-passing step, not
 a precise boundary. **A boundary: 60/s passing, 90/s non-passing.**
 
+## A confirmation — the discovery boundary did not survive
+
+Run `capacity-p2-confirm-A-20261208T034007Z`, fresh overlay, 10-minute executions:
+
+| Rate | Executions | Requests each | Dropped | Failed | Search p95 | API CPU | Event-loop p99 max | Pool waiting max |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 60 | 1 | 36,001 | 0 | 0 | 55 ms | — | — | — |
+| 75 | 1 | 45,001 | 0 | 0 | 89 ms | 0.74 | 73 ms | 27 |
+| 90 | 3 | 54,002 / 54,002 / 54,001 | 0 | 0 | 358 / 711 / 621 ms | 0.88–0.89 | 128–166 ms | 82–174 |
+
+All three 90/s executions passed with the full offered rate sustained. MySQL
+during the block: ~508 qps, ≤8 threads running, ≤22 connected, **0 slow
+queries, 0 row-lock waits, 100% buffer-pool hit, 0 restarts**.
+
+This **contradicts the 3-minute discovery**, where 90/s failed with 18.6% errors
+and a 3.7 s p95. The discovery ran on the long-lived overlay after seven
+previous rates; the confirmation ran on a freshly booted overlay. The difference
+is host/DB warm state, not a changed workload — which is exactly the confounder
+plan 6.1.5 asks to remove. **A's confirmed result is ≥90/s (lower bound)**; the
+discovery's 60→90 boundary is rejected as a warm-state artifact.
+
 ## B discovery — 1 replica × 2 CPU
 
 Run `capacity-p2-discovery-20261208T024101Z`:
@@ -149,15 +170,15 @@ dropped iterations follow from slow responses filling the VU pool.
 
 | Variant | Shape | Passing | Non-passing | Failure mode at boundary |
 | --- | --- | ---: | ---: | --- |
-| A | 1 × 1 CPU | 60/s | 90/s | single-core event loop 181 ms p99, pool waiters 565, 18.6% failed |
-| B | 1 × 2 CPU | 120/s | 160/s | pool waiters 1,079, server p95 10 s, 24.5% failed |
-| C | 2 × 1 CPU | 120/s | 160/s | latency only: server p95 3.2 s, waiters 982, 0% failed |
-| D | 4 × 1 CPU | 120/s | 160/s mixed / 200/s failed | pool waiters 1,021, server p95 10 s |
+| A | 1 × 1 CPU | **≥90/s confirmed** | pending 120/s point | discovery's 90/s failure was warm state; 3 × 10 min at 90 passed |
+| B | 1 × 2 CPU | 120/s (discovery) | 160/s (discovery) | pool waiters 1,079, server p95 10 s, 24.5% failed |
+| C | 2 × 1 CPU | 120/s (discovery) | 160/s (discovery) | latency only: server p95 3.2 s, waiters 982, 0% failed |
+| D | 4 × 1 CPU | 120/s (discovery) | 160/s mixed / 200/s failed | pool waiters 1,021, server p95 10 s |
 
 B, C and D all stop at the same point in discovery, which points at the shared
-MySQL/connection budget rather than API CPU. A confirms the single-core case is
-worse. These are 3-minute discovery results; only the 10-minute confirmation
-block is capacity evidence.
+MySQL/connection budget rather than API CPU. Only the 10-minute confirmation
+block is capacity evidence, and it already overturned one 3-minute boundary, so
+the discovery rows for B/C/D stay provisional until their blocks run.
 
 ## Invalid “A” run (excluded)
 
