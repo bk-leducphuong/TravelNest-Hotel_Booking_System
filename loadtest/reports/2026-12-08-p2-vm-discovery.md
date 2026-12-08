@@ -128,6 +128,29 @@ is host/DB warm state, not a changed workload — which is exactly the confounde
 plan 6.1.5 asks to remove. **A's confirmed result is ≥90/s (lower bound)**; the
 discovery's 60→90 boundary is rejected as a warm-state artifact.
 
+### A at 120/s — three 10-minute failures
+
+The 120/s neighbour was confirmed on the same fresh overlay, three separate
+10-minute matrices:
+
+| Run (UTC) | Requests | Achieved | Dropped | Failed | Search p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 04:41 | 62,622 | 103.8/s | 9,380 | 26.9% | 5,019 ms |
+| 04:54 | 63,130 | 104.6/s | 8,871 | 26.6% | 4,975 ms |
+| 05:07 | 61,320 | 101.5/s | 10,681 | 29.4% | 5,371 ms |
+
+Latest run: API **0.84 of 1 core** (not quota-throttled), event-loop p99 289 ms,
+pool 10/10 with up to **811 waiters in 83% of samples**, server p95 10 s.
+MySQL at the same time: 405 qps, ≤5 threads running, **0 slow queries, 0
+row-lock waits, 100% buffer-pool hit, 0 restarts** — the database is idle while
+the API collapses.
+
+So A's failure at 120/s is the single Node event loop, not MySQL and not the CPU
+quota. The offered rate was not sustained (`maxVUs` 480 was reached), so 120/s is
+a confirmed **non-passing** point, not a precise ceiling.
+
+**A final: 90/s passes (3 × 10 min), 120/s fails (3 × 10 min).**
+
 ## B discovery — 1 replica × 2 CPU
 
 Run `capacity-p2-discovery-20261208T024101Z`:
@@ -170,7 +193,7 @@ dropped iterations follow from slow responses filling the VU pool.
 
 | Variant | Shape | Passing | Non-passing | Failure mode at boundary |
 | --- | --- | ---: | ---: | --- |
-| A | 1 × 1 CPU | **≥90/s confirmed** | pending 120/s point | discovery's 90/s failure was warm state; 3 × 10 min at 90 passed |
+| A | 1 × 1 CPU | **90/s (3 × 10 min)** | **120/s (3 × 10 min)** | event-loop bound; MySQL idle (0 slow queries), 0.84 core used |
 | B | 1 × 2 CPU | 120/s (discovery) | 160/s (discovery) | pool waiters 1,079, server p95 10 s, 24.5% failed |
 | C | 2 × 1 CPU | 120/s (discovery) | 160/s (discovery) | latency only: server p95 3.2 s, waiters 982, 0% failed |
 | D | 4 × 1 CPU | 120/s (discovery) | 160/s mixed / 200/s failed | pool waiters 1,021, server p95 10 s |
