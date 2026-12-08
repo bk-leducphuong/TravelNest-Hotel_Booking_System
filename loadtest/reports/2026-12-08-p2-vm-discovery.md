@@ -222,8 +222,11 @@ Run `capacity-p2-confirm-C-20261208T174201Z`, fresh overlay, mailpit healthy:
 | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
 | 120 | 1 | pass | 72,002 | 120.0/s | 0 | 0 | 40 ms |
 | 140 | 1 | pass | 84,002 | 140.0/s | 0 | 0 | 46 ms |
-| 160 | 1 | pass | 96,002 | 160.0/s | 0 | 0 | 69 ms |
+| 160 | 3 | **all pass** | 96,002 / 96,001 / 96,002 | 160.0/s | 0 | 0 | 69 / 93 / 79 ms |
 | 180 | 3 | **mixed (2 pass / 1 fail)** | 108,002 each | 180.0/s | 0 | 0 | 125 / 1,002 / 119 ms |
+
+The two repeat 160/s runs were taken on a fresh boot after the 200/s collapse
+(see below), and both sustained the full rate with no drops or failures.
 
 The single 180/s failure is a **latency-only** threshold miss
 (`hotel-rooms p95<1500`); there were **0 dropped iterations and 0 failed
@@ -265,19 +268,47 @@ This is the plan's 6.1.6 warning in practice: readiness turning green is not
 recovery. A run after a collapse starts from a degraded baseline, so those two
 repeats are **discarded** and 160/s is repeated on a fresh boot instead.
 
-## Boundary summary (discovery)
+## Boundary summary
 
-| Variant | Shape | Passing | Non-passing | Failure mode at boundary |
+| Variant | Shape | Confirmed passing | Confirmed non-passing | Limiting factor |
 | --- | --- | ---: | ---: | --- |
-| A | 1 × 1 CPU | **90/s (3 × 10 min)** | **120/s (3 × 10 min)** | event-loop bound; MySQL idle (0 slow queries), 0.84 core used |
-| B | 1 × 2 CPU | **140/s (3 × 10 min)** | **160/s (3 × 10 min)** | 10-connection pool saturates; 1,100 waiters, 7–19% failed |
-| C | 2 × 1 CPU | **160/s clean** | **180/s mixed (2 of 3), 200/s fails (3 of 3)** | API event-loop/pool collapse at 200 (238 ms lag, 1,381 waiters) |
-| D | 4 × 1 CPU | **120/s (3 × 10 min)** | **160/s mixed (1 of 3), 200/s failed** | MySQL-bound; collapse to 10 s p95, 748 waiters |
+| A | 1 × 1 CPU | **90/s (3 × 10 min)** | **120/s (3 × 10 min)** | single Node event loop; 0.85 core, 826 waiters, MySQL idle |
+| B | 1 × 2 CPU | **140/s (3 × 10 min)** | **160/s (3 × 10 min)** | one pod / 10-connection pool; 1,100 waiters, 7–19% failed |
+| C | 2 × 1 CPU | **160/s (3 × 10 min)** | **200/s (3 × 10 min); 180/s mixed (2 of 3)** | API event-loop/pool collapse at 200 (238 ms lag, 1,381 waiters) |
+| D | 4 × 1 CPU | **120/s (3 × 10 min)** | **160/s mixed (1 of 3), 200/s failed** | shared 1-CPU MySQL; 10 s p95, 748 waiters |
 
-B, C and D all stop at the same point in discovery, which points at the shared
-MySQL/connection budget rather than API CPU. Only the 10-minute confirmation
-block is capacity evidence, and it already overturned one 3-minute boundary, so
-the discovery rows for B/C/D stay provisional until their blocks run.
+Only the 10-minute confirmation blocks are capacity evidence. The discovery
+ladders were wrong in two places: A's 90/s failure was warm-state, and B's
+120→160 gap hid a clean 140/s.
+
+### What the four shapes say
+
+- **One pod, one core:** the single event loop sets the ceiling near 90/s. MySQL
+  is idle while the API collapses, so neither DB tuning nor a bigger pool helps.
+- **One pod, two cores:** 140/s, but the ten-connection pool saturates at 160/s
+  (1,100 waiters, MySQL only at 8 threads). Halving CPU per pod and adding a
+  second pod (C) is better than doubling CPU on one pod.
+- **Two pods, one core each:** 160/s stable, 180/s marginal, 200/s fails on the
+  API event loop. This is the best measured shape. MySQL carries ~1,000 qps on
+  its single CPU at 180/s without collapsing.
+- **Four pods, one core each:** no better than two pods, and 160/s becomes
+  bistable. The shared 1-CPU MySQL is the constraint: two CPU on MySQL turns the
+  same 160/s into three sustained executions.
+
+The practical scaling order for this workload is therefore: **2 pods before more
+replicas, and MySQL CPU before a fourth replica.** A larger buffer pool is not
+indicated (zero disk reads), and API CPU is not the constraint in C or D.
+
+### Caveats
+
+- Single host: 12 vCPU = 6 P-cores with SMT; MySQL, Redis, NATS and ingress share
+  the P-cores with the API pods; k6 runs on the E-cores.
+- Boundary outcomes can be bistable; mixed results are reported as mixed.
+- The sealed base is not clean: it replays failed notification deliveries and
+  its media/payout jobs hit schema drift. Mailpit must be applied after each
+  boot, and financial experiments on this VM are not valid until the base is
+  re-sealed.
+- MySQL 2 CPU is a lab result, not a production recommendation.
 
 ## The first fresh D block was contaminated
 
@@ -429,6 +460,10 @@ single-run boundary.
 
 ## Pending
 
-- Proper GitOps A/B/C variants (committed overlay, Argo applied)
-- 10-minute three-execution confirmation at each observed boundary
-- MySQL probe/buffer-pool/CPU variants
+- Connection-budget experiment (B pool 10 → 20 at 160/s; C pool 5 vs 10) to
+  separate per-pod pool size from total connections.
+- Probe-tolerance experiment at 200/s, where the 1 s probes actually time out.
+- Re-seal the lab base with mailpit and a current schema.
+- Fresh-overlay repeats of the 180/s C result to decide whether the single miss
+  is a cliff or variance.
+- Do not push these numbers as production capacity: no prod run has been made.
