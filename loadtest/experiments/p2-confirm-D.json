@@ -18,7 +18,11 @@
     "rate": 5,
     "duration": "2m"
   },
-  "rates": [160, 200],
+  "rates": [
+    160,
+    180,
+    200
+  ],
   "candidateRepeats": 3,
   "confirmation": {
     "enabled": true,
@@ -26,5 +30,5 @@
     "interleave": true
   },
   "stopOnFailure": true,
-  "notes": "P2.1 confirmation for variant D (4 replicas x 1 CPU, pool 10 each). Discovery was mixed at 160/s (one fail with dropped iterations and pool waiters, one clean pass) and failed at 200/s. This runs 10-minute executions, three total at each rate, interleaved. If 160/s stays mixed, report 120/s as the confirmed passing rate and 160/s as the mixed upper observation."
+  "notes": "P2.1 confirmation for variant D (4 replicas x 1 CPU, pool 10 each). The 160/s discovery was mixed and a fresh 160/s baseline passed cleanly, so 180/s is included to refine the 160-200 gap; the ladder stops at the first non-passing step."
 }

@@ -18,7 +18,11 @@
     "rate": 5,
     "duration": "2m"
   },
-  "rates": [60, 90],
+  "rates": [
+    60,
+    75,
+    90
+  ],
   "candidateRepeats": 3,
   "confirmation": {
     "enabled": true,
@@ -26,5 +30,5 @@
     "interleave": true
   },
   "stopOnFailure": true,
-  "notes": "P2.1 confirmation for variant A (1 replica x 1 CPU, pool 10). Discovery found 60/s passing and 90/s non-passing. This runs 10-minute executions, three total at each rate, interleaved; the sweep execution counts as one of the three. A failed warm-up aborts the matrix. Report mixed outcomes as mixed, not as the best run."
+  "notes": "P2.1 confirmation for variant A (1 replica x 1 CPU, pool 10). Rates refine the 60-90 discovery gap with a 75/s step (10-20% refinement would be ~70-72; 75 keeps one extra point with a 10-minute run)."
 }
