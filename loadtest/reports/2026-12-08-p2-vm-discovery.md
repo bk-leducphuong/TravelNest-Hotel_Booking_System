@@ -214,13 +214,40 @@ succeeded): per-pod pool 10/10 with 982 waiters, server p95 3.2 s. The 321
 dropped iterations follow from slow responses filling the VU pool.
 **C boundary: 120/s passing, 160/s non-passing.**
 
+## C confirmation — 160 clean, 180 mixed
+
+Run `capacity-p2-confirm-C-20261208T174201Z`, fresh overlay, mailpit healthy:
+
+| Rate | Executions | Result | Requests | Achieved | Dropped | Failed | Search p95 |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 120 | 1 | pass | 72,002 | 120.0/s | 0 | 0 | 40 ms |
+| 140 | 1 | pass | 84,002 | 140.0/s | 0 | 0 | 46 ms |
+| 160 | 1 | pass | 96,002 | 160.0/s | 0 | 0 | 69 ms |
+| 180 | 3 | **mixed (2 pass / 1 fail)** | 108,002 each | 180.0/s | 0 | 0 | 125 / 1,002 / 119 ms |
+
+The single 180/s failure is a **latency-only** threshold miss
+(`hotel-rooms p95<1500`); there were **0 dropped iterations and 0 failed
+checks**. It also carried pool waiters up to 364 (19% of samples) against 15–19
+in the two passing runs.
+
+| Rate | MySQL qps | MySQL threads | API CPU | Pool waiters |
+| ---: | ---: | ---: | ---: | ---: |
+| 160 | 901 | 6 | 1.52 | 12 |
+| 180 pass | 1,013 | 6 | 1.73 | 19 |
+| 180 fail | 1,011 | 5 | 1.75 | 364 |
+
+MySQL reaches ~1,013 qps on its single CPU at 180/s, and the generator samples at
+~30% CPU with host load ~6.3, so neither MySQL nor the generator is collapsing.
+C's boundary is between 160 (clean) and 180 (mixed), with a 200/s point running
+to see whether 180's miss is the start of a cliff or a transient.
+
 ## Boundary summary (discovery)
 
 | Variant | Shape | Passing | Non-passing | Failure mode at boundary |
 | --- | --- | ---: | ---: | --- |
 | A | 1 × 1 CPU | **90/s (3 × 10 min)** | **120/s (3 × 10 min)** | event-loop bound; MySQL idle (0 slow queries), 0.84 core used |
 | B | 1 × 2 CPU | **140/s (3 × 10 min)** | **160/s (3 × 10 min)** | 10-connection pool saturates; 1,100 waiters, 7–19% failed |
-| C | 2 × 1 CPU | 120/s (discovery) | 160/s (discovery) | latency only: server p95 3.2 s, waiters 982, 0% failed |
+| C | 2 × 1 CPU | **160/s clean (1 × 10 min)** | **180/s mixed (2 of 3)** | latency-only miss at 180; 1,013 MySQL qps, waiters 364; 200/s running |
 | D | 4 × 1 CPU | **120/s (3 × 10 min)** | **160/s mixed (1 of 3), 200/s failed** | MySQL-bound; collapse to 10 s p95, 748 waiters |
 
 B, C and D all stop at the same point in discovery, which points at the shared
