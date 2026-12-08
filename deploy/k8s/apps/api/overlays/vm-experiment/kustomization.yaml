@@ -29,7 +29,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 2
+        value: 4
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/cpu
         value: "1"
