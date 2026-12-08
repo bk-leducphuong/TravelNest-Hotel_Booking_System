@@ -203,6 +203,39 @@ MySQL/connection budget rather than API CPU. Only the 10-minute confirmation
 block is capacity evidence, and it already overturned one 3-minute boundary, so
 the discovery rows for B/C/D stay provisional until their blocks run.
 
+## The first fresh D block was contaminated
+
+The first fresh-overlay D block failed the 120/s anchor (676 dropped, 1.3%
+failed, 4.4 s search p95). Per-minute server p95 across the run oscillated:
+
+```
++  0s 45 ms   + 60s 91 ms   +120s 9054 ms  +180s 45 ms   +240s 178 ms
++300s 8418 ms +360s 596 ms  +420s 8381 ms  +480s 46 ms   +540s 3364 ms
+```
+
+Investigation found two pieces of stale state replayed from the sealed base:
+
+1. **A notification retry storm.** The base has no `mailpit` Service, so every
+   email delivery failed (`getaddrinfo EAI_AGAIN mailpit`) and was re-queued.
+   Deploying a mailpit Service (port **587 → 1025**) made deliveries succeed and
+   the storm stopped.
+2. **Schema drift in background jobs.** The media and payout repeat jobs fail
+   every 30 s with `Unknown column 'images.processing_profile'` and
+   `Unknown column 'attempt_count'`. The base DB schema is older than the worker
+   image. The read path is unaffected, but financial jobs on this VM are not
+   trustworthy until the base is re-sealed.
+
+Controlled re-run with mailpit healthy (`capacity-p2-d-120-20261208T054500Z`):
+
+| Requests | Throughput | Dropped | Failed | Per-minute p95 | Pool max | MySQL |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 72,001 | 119.996/s | 0 | 0 | 42–46 ms, flat | 8/10, 0 waiters | 679 qps, 0 slow, 100% hit |
+
+So the earlier fresh-block failure was **environment contamination, not a D
+ceiling**. The confirmation now runs only after the worker is healthy, and the
+mailpit fix must be re-applied after any fresh boot (it is not in the sealed
+base yet).
+
 ## D at 160/s — a clean pass on a quiet host
 
 Run `capacity-p2-mysql-diag-20261208T033022Z` (D, 4 × 1 CPU, 3 minutes):
