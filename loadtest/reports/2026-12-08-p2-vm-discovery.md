@@ -130,26 +130,30 @@ discovery's 60→90 boundary is rejected as a warm-state artifact.
 
 ### A at 120/s — three 10-minute failures
 
-The 120/s neighbour was confirmed on the same fresh overlay, three separate
-10-minute matrices:
+The 120/s neighbour was first confirmed on the fresh A overlay, then repeated
+after the mailpit fix because the first block ran with the stale notification
+retry storm. Both blocks agree.
 
-| Run (UTC) | Requests | Achieved | Dropped | Failed | Search p95 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 04:41 | 62,622 | 103.8/s | 9,380 | 26.9% | 5,019 ms |
-| 04:54 | 63,130 | 104.6/s | 8,871 | 26.6% | 4,975 ms |
-| 05:07 | 61,320 | 101.5/s | 10,681 | 29.4% | 5,371 ms |
+| Block | Run (UTC) | Requests | Achieved | Dropped | Failed | Search p95 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| contaminated worker | 04:41 | 62,622 | 103.8/s | 9,380 | 26.9% | 5,019 ms |
+| contaminated worker | 04:54 | 63,130 | 104.6/s | 8,871 | 26.6% | 4,975 ms |
+| contaminated worker | 05:07 | 61,320 | 101.5/s | 10,681 | 29.4% | 5,371 ms |
+| **healthy worker** | 15:42 | 57,415 | 95.3/s | 14,587 | 29.6% | 6,040 ms |
+| **healthy worker** | 15:55 | 57,348 | 95.5/s | 14,653 | 30.1% | 6,254 ms |
+| **healthy worker** | 16:07 | 57,015 | 94.5/s | 14,987 | 29.6% | 6,196 ms |
 
-Latest run: API **0.84 of 1 core** (not quota-throttled), event-loop p99 289 ms,
-pool 10/10 with up to **811 waiters in 83% of samples**, server p95 10 s.
-MySQL at the same time: 405 qps, ≤5 threads running, **0 slow queries, 0
-row-lock waits, 100% buffer-pool hit, 0 restarts** — the database is idle while
-the API collapses.
+Healthy-worker run: API **0.85 of 1 core** (not quota-throttled), event-loop p99
+366 ms, pool 10/10 with **826 waiters in 83% of samples**, server p95 10 s.
+MySQL at the same time: 376 qps, 7 threads, **0 buffer-pool reads**, no slow
+queries — the database is idle while the API collapses.
 
 So A's failure at 120/s is the single Node event loop, not MySQL and not the CPU
 quota. The offered rate was not sustained (`maxVUs` 480 was reached), so 120/s is
 a confirmed **non-passing** point, not a precise ceiling.
 
-**A final: 90/s passes (3 × 10 min), 120/s fails (3 × 10 min).**
+**A final: 90/s passes (3 × 10 min), 120/s fails (3 × 10 min, two independent
+blocks).**
 
 ## B discovery — 1 replica × 2 CPU
 
