@@ -18,7 +18,7 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/memory
         value: 3Gi
-# P2 lab experiment (temporary): MySQL CPU 1 -> 2 for the 160/s comparison.
+      # P2 lab experiment (temporary): MySQL CPU 1 -> 2 for the 160/s comparison.
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/cpu
         value: "2"
