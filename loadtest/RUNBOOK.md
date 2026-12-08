@@ -247,9 +247,20 @@ Experiment matrices:
 - Schema v2 `confirmation.confirmFailing` re-runs the first non-passing rate;
   `interleave` alternates passing/failing confirmations. `matrix.json` records
   confirmation counts and `mixedRates`; `analysis.json` reports median/range.
-- Repeats still run on one overlay. Independent fresh-overlay confirmation and
-  rotated variant order are not implemented; state that limitation in any report
-  that quotes a boundary.
+- The matrix runner itself stays on one overlay. For a fresh-state confirmation,
+  boot the sealed base first, then start the matrix from that host script:
+
+  ```bash
+  # on the KVM host
+  ~/travelnest-vm/boot-variant.sh A 1 1          # fresh overlay + Argo variant
+  ~/travelnest-vm/wait-for-search.sh             # pod Ready is not enough after boot
+  run-variant.sh A 1 1 loadtest/experiments/p2-confirm-A.json
+  ```
+
+  Boot the same way before each variant block so MySQL data and page cache start
+  at the sealed point. One block still runs all six/seven executions, so this is
+  *fresh per block*, not per run; rotated order across variant blocks is manual.
+  State both limitations in any report that quotes a boundary.
 - Shared-ladder matrix: `--experiment loadtest/experiments/vm-scaling-shared.json`
   (20/30/40/60/90/120/160/180/200 rps, 10 minutes per rate, 5/s warm-up).
 - Freeze thresholds before a measured run (`lib/thresholds.mjs`,
@@ -282,7 +293,17 @@ make loadtest-capacity TARGET=local RATE=20 DURATION=10m
 For the KVM/k3s experiment the API app uses
 `deploy/k8s/apps/api/overlays/vm-experiment` (digest-pinned image, explicit
 replica/CPU patch) and per-pod metrics are collected inside the VM with
-`loadtest/scripts/vm-metrics-scraper.sh`.
+`loadtest/scripts/vm-metrics-scraper.sh`. The scraper also samples
+`SHOW GLOBAL STATUS` from `mysql-0` every interval, so a run reports threads,
+qps, row-lock waits, buffer-pool hit ratio, max connections and restarts next to
+API pool waiting.
+
+MySQL tuning uses a second lab-only overlay,
+`deploy/k8s/infra/mysql/overlays/vm-experiment`, reached by pointing the
+`travelnest-mysql` Argo application at it once. Each step is a committed patch
+to that file (probe timeout, then buffer pool, then CPU), applied by Argo and
+reverted after the experiment. Do not patch the StatefulSet by hand: Argo
+self-heal reverts it mid-run.
 
 ### Scaling on prod (GitOps only, no staging)
 

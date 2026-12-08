@@ -1,0 +1,176 @@
+# P2 VM discovery — D and current variants
+
+**Date** 2026-12-08 · **Status** discovery in progress · **Lab** dedicated KVM/k3s VM, not production
+
+## Environment
+
+| Field | Value |
+| --- | --- |
+| Host | `admin-seta-B760M-D-DDR4`, i5-14500, 31 GiB, Ubuntu 24.04.5 |
+| VM | 12 vCPU = 6 P-cores × SMT, 16 GiB, 96 GiB qcow2 |
+| Cluster | k3s v1.36.5, single node, Argo CD GitOps |
+| API image | `docker.io/leducphuong/travelnest-api@sha256:81b84b7611dfaa41c5c4077d46a9fd54c58e5c447f73fd86157d766531f7b432` |
+| API D | 4 replicas × 1 CPU / 1 GiB |
+| MySQL | 1 CPU / 3 GiB, **128 MiB** InnoDB buffer pool, liveness timeout **1 s** |
+| Dataset | 5,040 hotels, 20,066 rooms, 601,980 inventory rows, 5,040 snapshots |
+| Generator | k6 `grafana/k6:2.4.0` on host E-cores 12–19, host-network |
+| Caveat | guest “12 vCPU” are 6 P-cores with hyperthreading; MySQL, Redis, NATS and ingress share them with API pods |
+
+## Method
+
+- **Variants** follow the plan: A 1×1 CPU, B 1×2, C 2×1, D 4×1; pool 10 per pod,
+  1 GiB per pod. Aggregate API memory is 1/1/2/4 GiB, which is recorded rather
+  than normalised.
+- **Discovery** is a 3-minute ladder (1-minute 5/s warm-up), shared rates
+  20/30/40/60/90/120/160/200, stopping at the first non-passing step. It picks
+  the boundary to confirm; it is not capacity evidence.
+- **Confirmation** is 10-minute executions, three total at the last passing and
+  first non-passing rate, interleaved, with a 2-minute warm-up. A failed warm-up
+  aborts the matrix instead of measuring a ladder from an unready baseline.
+- **Fresh state:** each confirmation block starts from the sealed base overlay,
+  so MySQL data and caches begin at the same point. One block still runs all six
+  executions, so this is *fresh per block*, not per run — a deliberate deviation
+  from plan 6.1.5 to keep the experiment inside one working day; it is recorded
+  as a limitation, not hidden.
+- **Boot gate:** the first fresh-boot attempt aborted in k6 setup with "no
+  hotels found". Pod readiness came back while the containers were still
+  restarting after the VM boot, and the API answered with an empty result set.
+  A `wait-for-search.sh` gate now polls for a real seeded search response before
+  any warm-up starts.
+- **Generator:** k6 runs in Docker on host E-cores 12–19, host network. The
+  generator is now described in `environment.json` and sampled for CPU/host
+  load, so dropped iterations can be attributed rather than guessed. `maxVUs` is
+  4 × rate, so when responses get slow enough the VU pool fills and iterations
+  are dropped; sampled k6 CPU stayed ≤26%, which rules out a starved generator
+  as the cause at 160/s.
+- **Rollout:** every variant is a committed `vm-experiment` overlay revision
+  applied by Argo CD; a mislabelled direct patch is excluded (below).
+
+## D discovery — first pass
+
+Run `capacity-p2-discovery-20261208T002241Z`:
+
+| Rate | Result | Requests | Achieved | Dropped | Search p95 |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 20 | pass | 3,602 | 20.0/s | 0 | 49 ms |
+| 30 | pass | 5,402 | 30.0/s | 0 | 48 ms |
+| 40 | pass | 7,202 | 40.0/s | 0 | 48 ms |
+| 60 | pass | 10,801 | 60.0/s | 0 | 48 ms |
+| 90 | pass | 16,202 | 90.0/s | 0 | 45 ms |
+| 120 | pass | 21,602 | 120.0/s | 0 | 45 ms |
+| 160 | **fail** | 24,574 | 133.2/s | **4,228** | 13,508 ms |
+
+At 160/s k6 achieved only 133/s: the app's 13.5 s p95 filled the VU pool
+(`maxVUs` = 4 × rate), so iterations were dropped. **Dropped iterations here are
+a consequence of slow responses, not a starved generator** — the sampler shows
+k6 at ≤26% CPU and host load ≤4.7. The run is a saturation signal, not a clean
+offered-rate boundary:
+
+- 4 pods, total API CPU ~2.1 of 4 cores, event-loop p99 max 102 ms.
+- DB pool `10/10` on every pod; waiting peaked at 1,021; 79% of samples had waiters.
+- Server histogram p95 10 s; client search p95 13.5 s; failed checks 5.2%.
+
+### Saturation signature (probes, not restarts)
+
+The 200/s step of the excluded 4-replica run left Kubernetes events that pin the
+mechanism down:
+
+| Time (UTC) | Object | Event |
+| --- | --- | --- |
+| 02:19:47 | mysql-0 | readiness probe timed out after 1 s |
+| 02:20:50 | mysql-0 | liveness probe timed out after 1 s |
+| 02:21:36 | api pod | liveness `/health/live` deadline exceeded |
+| 02:22:09–19 | all 4 api pods | readiness `/health/ready` deadline exceeded |
+
+MySQL did **not** restart (last restart 2026-12-04, `Completed`). The 1 s probe
+timeout is the Kubernetes default; under overload it times out even though the
+server is alive, and a failed readiness probe removes the pod from the Service
+endpoints. That gives the 10 s client stalls without a restart — exactly the
+confounder P2 must separate from raw throughput. The probe-tolerance experiment
+in 6.3 is therefore the right first MySQL change.
+
+## A discovery — 1 replica × 1 CPU
+
+Run `capacity-p2-discovery-20261208T022346Z` (proper GitOps variant A):
+
+| Rate | Result | Requests | Achieved | Dropped | Search p95 | API CPU | Pool used | Pool waiting (max) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | pass | 3,602 | 20.0/s | 0 | 50 ms | — | — | — |
+| 30 | pass | 5,401 | 30.0/s | 0 | 49 ms | — | — | — |
+| 40 | pass | 7,202 | 40.0/s | 0 | 63 ms | — | — | — |
+| 60 | pass | 10,801 | 60.0/s | 0 | 82 ms | 0.70 | 10/10 | 24 |
+| 90 | **fail** | 15,937 | 88.5/s | 265 | 3,716 ms | 0.87 | 10/10 | 565 |
+
+At 60/s the single pod already holds all 10 connections and waits in 5 of 35
+samples. At 90/s its event-loop p99 reaches 181 ms, 86% of samples have pool
+waiters (peak 565), server p95 is 7.3 s and 18.6% of checks fail. The 90/s run
+also dropped 265 iterations (1.6%), so it is reported as a non-passing step, not
+a precise boundary. **A boundary: 60/s passing, 90/s non-passing.**
+
+## B discovery — 1 replica × 2 CPU
+
+Run `capacity-p2-discovery-20261208T024101Z`:
+
+| Rate | Result | Requests | Achieved | Dropped | Search p95 | API CPU | Pool waiting (max) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 20 | pass | 3,602 | 20.0/s | 0 | 49 ms | — | — |
+| 30 | pass | 5,401 | 30.0/s | 0 | 47 ms | — | — |
+| 40 | pass | 7,201 | 40.0/s | 0 | 46 ms | — | — |
+| 60 | pass | 10,802 | 60.0/s | 0 | 53 ms | — | — |
+| 90 | pass | 16,202 | 90.0/s | 0 | 70 ms | — | — |
+| 120 | pass | 21,602 | 119.9/s | 0 | 111 ms | 1.19 | 24 |
+| 160 | **fail** | 26,097 | 142.2/s | 2,705 | 4,635 ms | 1.14 | 1,079 |
+
+B reaches 120/s using 1.19 of its 2 cores, with no queueing beyond a brief
+24-wait spike; at 160/s it is pool-bound again (1,079 waiters, server p95 10 s)
+and drops 2,705 iterations. **B boundary: 120/s passing, 160/s non-passing.**
+
+## C discovery — 2 replicas × 1 CPU
+
+Run `capacity-p2-discovery-20261208T030526Z`:
+
+| Rate | Result | Requests | Achieved | Dropped | Search p95 |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 20 | pass | 3,602 | 20.0/s | 0 | 50 ms |
+| 30 | pass | 5,402 | 30.0/s | 0 | 49 ms |
+| 40 | pass | 7,202 | 40.0/s | 0 | 48 ms |
+| 60 | pass | 10,802 | 60.0/s | 0 | 47 ms |
+| 90 | pass | 16,202 | 90.0/s | 0 | 45 ms |
+| 120 | pass | 21,601 | 120.0/s | 0 | 48 ms |
+| 160 | **fail** | 28,481 | 154.2/s | 321 | 3,094 ms |
+
+C is the cleanest shape up to 120/s (p95 flat at 45–50 ms). At 160/s it fails on
+latency thresholds with **0% HTTP check failures** (every request eventually
+succeeded): per-pod pool 10/10 with 982 waiters, server p95 3.2 s. The 321
+dropped iterations follow from slow responses filling the VU pool.
+**C boundary: 120/s passing, 160/s non-passing.**
+
+## Boundary summary (discovery)
+
+| Variant | Shape | Passing | Non-passing | Failure mode at boundary |
+| --- | --- | ---: | ---: | --- |
+| A | 1 × 1 CPU | 60/s | 90/s | single-core event loop 181 ms p99, pool waiters 565, 18.6% failed |
+| B | 1 × 2 CPU | 120/s | 160/s | pool waiters 1,079, server p95 10 s, 24.5% failed |
+| C | 2 × 1 CPU | 120/s | 160/s | latency only: server p95 3.2 s, waiters 982, 0% failed |
+| D | 4 × 1 CPU | 120/s | 160/s mixed / 200/s failed | pool waiters 1,021, server p95 10 s |
+
+B, C and D all stop at the same point in discovery, which points at the shared
+MySQL/connection budget rather than API CPU. A confirms the single-core case is
+worse. These are 3-minute discovery results; only the 10-minute confirmation
+block is capacity evidence.
+
+## Invalid “A” run (excluded)
+
+Run `capacity-p2-discovery-20261208T015708Z` was started after patching the
+Deployment directly while Argo self-heal was still active. Argo reverted it to
+4 replicas, so its manifest says A/1 replica but the observed environment and
+metrics show 4. It is **excluded** from variant comparisons. It does show a
+second 4-replica 160/s pass (28,802 requests, 0 dropped, server p95 46.5 ms,
+pool waiting 0), which means D at 160/s is mixed and needs confirmation, not a
+single-run boundary.
+
+## Pending
+
+- Proper GitOps A/B/C variants (committed overlay, Argo applied)
+- 10-minute three-execution confirmation at each observed boundary
+- MySQL probe/buffer-pool/CPU variants
