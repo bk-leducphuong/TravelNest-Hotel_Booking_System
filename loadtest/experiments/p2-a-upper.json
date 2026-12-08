@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-a-upper",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "A",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "3m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "1m"
+  },
+  "rates": [120],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "Follow-up point for variant A after 60/75/90 all passed three 10-minute executions on a fresh overlay. Finds the non-passing neighbour above 90/s before confirming it with 10-minute runs."
+}
