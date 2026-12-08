@@ -238,8 +238,22 @@ in the two passing runs.
 
 MySQL reaches ~1,013 qps on its single CPU at 180/s, and the generator samples at
 ~30% CPU with host load ~6.3, so neither MySQL nor the generator is collapsing.
-C's boundary is between 160 (clean) and 180 (mixed), with a 200/s point running
-to see whether 180's miss is the start of a cliff or a transient.
+
+### C at 200/s — three failures
+
+| Run (UTC) | Requests | Achieved | Dropped | Failed | Search p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 18:46 | 95,491 | 157.6/s | 24,510 | 0 | 10,791 ms |
+| 18:58 | 89,581 | 147.4/s | 30,420 | 0 | 10,428 ms |
+| 19:11 | 97,222 | 160.6/s | 22,779 | 4.9% | 8,619 ms |
+
+Latest run: API 1.74 of 2 cores, event-loop p99 **238 ms**, pool 10/10 with
+**1,381 waiters in 79% of samples**, server p95 10 s. MySQL fell to 860 qps with
+11 threads — the API is the collapsing side at 200/s, not the database.
+
+**C final: 160/s clean, 180/s mixed (2 of 3), 200/s non-passing (3 of 3).** The
+160/s point is repeated twice more so the candidate passing rate also has three
+total ten-minute executions.
 
 ## Boundary summary (discovery)
 
@@ -247,7 +261,7 @@ to see whether 180's miss is the start of a cliff or a transient.
 | --- | --- | ---: | ---: | --- |
 | A | 1 × 1 CPU | **90/s (3 × 10 min)** | **120/s (3 × 10 min)** | event-loop bound; MySQL idle (0 slow queries), 0.84 core used |
 | B | 1 × 2 CPU | **140/s (3 × 10 min)** | **160/s (3 × 10 min)** | 10-connection pool saturates; 1,100 waiters, 7–19% failed |
-| C | 2 × 1 CPU | **160/s clean (1 × 10 min)** | **180/s mixed (2 of 3)** | latency-only miss at 180; 1,013 MySQL qps, waiters 364; 200/s running |
+| C | 2 × 1 CPU | **160/s clean** | **180/s mixed (2 of 3), 200/s fails (3 of 3)** | API event-loop/pool collapse at 200 (238 ms lag, 1,381 waiters) |
 | D | 4 × 1 CPU | **120/s (3 × 10 min)** | **160/s mixed (1 of 3), 200/s failed** | MySQL-bound; collapse to 10 s p95, 748 waiters |
 
 B, C and D all stop at the same point in discovery, which points at the shared
