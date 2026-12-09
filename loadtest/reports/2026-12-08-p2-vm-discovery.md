@@ -462,66 +462,48 @@ hardcodes `max: 10` in `getPool()`. The comparison therefore needs a new pinned
 API image containing the config seam, followed by a re-baseline of at least the
 affected boundary rates. Recorded as a limitation, not a result.
 
-### Unblocking it
+### Unblocking attempt — the rebuilt image regressed
 
-A new image was built from the current tree (`server/infra/Dockerfile`, linux/amd64)
-and pinned in the API overlay:
+A new image was built from the current tree (`server/infra/Dockerfile`,
+linux/amd64) and pinned:
 
 ```
 docker.io/leducphuong/travelnest-api@sha256:f372e151d813dd8031cbc634f4e71d96e691b2b685d691a99bbd003063e68f60
 ```
 
-Inside the pod, `DB_POOL_MAX` is now read by
-`config/database.options.js` and `db_pool_connections_max` reports 10 by default.
-The two connection-budget cells (**B at 160/s, pool 10 vs pool 20**) run on this
-single digest; they are deliberately **not** mixed with the earlier A–D numbers,
-which were measured on the older pinned image. The pool size comes from the
-`api-config` ConfigMap, so changing it also rolls the pod.
+Inside the pod, `DB_POOL_MAX` is read and `db_pool_connections_max` responds, so
+the seam works. On that image, **pool 10 and pool 20 both failed at 160/s**
+(≈118–138/s achieved, 31–35% failed, ~1,200 waiters in both), which is a valid
+same-image negative: doubling the pool does not help B.
 
-**Pool 10 on the new image — three 10-minute runs, all fail:**
+But the rebuilt image cannot be used for the comparison. C at 120/s, same
+database, minutes apart:
 
-| Run | Requests | Achieved | Dropped | Failed | Search p95 |
+| Image | Achieved | Failed | Server p95 | MySQL threads | Buffer-pool reads |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | 80,220 | 132.9/s | 15,781 | 31.6% | 5,007 ms |
-| 2 | 71,041 | 117.4/s | 24,961 | 34.9% | 6,985 ms |
-| 3 | 78,207 | 129.7/s | 17,795 | 32.2% | 5,452 ms |
+| original `81b84b…` | **120.0/s** | **0%** | 48 ms | 4 | 13 |
+| rebuilt `f372e1…` | 76.8/s | 17% | 10 s | 22 | 4,996 |
 
-Latest run: pool max **10**, **1,175 waiters in 82% of samples**, API 1.15 of 2
-cores, MySQL 621 qps with 7 threads. The new image reproduces the old image's
-pool-10 failure, so the image change alone does not explain it.
+The rebuilt image drives every one of its twenty connections into MySQL and
+causes ~5,000 disk reads where the original keeps four threads and thirteen
+reads. That is a **capacity regression in master relative to the deployed
+image**, not a pool effect — likely extra per-request query work (media/catalog
+joins and analytics changes are candidates). Until it is isolated, the rebuilt
+image must not be used for capacity claims, and the 2×2 connection matrix stays
+open.
 
-**Pool 20 on the same image — also three failures:**
+The database itself also outgrew the lab buffer pool (`room_inventory` 184 MB,
+`bookings` 166 MB, analytics 156 MB; 128 MiB pool, 7.6% pages free), but the
+old-image run above shows it can still serve 120/s with 13 reads. The buffer
+pool is a second, smaller confounder.
 
-| Run | Requests | Achieved | Dropped | Failed | Search p95 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | 83,007 | 137.6/s | 12,994 | 30.6% | 5,230 ms |
-| 2 | 82,681 | 137.4/s | 13,320 | 31.1% | 5,328 ms |
-| 3 | 82,982 | 137.6/s | 13,020 | 32.5% | 5,078 ms |
+### Schema drift fixed
 
-Latest run: pool max **20** (verified before launch), **1,198 waiters in 83%**,
-API 1.09 of 2 cores, event-loop p99 82 ms, MySQL 654 qps with **19** threads.
-
-Doubling the connections moved MySQL concurrency from 7 to 19 threads but left
-the waiter queue at ~1,200 and the outcome unchanged. **The per-pod pool is not
-B's constraint**; its single Node event loop is, at about one core of the two
-available. A larger pool cannot fix a single-process event loop, which is the
-plan's warning about attributing an event-loop bottleneck to the pool.
-
-**C pool 5 — three failures:**
-
-| Run | Requests | Achieved | Dropped | Failed | Search p95 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1 | 78,883 | 130.4/s | 17,119 | 8.1% | 7,393 ms |
-| 2 | 79,325 | 131.2/s | 16,676 | 8.3% | 7,353 ms |
-| 3 | 78,722 | 127.1/s | 17,279 | 5.0% | 7,644 ms |
-
-Latest run: pool max **5**, **1,253 waiters in 80%**, API 1.63 of 2 cores,
-event-loop p99 204 ms, MySQL 854 qps with 11 threads. With only ten connections
-across the two pods, C fails at 160/s — but with a much lower error rate than B
-(5–8% vs 31–35%), and the failure is latency/drop driven.
-
-The last cell is **C pool 10 on the same image**; the earlier C 160/s passes were
-on the old digest, so this run makes the 2×2 self-contained.
+The new image exposed missing migrations: `images.processing_profile` (trending
+returned 500) and `payouts.attempt_count` (worker payout job failed). Both were
+applied with `sequelize-cli db:migrate`; trending is 200 and the worker errors
+stopped. Two catalog-owner data migrations remain pending because their expected
+owner account does not exist in the lab DB; they do not affect the read path.
 
 ### A note on applying the MySQL experiment
 
@@ -558,10 +540,16 @@ single-run boundary.
 
 ## Pending
 
-- Build and pin an API image that includes the `DB_POOL_MAX` seam, then run the
-  connection-budget matrix and re-baseline the affected boundary rates.
-- Re-seal the lab base with mailpit and a current schema so fresh boots do not
-  replay failed notifications or hit the media/payout column drift.
+- **Isolate the rebuilt-image regression.** At 120/s the original image serves
+  120/s with 4 MySQL threads and 13 reads; the rebuilt image serves 77/s with 22
+  threads and 4,996 reads. Compare the query counts and media/catalog changes
+  between the deployed digest and master before any further capacity work on a
+  rebuilt image.
+- Re-run the connection-budget matrix on an image that is both pool-capable and
+  free of that regression (for example a build at the `DB_POOL_MAX` commit
+  `77d0b846`, or after fixing master).
+- Re-seal the lab base with mailpit, current migrations, and a larger buffer
+  pool (the DB now exceeds 128 MiB of hot pages).
 - Fresh-overlay repeats of C at 180/s to decide whether the single miss is a
   cliff or variance.
 - Do not present these numbers as production capacity: no prod run has been
