@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-probe-200",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "D",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "3m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "1m"
+  },
+  "rates": [200],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "P2.3 probe-tolerance workload: D at 200/s, where the 1 s mysqladmin ping probes time out. Diagnostic only: compare Kubernetes probe events and MySQL restarts before and after raising the probe timeout to 5 s, with CPU, buffer pool and workload fixed. Not a capacity measurement."
+}
