@@ -29,10 +29,10 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 1
+        value: 2
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/cpu
-        value: "2"
+        value: "1"
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/memory
         value: 1Gi
@@ -44,4 +44,4 @@ patches:
     patch: |-
       - op: add
         path: /data/DB_POOL_MAX
-        value: "20"
+        value: "5"
