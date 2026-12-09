@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-b-pool10-new",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "B",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [160],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "P2.2 baseline on the rebuilt image: B (1 pod x 2 CPU) at 160/s with the default pool of 10. This cell and the pool-20 cell must both run on the same image digest; do not mix them with the earlier A-D numbers."
+}
