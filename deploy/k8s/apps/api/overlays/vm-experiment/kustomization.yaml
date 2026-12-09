@@ -29,19 +29,10 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 1
+        value: 4
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/cpu
-        value: "2"
+        value: "1"
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/memory
         value: 1Gi
-  # P2.2 connection budget: the pool size comes from the API ConfigMap, which
-  # Reloader watches, so changing it also rolls the pod.
-  - target:
-      kind: ConfigMap
-      name: api-config
-    patch: |-
-      - op: add
-        path: /data/DB_POOL_MAX
-        value: "20"
