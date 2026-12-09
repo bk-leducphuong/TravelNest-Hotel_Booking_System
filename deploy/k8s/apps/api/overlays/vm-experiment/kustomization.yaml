@@ -29,10 +29,16 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 4
+        value: 1
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/cpu
-        value: "1"
+        value: "2"
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/memory
         value: 1Gi
+      # P2.2: connection-budget comparison. B (1 pod x 2 CPU) at 160/s.
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: DB_POOL_MAX
+          value: "20"
