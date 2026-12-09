@@ -488,8 +488,28 @@ which were measured on the older pinned image. The pool size comes from the
 
 Latest run: pool max **10**, **1,175 waiters in 82% of samples**, API 1.15 of 2
 cores, MySQL 621 qps with 7 threads. The new image reproduces the old image's
-pool-10 failure, so the image change alone does not explain it. The pool-20 cell
-is running.
+pool-10 failure, so the image change alone does not explain it.
+
+**Pool 20 on the same image — also three failures:**
+
+| Run | Requests | Achieved | Dropped | Failed | Search p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 83,007 | 137.6/s | 12,994 | 30.6% | 5,230 ms |
+| 2 | 82,681 | 137.4/s | 13,320 | 31.1% | 5,328 ms |
+| 3 | 82,982 | 137.6/s | 13,020 | 32.5% | 5,078 ms |
+
+Latest run: pool max **20** (verified before launch), **1,198 waiters in 83%**,
+API 1.09 of 2 cores, event-loop p99 82 ms, MySQL 654 qps with **19** threads.
+
+Doubling the connections moved MySQL concurrency from 7 to 19 threads but left
+the waiter queue at ~1,200 and the outcome unchanged. **The per-pod pool is not
+B's constraint**; its single Node event loop is, at about one core of the two
+available. A larger pool cannot fix a single-process event loop, which is the
+plan's warning about attributing an event-loop bottleneck to the pool.
+
+The remaining cell is **C pool 5** (two pods × five connections = ten total,
+matching B pool 10 at equal total CPU). If it passes at 160/s, the number of
+event loops — not the total connection count — is what separates B from C.
 
 ### A note on applying the MySQL experiment
 
