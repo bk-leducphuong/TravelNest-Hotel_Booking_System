@@ -507,9 +507,21 @@ B's constraint**; its single Node event loop is, at about one core of the two
 available. A larger pool cannot fix a single-process event loop, which is the
 plan's warning about attributing an event-loop bottleneck to the pool.
 
-The remaining cell is **C pool 5** (two pods × five connections = ten total,
-matching B pool 10 at equal total CPU). If it passes at 160/s, the number of
-event loops — not the total connection count — is what separates B from C.
+**C pool 5 — three failures:**
+
+| Run | Requests | Achieved | Dropped | Failed | Search p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 78,883 | 130.4/s | 17,119 | 8.1% | 7,393 ms |
+| 2 | 79,325 | 131.2/s | 16,676 | 8.3% | 7,353 ms |
+| 3 | 78,722 | 127.1/s | 17,279 | 5.0% | 7,644 ms |
+
+Latest run: pool max **5**, **1,253 waiters in 80%**, API 1.63 of 2 cores,
+event-loop p99 204 ms, MySQL 854 qps with 11 threads. With only ten connections
+across the two pods, C fails at 160/s — but with a much lower error rate than B
+(5–8% vs 31–35%), and the failure is latency/drop driven.
+
+The last cell is **C pool 10 on the same image**; the earlier C 160/s passes were
+on the old digest, so this run makes the 2×2 self-contained.
 
 ### A note on applying the MySQL experiment
 
