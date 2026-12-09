@@ -44,4 +44,4 @@ patches:
     patch: |-
       - op: add
         path: /data/DB_POOL_MAX
-        value: "5"
+        value: "10"
