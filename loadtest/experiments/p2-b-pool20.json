@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-b-pool20",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "B",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [160],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "P2.2 connection-budget comparison: B (1 pod x 2 CPU) at 160/s with DB_POOL_MAX=20 instead of 10. Same total API CPU and workload as the B block that failed 3/3 with 1,100 pool waiters; only the per-pod pool doubles. Executed three times as separate 10-minute matrices."
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-c-pool5",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "C",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [160],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "P2.2 connection-budget comparison: C (2 pods x 1 CPU) at 160/s with DB_POOL_MAX=5, i.e. ten total connections, matching B pool 10 at equal total API CPU. C with pool 10 (twenty total) passes 160 3/3; this isolates whether ten connections is enough when they are split across two pods. Executed three times as separate matrices."
+}
