@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "name": "prod-scaling-shared",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "prod",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [5, 10, 20, 30, 40, 60, 90, 120],
+  "candidateRepeats": 3,
+  "confirmation": {
+    "enabled": true,
+    "confirmFailing": true,
+    "interleave": true
+  },
+  "stopOnFailure": true,
+  "notes": "Prod is the only environment (no staging). Shared ladder for A/B/C/D so shapes are compared at identical offered rates; it starts lower than the VM ladder because prod is a 4-vCPU CAX21 that also runs MySQL (128 MiB buffer pool), Redis, Keycloak and the rest. stopOnFailure bounds blast radius; never raise a rate after a failing one in the same sweep. Freeze the API image tag for the whole experiment. Prod mutations (variant patch) require explicit approval and go through GitOps only."
+}

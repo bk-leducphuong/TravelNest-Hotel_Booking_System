@@ -2,6 +2,7 @@ const {
   PAYOUT_STATUS,
   canTransition,
   assertTransition,
+  isProcessable,
   isTerminal,
   deriveOnboardingStatus,
   isAccountPayoutReady,
@@ -14,6 +15,20 @@ describe('payout rules', () => {
       expect(canTransition(PAYOUT_STATUS.PENDING, PAYOUT_STATUS.PAID)).toBe(true);
       expect(canTransition(PAYOUT_STATUS.PROCESSING, PAYOUT_STATUS.PAID)).toBe(true);
       expect(canTransition(PAYOUT_STATUS.FAILED, PAYOUT_STATUS.PENDING)).toBe(true);
+    });
+
+    it('routes transient attempt failures through retry_scheduled', () => {
+      expect(canTransition(PAYOUT_STATUS.PROCESSING, PAYOUT_STATUS.RETRY_SCHEDULED)).toBe(true);
+      expect(canTransition(PAYOUT_STATUS.RETRY_SCHEDULED, PAYOUT_STATUS.PROCESSING)).toBe(true);
+      expect(canTransition(PAYOUT_STATUS.RETRY_SCHEDULED, PAYOUT_STATUS.FAILED)).toBe(true);
+      expect(canTransition(PAYOUT_STATUS.RETRY_SCHEDULED, PAYOUT_STATUS.CANCELLED)).toBe(true);
+    });
+
+    it('marks pending, retry_scheduled and processing as processable', () => {
+      expect(isProcessable(PAYOUT_STATUS.PENDING)).toBe(true);
+      expect(isProcessable(PAYOUT_STATUS.RETRY_SCHEDULED)).toBe(true);
+      expect(isProcessable(PAYOUT_STATUS.PROCESSING)).toBe(false);
+      expect(isProcessable(PAYOUT_STATUS.FAILED)).toBe(false);
     });
 
     it('treats paid and cancelled as terminal', () => {

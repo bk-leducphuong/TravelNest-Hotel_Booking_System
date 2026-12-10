@@ -150,7 +150,7 @@ watch(
         <div v-if="payout" class="flex flex-wrap items-center gap-2">
           <Can permission="payment.process">
             <el-button
-              v-if="canProcessPayout(payout.status)"
+              v-if="canProcessPayout(payout.status, payout.next_retry_at)"
               type="primary"
               :loading="submitting"
               @click="onProcess"
@@ -221,6 +221,15 @@ watch(
           </el-descriptions-item>
           <el-descriptions-item :label="$t('payouts.col.paidAt')">
             {{ formatDateTime(payout.paid_at) }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="$t('payouts.col.attempts')">
+            {{ payout.attempt_count ?? 0 }}
+          </el-descriptions-item>
+          <el-descriptions-item
+            v-if="payout.next_retry_at"
+            :label="$t('payouts.col.nextRetry')"
+          >
+            {{ formatDateTime(payout.next_retry_at) }}
           </el-descriptions-item>
           <el-descriptions-item :label="$t('payouts.col.transferId')">
             {{ payout.provider_transfer_id || "—" }}

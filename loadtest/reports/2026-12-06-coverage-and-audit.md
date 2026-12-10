@@ -1,5 +1,11 @@
 # Load-test program audit and coverage (P0)
 
+> This audit records the state **at the start of the P1–P7 implementation**.
+> Later code slices (telemetry completion, analysis artifacts, provider
+> simulator, hold-expiry and refund suites) are recorded in
+> [`2026-12-06-p1-p7-implementation-status.md`](./2026-12-06-p1-p7-implementation-status.md);
+> historical findings below are preserved as written.
+
 Date: 2026-12-06. Scope: audit of the existing harness and the two historical
 reports, as specified by `.local/load-testing-program-improvement-plan.md` §4.
 No new load tests, infrastructure changes or provider calls were executed to

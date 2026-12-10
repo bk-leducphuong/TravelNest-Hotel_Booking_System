@@ -6,7 +6,8 @@
  * the normalized result rather than re-reading the file.
  */
 
-export const EXPERIMENT_SCHEMA_VERSION = 1;
+export const EXPERIMENT_SCHEMA_VERSION = 2;
+export const SUPPORTED_SCHEMA_VERSIONS = Object.freeze([1, 2]);
 
 const DURATION_RE = /^(\d+[smh])+$/;
 
@@ -44,8 +45,8 @@ export function validateExperiment(value) {
     };
   }
 
-  if (value.schemaVersion !== EXPERIMENT_SCHEMA_VERSION) {
-    bad(`schemaVersion must be ${EXPERIMENT_SCHEMA_VERSION}`);
+  if (!SUPPORTED_SCHEMA_VERSIONS.includes(value.schemaVersion)) {
+    bad(`schemaVersion must be one of ${SUPPORTED_SCHEMA_VERSIONS.join(", ")}`);
   }
   if (typeof value.name !== "string" || value.name.trim() === "") {
     bad("name is required");
@@ -95,6 +96,40 @@ export function validateExperiment(value) {
     bad("candidateRepeats must be an integer between 1 and 10");
   }
 
+  const variant = value.variant ?? null;
+  if (
+    variant !== null &&
+    (typeof variant !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(variant))
+  ) {
+    bad("variant must be a short label of letters, digits, dot, dash or underscore");
+  }
+
+  // Confirmation adds runs at the *neighbouring* rate (the first non-passing
+  // step), so a lower bound and a boundary are not confused. `candidateRepeats`
+  // stays the total measured executions per confirmed rate.
+  const confirmationInput = value.confirmation ?? {};
+  if (
+    !confirmationInput ||
+    typeof confirmationInput !== "object" ||
+    Array.isArray(confirmationInput)
+  ) {
+    bad("confirmation must be an object");
+  }
+  for (const field of ["enabled", "confirmFailing", "interleave"]) {
+    if (
+      confirmationInput?.[field] !== undefined &&
+      typeof confirmationInput[field] !== "boolean"
+    ) {
+      bad(`confirmation.${field} must be true or false`);
+    }
+  }
+  const confirmation = {
+    enabled: confirmationInput?.enabled !== false,
+    confirmFailing: confirmationInput?.confirmFailing === true,
+    interleave: confirmationInput?.interleave === true,
+  };
+
   const workload = value.workload ?? {};
   if (workload.dataset && !["fixed", "diverse"].includes(workload.dataset)) {
     bad("workload.dataset must be fixed or diverse");
@@ -106,11 +141,12 @@ export function validateExperiment(value) {
     ok: true,
     errors: [],
     experiment: {
-      schemaVersion: EXPERIMENT_SCHEMA_VERSION,
+      schemaVersion: value.schemaVersion,
       name: value.name.trim(),
       suite: "read",
       profile: "capacity",
       target: value.target,
+      variant: variant ?? null,
       rates: sortedRates,
       measurement: {
         duration: measurement.duration,
@@ -126,6 +162,7 @@ export function validateExperiment(value) {
           }
         : { enabled: false },
       candidateRepeats,
+      confirmation,
       stopOnFailure: value.stopOnFailure !== false,
       workload: {
         city: typeof workload.city === "string" ? workload.city : undefined,

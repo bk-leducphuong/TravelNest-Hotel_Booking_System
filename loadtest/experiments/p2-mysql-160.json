@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-mysql-160",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "D",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [160],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "P2.3 MySQL CPU experiment: D (4 x 1 CPU) at 160/s, where the 1-CPU MySQL gave a mixed 1-of-3 pass. Hold API shape, pool, buffer pool (128 MiB) and workload fixed; change only the MySQL CPU limit from 1 to 2. Executed three times as separate 10-minute matrices on one overlay."
+}

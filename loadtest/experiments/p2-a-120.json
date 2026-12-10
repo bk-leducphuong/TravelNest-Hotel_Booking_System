@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-a-120",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "A",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [120],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "Confirmation of variant A's non-passing neighbour. The runner cannot repeat one failing rate inside a matrix (run ids collide), so this definition is executed three times as separate matrices on one fresh overlay, matching the A@90 block's method."
+}

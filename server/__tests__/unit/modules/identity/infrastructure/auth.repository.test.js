@@ -409,6 +409,8 @@ describe('AuthRepository', () => {
           expect.objectContaining({
             model: HotelUsers,
             as: 'hotel_roles',
+            separate: true,
+            limit: expect.any(Number),
           }),
         ]),
       });

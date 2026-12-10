@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-c-pool10-new",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "C",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [160],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "P2.2 final cell on the pool-capable image: C (2 pods x 1 CPU) at 160/s with the default pool of 10 per pod (twenty total). Completes the same-image 2x2 against B pool 10/20 and C pool 5."
+}

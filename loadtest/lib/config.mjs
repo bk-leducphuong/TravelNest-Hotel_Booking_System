@@ -73,6 +73,12 @@ export const SUITES = Object.freeze({
     profiles: ['contention'],
     script: 'booking-contention.js',
   },
+  refund: {
+    suite: 'refund',
+    writes: true,
+    profiles: ['refund'],
+    script: 'cancellation-refund.js',
+  },
 });
 
 /**
@@ -82,7 +88,14 @@ export const SUITES = Object.freeze({
 export const CONTENTION_SUITE_CASES = CONTENTION_CASE_NAMES;
 
 /** Profiles that are experiments: they require an explicit target. */
-const EXPERIMENT_PROFILES = new Set(['capacity', 'soak', 'spike', 'recovery', 'contention']);
+const EXPERIMENT_PROFILES = new Set([
+  'capacity',
+  'soak',
+  'spike',
+  'recovery',
+  'contention',
+  'refund',
+]);
 
 const PRODUCTION_HOSTS = ['api.trestay.com', 'keycloak.trestay.com'];
 
@@ -116,6 +129,8 @@ const VALUE_FLAGS = new Set([
   'experiment',
   'fixture',
   'case',
+  'variant',
+  'provider-mode',
 ]);
 
 const BOOLEAN_FLAGS = new Set([
@@ -124,6 +139,7 @@ const BOOLEAN_FLAGS = new Set([
   'read',
   'funnel',
   'contention',
+  'refund',
   'smoke',
   'pay',
   'remote',
@@ -139,6 +155,7 @@ Suites
   --read                    anonymous browsing (default)
   --funnel                  hold \u2192 booking funnel (writes rows)
   --contention              concurrent-booking correctness (writes fixture rows)
+  --refund                  paid cancellation/refund suite (fixture-driven, writes rows)
 
 Targets (one of; new experiments require an explicit target)
   --local                   http://localhost:3000 + local Keycloak
@@ -156,6 +173,8 @@ Profiles
   --case NAME               contention case: last-room | limited-stock |
                             duplicate-booking | cancellation-retry | all
   --fixture FILE            contention fixture JSON (from prepare-fixtures.sh)
+  --variant NAME            label the deployment variant (A/B/C/D) in the manifest
+  --provider-mode MODE      not-recorded | stripe-test | stripe | simulator
   --rate N                  arrival-rate profiles: requested iterations per second
   --time-unit UNIT          arrival-rate unit (default 1s)
   --duration D              capacity/soak/spike/recovery/funnel duration
@@ -396,7 +415,7 @@ export function resolveConfig({
   // 2. Suite and profile -------------------------------------------------------
   const suiteName =
     flags.suite ??
-    (flags.funnel ? 'funnel' : flags.read ? 'read' : flags.contention ? 'contention' : env.SUITE) ??
+    (flags.funnel ? 'funnel' : flags.read ? 'read' : flags.contention ? 'contention' : flags.refund ? 'refund' : env.SUITE) ??
     'read';
   const suite = SUITES[suiteName];
   if (!suite) {
@@ -407,6 +426,7 @@ export function resolveConfig({
     flags.profile ??
     (flags.smoke ? 'smoke' : null) ??
     (suiteName === 'contention' ? 'contention' : null) ??
+    (suiteName === 'refund' ? 'refund' : null) ??
     env.PROFILE ??
     (asBool(env.SMOKE) ? 'smoke' : null) ??
     'baseline';
@@ -613,6 +633,8 @@ export function resolveConfig({
     duration = parseDuration(flags.duration ?? env.DURATION ?? '10m', 'duration', errors);
   } else if (suiteName === 'contention') {
     duration = parseDuration(flags.duration ?? env.DURATION ?? '60s', 'duration', errors);
+  } else if (suiteName === 'refund') {
+    duration = parseDuration(flags.duration ?? env.DURATION ?? '10m', 'duration', errors);
   } else {
     duration = '20s';
   }
@@ -686,6 +708,25 @@ export function resolveConfig({
   const contentionCase = flags.case ?? env.CASE ?? 'last-room';
   const fixturePath = flags.fixture ?? env.FIXTURE ?? null;
 
+  const variant = flags.variant ?? env.VARIANT ?? null;
+  if (variant !== null && !/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(String(variant))) {
+    errors.push(
+      control('invalid-variant', 'variant must be 1-40 characters of letters, digits, dot, dash or underscore')
+    );
+  }
+
+  const providerMode = flags['provider-mode'] ?? env.PROVIDER_MODE ?? 'not-recorded';
+  if (!['not-recorded', 'stripe-test', 'stripe', 'simulator'].includes(providerMode)) {
+    errors.push(
+      control(
+        'invalid-provider-mode',
+        'provider mode must be not-recorded, stripe-test, stripe or simulator'
+      )
+    );
+  }
+  const providerSimulatorVersion =
+    providerMode === 'simulator' ? env.PROVIDER_SIMULATOR_VERSION ?? null : null;
+
   if (suiteName === 'contention') {
     if (!CONTENTION_SUITE_CASES.includes(contentionCase) && contentionCase !== 'all') {
       errors.push(
@@ -702,6 +743,26 @@ export function resolveConfig({
           'the contention suite needs --fixture loadtest/fixtures/generated/<id>.json (see prepare-fixtures.sh)'
         )
       );
+    }
+  } else if (suiteName === 'refund') {
+    if (!fixturePath) {
+      errors.push(
+        control(
+          'missing-fixture',
+          'the refund suite needs --fixture loadtest/fixtures/generated/financial-<id>.json (see prepare-financial-fixtures.mjs)'
+        )
+      );
+    }
+    if (targetName !== 'local') {
+      errors.push(
+        control(
+          'refund-target',
+          'the refund suite is lab-only: pass --target local (it needs the provider simulator and the local SQL verifier)'
+        )
+      );
+    }
+    if (flags.case !== undefined) {
+      errors.push(control('invalid-case', '--case only applies to the contention suite'));
     }
   } else if (flags.case !== undefined) {
     errors.push(control('invalid-case', '--case only applies to the contention suite'));
@@ -771,7 +832,9 @@ export function resolveConfig({
     env.RUN_ID ??
     (suiteName === 'contention'
       ? `contention-${contentionCase}-${utcStamp(now)}`
-      : `${suiteName}-${profile}-${utcStamp(now)}`);
+      : suiteName === 'refund'
+        ? `refund-${utcStamp(now)}`
+        : `${suiteName}-${profile}-${utcStamp(now)}`);
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(String(runId))) {
     errors.push(
       control('invalid-run-id', 'run id must be 1-100 characters of letters, digits, dot, dash or underscore')
@@ -801,6 +864,11 @@ export function resolveConfig({
         },
         suite: { name: suiteName, writes, script: suite?.script ?? null },
         profile,
+        variant: variant === null ? null : String(variant),
+        provider: {
+          mode: providerMode,
+          simulatorVersion: providerSimulatorVersion,
+        },
         workload: {
           dataset,
           city,
@@ -988,6 +1056,18 @@ export function planFor(config) {
   } else if (profile === 'smoke') {
     steps.push({ action: 'run-k6', detail: 'constant-vus 2 for 20s' });
     impacts.push('API: a few dozen read requests');
+  } else if (suite.name === 'refund') {
+    steps.push({
+      action: 'run-k6',
+      detail: 'cancel every confirmed fixture booking once (shared-iterations)',
+    });
+    steps.push({
+      action: 'verify',
+      detail:
+        'bookings, refunds, ledger and provider journal \u2192 verification.json (independent of the cancellation service)',
+    });
+    impacts.push('database: cancels paid fixture bookings and queues real refund obligations');
+    impacts.push('provider: lab simulator refunds; one external effect per obligation');
   } else if (suite.name === 'contention') {
     steps.push({
       action: 'run-k6',
@@ -1017,7 +1097,7 @@ export function planFor(config) {
     action: 'write-artifacts',
     detail:
       `${config.paths.runDir}/{manifest.json,summary.json,console.log}` +
-      (suite.name === 'contention' ? ',verification.json' : '') +
+      (suite.name === 'contention' || suite.name === 'refund' ? ',verification.json' : '') +
       (['soak', 'spike', 'recovery'].includes(profile) ? ',phases.json' : ''),
   });
 
@@ -1085,6 +1165,8 @@ export function describeConfig(config, warnings = []) {
   } else if (config.suite.name === 'contention') {
     lines.push(`load         contention case "${config.contention.case}" (one bounded attempt window)`);
     lines.push(`fixture      ${config.contention.fixture}`);
+  } else if (config.suite.name === 'refund') {
+    lines.push(`load         every confirmed booking in ${config.fixture} (one cancellation each)`);
   } else if (config.suite.name === 'funnel') {
     lines.push(`load         1 VU for ${config.load.duration}`);
   } else {

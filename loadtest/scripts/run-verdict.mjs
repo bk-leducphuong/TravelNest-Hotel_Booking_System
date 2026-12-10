@@ -15,6 +15,7 @@
  * errors. The load run's exit status stays k6's; this is a separate judgment.
  */
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { validateEnvironment } from "../lib/environment.mjs";
@@ -79,7 +80,7 @@ const verification = readJson(path.join(runDir, "verification.json"));
 const telemetry = readJson(path.join(runDir, "telemetry", "summary.json"));
 
 const suite = manifest?.suite ?? null;
-const correctnessRequired = suite === "contention" || suite === "funnel";
+const correctnessRequired = suite === "contention" || suite === "funnel" || suite === "refund";
 
 const verdict = buildVerdict({
   runId: manifest?.runId ?? path.basename(runDir),
@@ -97,6 +98,27 @@ const out = path.resolve(flags.out ?? path.join(runDir, "verdict.json"));
 const temporary = `${out}.tmp`;
 writeFileSync(temporary, `${JSON.stringify(verdict, null, 2)}\n`);
 renameSync(temporary, out);
+
+// The manifest may already be finalized (analysis needs finishedAt), so link
+// the verdict explicitly instead of relying on finish-time discovery.
+if (existsSync(path.join(runDir, "manifest.json"))) {
+  try {
+    execFileSync(
+      process.execPath,
+      [
+        path.join(import.meta.dirname, "run-record.mjs"),
+        "update",
+        "--run-dir",
+        runDir,
+        "--patch-json",
+        JSON.stringify({ artifacts: { verdict: "verdict.json" } }),
+      ],
+      { stdio: "ignore" },
+    );
+  } catch {
+    // A read-only artifact directory still keeps verdict.json itself.
+  }
+}
 
 if (flags.json) {
   process.stdout.write(`${JSON.stringify(verdict, null, 2)}\n`);

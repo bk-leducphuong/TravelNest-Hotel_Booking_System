@@ -60,6 +60,16 @@ while [[ ! -f "$STOP_FILE" ]]; do
     jq -cn --arg ts "$ts" --arg top "$top" '{ts:$ts,top:$top}' >>"$file"
   fi
 
+  # MySQL counters for the tuning experiments: connection pressure, row-lock
+  # waits, buffer-pool reads (hit ratio) and uptime (restart detection). The
+  # container's own shell expands the password, so it never appears on the host.
+  mysql_status="$(kubectl_cmd -n "$NAMESPACE" exec mysql-0 -- sh -c \
+    "mysql -N -B -uroot -p\"\$MYSQL_ROOT_PASSWORD\" -e \"SHOW GLOBAL STATUS WHERE Variable_name IN ('Threads_running','Threads_connected','Queries','Slow_queries','Innodb_row_lock_waits','Innodb_deadlocks','Created_tmp_disk_tables','Innodb_buffer_pool_read_requests','Innodb_buffer_pool_reads','Uptime','Aborted_connects','Threads_created'); SHOW GLOBAL VARIABLES WHERE Variable_name IN ('innodb_buffer_pool_size','max_connections','innodb_flush_log_at_trx_commit')\"" \
+    2>/dev/null || true)"
+  if [[ -n "$mysql_status" ]]; then
+    jq -cn --arg ts "$ts" --arg mysql "$mysql_status" '{ts:$ts,mysql:$mysql}' >>"$file"
+  fi
+
   sleep "$INTERVAL"
 done
 

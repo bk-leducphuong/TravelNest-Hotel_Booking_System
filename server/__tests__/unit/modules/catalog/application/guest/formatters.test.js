@@ -5,6 +5,7 @@ const {
   formatReviews,
   formatNearbyPlaces,
   formatPolicies,
+  formatCancellationRule,
   formatRooms,
   formatImages,
 } = require('@modules/catalog/application/guest/formatters');
@@ -63,7 +64,12 @@ describe('catalog/application/guest/formatters', () => {
         id: 7,
         rating_overall: '9.0',
         title: 'Great',
-        user: { id: 1, first_name: 'A', country: 'VN' },
+        user: {
+          id: 1,
+          first_name: 'A',
+          profile_picture_url: 'avatars/a.jpg',
+          country: 'VN',
+        },
         reply: { comment: 'thanks', created_at: '2030-01-01' },
         media: [{ id: 2, media_type: 'image', media_url: 'x.jpg' }],
       }),
@@ -75,7 +81,12 @@ describe('catalog/application/guest/formatters', () => {
       id: 7,
       ratingOverall: 9,
       title: 'Great',
-      user: { id: 1, firstName: 'A', country: 'VN' },
+      user: {
+        id: 1,
+        firstName: 'A',
+        profilePictureUrl: 'avatars/a.jpg',
+        country: 'VN',
+      },
       reply: { comment: 'thanks', createdAt: '2030-01-01' },
       media: [{ id: 2, type: 'image', url: 'x.jpg' }],
     });
@@ -104,6 +115,49 @@ describe('catalog/application/guest/formatters', () => {
     ]);
   });
 
+  it('formats a hotel-wide cancellation rule', () => {
+    expect(
+      formatCancellationRule({
+        id: 'rule1',
+        room_id: null,
+        is_refundable: true,
+        free_cancellation_until_hours_before_checkin: 48,
+        refund_percent_before_deadline: '100.00',
+        refund_percent_after_deadline: '50.00',
+      })
+    ).toEqual({
+      ruleId: 'rule1',
+      scope: 'hotel',
+      isRefundable: true,
+      freeCancellationUntilHoursBeforeCheckin: 48,
+      refundPercentBeforeDeadline: 100,
+      refundPercentAfterDeadline: 50,
+    });
+  });
+
+  it('marks room overrides and handles missing values', () => {
+    const model = {
+      toJSON: () => ({
+        id: 'rule2',
+        room_id: 'room1',
+        is_refundable: false,
+        free_cancellation_until_hours_before_checkin: null,
+        refund_percent_before_deadline: null,
+        refund_percent_after_deadline: null,
+      }),
+    };
+
+    expect(formatCancellationRule(model)).toEqual({
+      ruleId: 'rule2',
+      scope: 'room',
+      isRefundable: false,
+      freeCancellationUntilHoursBeforeCheckin: null,
+      refundPercentBeforeDeadline: 0,
+      refundPercentAfterDeadline: 0,
+    });
+    expect(formatCancellationRule(null)).toBeNull();
+  });
+
   it('computes room total price from nights', () => {
     const [room] = formatRooms(
       [{ id: 'r1', room_name: 'Deluxe', price_per_night: '100.00', available_rooms: 2 }],
@@ -115,6 +169,33 @@ describe('catalog/application/guest/formatters', () => {
       roomName: 'Deluxe',
       pricePerNight: 100,
       totalPrice: 300,
+      cancellationPolicy: null,
+    });
+  });
+
+  it('passes the resolved cancellation rule through to the room', () => {
+    const [room] = formatRooms([
+      {
+        id: 'r1',
+        price_per_night: '100.00',
+        cancellation_rule: {
+          id: 'rule1',
+          room_id: 'r1',
+          is_refundable: true,
+          free_cancellation_until_hours_before_checkin: 24,
+          refund_percent_before_deadline: '100.00',
+          refund_percent_after_deadline: '0.00',
+        },
+      },
+    ]);
+
+    expect(room.cancellationPolicy).toMatchObject({
+      ruleId: 'rule1',
+      scope: 'room',
+      isRefundable: true,
+      freeCancellationUntilHoursBeforeCheckin: 24,
+      refundPercentBeforeDeadline: 100,
+      refundPercentAfterDeadline: 0,
     });
   });
 

@@ -77,6 +77,9 @@ const processPayoutHandler = async (req, res) => {
   const payout = await processPayout(req.params.payoutId, {
     actorUserId: req.user.id,
     requestId: req.id,
+    // Only platform staff may force a retry ahead of the backoff window;
+    // hotel owners must wait for the scheduled attempt (or the recovery job).
+    force: isPlatformStaff(req),
   });
 
   res.status(200).json({ data: payout });

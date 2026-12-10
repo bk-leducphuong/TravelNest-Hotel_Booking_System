@@ -11,6 +11,9 @@ const {
 } = require('@platform/database');
 const logger = require('@config/logger.config');
 
+/** Statuses whose amount is still owed to the owner and must stay reserved. */
+const RESERVED_STATUSES = ['pending', 'processing', 'retry_scheduled'];
+
 class PayoutRepository {
   async sumReserved(hotelId, currency, excludeId, options = {}) {
     return Number(
@@ -18,7 +21,7 @@ class PayoutRepository {
         where: {
           hotel_id: hotelId,
           currency,
-          status: { [Op.in]: ['pending', 'processing'] },
+          status: { [Op.in]: RESERVED_STATUSES },
           ...(excludeId ? { id: { [Op.ne]: excludeId } } : {}),
         },
         ...options,
@@ -52,6 +55,9 @@ class PayoutRepository {
           paid_at: payoutData.paidAt || payoutData.paid_at || null,
           failure_code: payoutData.failureCode || payoutData.failure_code || null,
           failure_message: payoutData.failureMessage || payoutData.failure_message || null,
+          attempt_count: payoutData.attemptCount ?? payoutData.attempt_count ?? 0,
+          first_attempt_at: payoutData.firstAttemptAt ?? payoutData.first_attempt_at ?? null,
+          next_retry_at: payoutData.nextRetryAt ?? payoutData.next_retry_at ?? null,
           metadata: payoutData.metadata || null,
         },
         options
@@ -81,15 +87,28 @@ class PayoutRepository {
         mappedData.provider_transfer_id =
           updateData.providerTransferId || updateData.provider_transfer_id;
       }
-      if (updateData.failureCode !== undefined || updateData.failure_code !== undefined) {
-        mappedData.failure_code = updateData.failureCode || updateData.failure_code;
+      // `null` is meaningful here (clear the last failure on a new attempt or
+      // after success), so use nullish coalescing rather than `||`.
+      if ('failureCode' in updateData || 'failure_code' in updateData) {
+        mappedData.failure_code = updateData.failureCode ?? updateData.failure_code ?? null;
       }
-      if (updateData.failureMessage !== undefined || updateData.failure_message !== undefined) {
-        mappedData.failure_message = updateData.failureMessage || updateData.failure_message;
+      if ('failureMessage' in updateData || 'failure_message' in updateData) {
+        mappedData.failure_message =
+          updateData.failureMessage ?? updateData.failure_message ?? null;
+      }
+      if ('attemptCount' in updateData || 'attempt_count' in updateData) {
+        mappedData.attempt_count = updateData.attemptCount ?? updateData.attempt_count ?? 0;
+      }
+      if ('firstAttemptAt' in updateData || 'first_attempt_at' in updateData) {
+        mappedData.first_attempt_at =
+          updateData.firstAttemptAt ?? updateData.first_attempt_at ?? null;
+      }
+      if ('nextRetryAt' in updateData || 'next_retry_at' in updateData) {
+        mappedData.next_retry_at = updateData.nextRetryAt ?? updateData.next_retry_at ?? null;
       }
       if (updateData.metadata !== undefined) mappedData.metadata = updateData.metadata;
-      if (updateData.paidAt !== undefined || updateData.paid_at !== undefined) {
-        mappedData.paid_at = updateData.paidAt || updateData.paid_at;
+      if ('paidAt' in updateData || 'paid_at' in updateData) {
+        mappedData.paid_at = updateData.paidAt ?? updateData.paid_at ?? null;
       }
 
       mappedData.updated_at = new Date();
@@ -295,6 +314,25 @@ class PayoutRepository {
     return await Payouts.findAll({
       where: { status: 'pending' },
       order: [['created_at', 'ASC']],
+      limit,
+      ...options,
+    });
+  }
+
+  /**
+   * Payouts whose transient failure backoff has elapsed. A null
+   * `next_retry_at` (manual reset) counts as immediately due.
+   */
+  async findRetryablePayouts(dueBefore = new Date(), limit = 50, options = {}) {
+    return await Payouts.findAll({
+      where: {
+        status: 'retry_scheduled',
+        [Op.or]: [{ next_retry_at: { [Op.lte]: dueBefore } }, { next_retry_at: null }],
+      },
+      order: [
+        ['next_retry_at', 'ASC'],
+        ['created_at', 'ASC'],
+      ],
       limit,
       ...options,
     });

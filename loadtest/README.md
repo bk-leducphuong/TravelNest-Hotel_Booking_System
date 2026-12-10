@@ -43,11 +43,16 @@ run.sh → resolve-experiment.mjs → config.mjs (one precedence contract)
 - **Dry run** — `--dry-run` prints the resolved configuration and the planned
   impact, then exits without HTTP, token minting, Docker, or a VM.
 - **Artifacts** — one directory per run under `loadtest/results/<run-id>/`.
+- **Evidence** — `analysis.json` derives steady-state, recovery and repeat
+  evidence; `verdict.json` keeps performance, correctness, environment and
+  evidence judgments separate; `faults.json` records explicit lab actions.
 
 ```bash
 make loadtest-local ARGS="--dry-run"       # show what a run would do
 make loadtest-capacity TARGET=local RATE=20 DURATION=10m
 make loadtest-matrix TARGET=local
+make loadtest-hold-expiry FIXTURE=... COUNT=100
+make loadtest-refund FIXTURE=...
 node loadtest/scripts/compare-results.mjs results/run-a results/run-b
 ```
 
@@ -60,7 +65,6 @@ LOADTEST_E2E=1 node --test --test-name-pattern="end to end" loadtest/tests/runne
 
 The opt-in end-to-end test serves a fixture API from Node and runs a real k6
 smoke through Docker, including the failed-threshold exit code (99).
-
 
 ## Read path
 
@@ -111,7 +115,6 @@ described in [`experiments/README.md`](./experiments/README.md):
 make loadtest-matrix TARGET=local
 ```
 
-
 ## Artifacts and verdicts
 
 Every run writes one directory, created before k6 starts:
@@ -121,6 +124,10 @@ loadtest/results/<run-id>/
   manifest.json   identity, commit, target, load shape, dataset id, generator, status
   summary.json    normalized results + the raw k6 summary under `raw`
   console.log     k6 stdout/stderr, including checks and aborts
+  analysis.json   steady-state window, API intervals, recovery/repeat evidence
+  verdict.json    performance/correctness/environment/evidence, with caveats
+  faults.json     explicit lab faults (when recorded)
+  environment.json / telemetry/   observed environment and collector samples (opt-in)
 ```
 
 `summary.json` separates **offered** load (rate, duration) from **achieved**
@@ -130,11 +137,11 @@ threshold verdict.
 
 The verdict is stricter than k6's exit code:
 
-| Verdict        | Meaning                                                                                     |
-| -------------- | ------------------------------------------------------------------------------------------- |
+| Verdict        | Meaning                                                                                             |
+| -------------- | --------------------------------------------------------------------------------------------------- |
 | `pass`         | every threshold passed for the whole interval, no throttling, no dropped iterations, enough samples |
-| `inconclusive` | dropped iterations (generator could not offer the rate) or too few samples — **not** a pass  |
-| `fail`         | a latency/error/throttle threshold was crossed                                              |
+| `inconclusive` | dropped iterations (generator could not offer the rate) or too few samples — **not** a pass         |
+| `fail`         | a latency/error/throttle threshold was crossed                                                      |
 
 Shell exit status is k6's: `0` pass, `99` failed threshold, `108` aborted.
 `run.sh` preserves it through `tee`, and a failed threshold never becomes a
@@ -158,14 +165,14 @@ passing rate, the first failing rate, or an explicit lower bound.
 then verifies the database. It does not search or redistribute load, because the
 question is not "can the API answer" but "is the inventory invariant true".
 
-| Case                      | Execution                                                                 | Invariant                                        |
-| ------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------ |
-| `last-room`               | 10 guests, one room, one bounded attempt window                            | active allocation ≤ 1                            |
-| `limited-stock`           | 20 guests, five rooms                                                      | active allocation ≤ 5                            |
-| `hold-expiry`             | one unpaid hold forced past `expires_at`, then 10 guests race for the room | expiry releases once; capacity restored          |
-| `duplicate-booking`       | identical concurrent `POST /bookings`, one `Idempotency-Key`               | exactly one booking effect                       |
-| `cancellation-retry`      | concurrent `DELETE /bookings/:id`, one cancellation quote                  | inventory released exactly once                  |
-| `duplicate-payment-event` | one signed `payment_intent.succeeded` delivered 3× concurrently            | one confirmation/payment/ledger/webhook effect   |
+| Case                      | Execution                                                                  | Invariant                                      |
+| ------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------- |
+| `last-room`               | 10 guests, one room, one bounded attempt window                            | active allocation ≤ 1                          |
+| `limited-stock`           | 20 guests, five rooms                                                      | active allocation ≤ 5                          |
+| `hold-expiry`             | one unpaid hold forced past `expires_at`, then 10 guests race for the room | expiry releases once; capacity restored        |
+| `duplicate-booking`       | identical concurrent `POST /bookings`, one `Idempotency-Key`               | exactly one booking effect                     |
+| `cancellation-retry`      | concurrent `DELETE /bookings/:id`, one cancellation quote                  | inventory released exactly once                |
+| `duplicate-payment-event` | one signed `payment_intent.succeeded` delivered 3× concurrently            | one confirmation/payment/ledger/webhook effect |
 
 ```bash
 make loadtest-fixtures ROOMS=5 GUESTS=20           # create the fixture once
@@ -211,6 +218,121 @@ held_rooms >= quantity`, and the integration test
 Refund-exactly-once for cancellations of paid bookings is covered by the existing
 `server/__tests__/integration/cancellation-refunds.test.js`.
 
+## Capacity confirmation
+
+A sweep that stops at the first failing rate is discovery, not a capacity claim.
+Experiment schema v2 adds `confirmation`:
+
+```json
+"candidateRepeats": 3,
+"confirmation": { "enabled": true, "confirmFailing": true, "interleave": true }
+```
+
+`candidateRepeats` is the total executions per confirmed rate (the sweep run
+plus two confirmations). `confirmFailing` re-runs the first non-passing rate;
+`interleave` alternates passing/failing confirmations. `matrix.json` records the
+counts and `mixedRates`; `analysis.json` reports median and range per rate. A
+rate that both passed and failed is reported as mixed, not as the best run.
+
+Fresh-overlay confirmation and rotated variant order still need an external
+orchestration step. `variant` labels the deployment in every manifest and
+comparison, but the matrix runner does not create a cluster.
+
+## Hold-expiry worker backlog
+
+`hold-expiry` scans MySQL, not one BullMQ job per hold. A completed scan is not
+completion; the unit is a hold that became due and was released.
+
+```bash
+make loadtest-fixtures ROOMS=200 GUESTS=2
+make loadtest-hold-expiry FIXTURE=loadtest/fixtures/generated/<id>.json COUNT=100
+make loadtest-hold-expiry FIXTURE=... RATE=5 DURATION=60s
+```
+
+The driver creates holds through the authenticated `POST /api/v1/hold`, moves
+their `expires_at` into the past (the API hardcodes 15 minutes; this is a
+documented lab acceleration), and polls MySQL until the real worker releases
+them. `analysis.json` records due→released latency, backlog, drain time and
+unresolved IDs. `verification.json` checks every hold was released and the
+fixture room's `held_rooms`/`booked_rooms` reconcile. A `200 /health` from the
+worker is not evidence of progress.
+
+## Paid cancellation/refund (lab provider)
+
+Paid financial runs use the provider simulator, never uncontrolled Stripe
+traffic:
+
+```bash
+make loadtest-provider STATE_DIR=/tmp/tn-provider PROVIDER_SCENARIO=loadtest/provider-sim/scenarios/webhook.json
+# API/worker: STRIPE_API_BASE=http://127.0.0.1:4242 STRIPE_SIMULATOR_ALLOW=1
+make loadtest-financial-fixtures FIXTURE=... BOOKINGS=20 OUT=loadtest/fixtures/generated/financial-<id>.json
+make loadtest-refund FIXTURE=loadtest/fixtures/generated/financial-<id>.json
+make loadtest-payout-fixtures FINANCIAL_FIXTURE=... OWNER_ID=... ACCOUNT_ID=... OUT=...
+make loadtest-payout FIXTURE=loadtest/fixtures/generated/payout-<id>.json --mode both
+```
+
+The fixture preparation runs the normal flow: hold → pending booking → payment
+intent → provider confirm → signed webhook → confirmed. The suite then cancels
+each booking once (quote → cancel → settlement poll). `verification.json` is
+independent of the cancellation service: it checks refund amounts, provider
+effects, ledger balance/cash, and inventory release. A `processing` refund at
+the deadline is unresolved, never a pass. See
+[`provider-sim/README.md`](./provider-sim/README.md) and
+[`fixtures/README.md`](./fixtures/README.md).
+
+Payout generation/processing has a separate **component benchmark**:
+`prepare-payout-fixtures.mjs` verifies a primary owner and payout-ready
+connected account, then `run-payout.mjs` calls the payout service directly. It
+measures allocation/transfer/ledger behaviour, not admin HTTP latency; run the
+admin path separately before calling it end-to-end. `--mode verify --payout-id
+<id>` rechecks an existing payout without another transfer. The financial fixture must
+have checked out before the payout cutoff, so create its base fixture with a
+past stay window. `payout-verification.mjs` checks one payout item per booking,
+item/payout arithmetic, transfer effects and `payout_paid` ledger groups.
+
+A focused duplicate-cancellation case is separate from the rate sweep:
+
+```bash
+AUTH_TOKEN=... make loadtest-refund-case CASE=duplicate-cancel \
+  FIXTURE=loadtest/fixtures/generated/financial-<id>.json \
+  BASE_URL=http://localhost:3000 MYSQL_ENV_FILE=server/.env.development
+```
+
+It fires five concurrent cancellations with one quote and requires exactly one
+non-replay success, one refund/provider effect and a clean independent
+verification. `CASE=lost-response` starts the simulator with
+`refunds.sequence: ["accept-lost-response"]`: the provider accepts the refund and
+drops the response, then the worker must reconcile the same external effect
+without a duplicate.
+
+The runner also covers the remaining P5 cases:
+`duplicate-refund` (pause the worker, run two attempts on one obligation),
+`provider-decline` (decline then success across retry/backoff),
+`duplicate-webhook` (replay `refund.updated` and send a stale `refund.created`),
+`worker-interruption` (hold the worker while the obligation is created), and
+`partial-refund`/`non-refundable` (policy-specific amounts). Use an isolated
+worker/database; a shared worker that scans all due refunds can claim the test
+obligation with the wrong provider configuration.
+
+## Faults and mixed runs
+
+```bash
+node loadtest/scripts/record-fault.mjs --run-dir results/<id> \
+  --action "restart one api replica" --target deployment/api \
+  --expected-impact "one replica unavailable for <60s"
+node loadtest/scripts/record-fault.mjs --run-dir results/<id> \
+  --id <fault-id> --outcome observed --detail "readiness returned in 12s"
+node loadtest/scripts/run-mixed.mjs --target local --browsing-rate 20 \
+  --browsing-duration 10m --hold-expiry-fixture ... --count 100
+```
+
+Fault injection is explicit and separate from the load profile. `analysis.json`
+uses `faults.json` to time recovery against a predeclared envelope (default:
+three consecutive one-minute windows within 20% throughput and 2× baseline p95).
+A recovery run with no fault is only a load-profile validation. The mixed runner
+keeps one manifest per child and writes `mixed.json`; declared rates are inputs,
+not a model of real customer traffic.
+
 ## Soak, spike and recovery
 
 Endurance profiles reuse the browsing workload and add wall-clock phase markers
@@ -222,11 +344,11 @@ make loadtest-spike TARGET=local RATE=20          # peak = 120% of RATE
 make loadtest-soak TARGET=local RATE=20 DURATION=20m ARGS="--dry-run"
 ```
 
-| Profile    | Shape                                                                                  | Default                         |
-| ---------- | -------------------------------------------------------------------------------------- | ------------------------------- |
-| `soak`     | `constant-arrival-rate` at 60–70% of measured capacity                                 | 2 h                             |
-| `spike`    | `ramping-arrival-rate`: normal → ramp → peak hold → normal → recovery observation       | peak 120% of rate, 120 s hold   |
-| `recovery` | moderate `constant-arrival-rate` while an operator performs one documented fault action | 5 min                           |
+| Profile    | Shape                                                                                   | Default                       |
+| ---------- | --------------------------------------------------------------------------------------- | ----------------------------- |
+| `soak`     | `constant-arrival-rate` at 60–70% of measured capacity                                  | 2 h                           |
+| `spike`    | `ramping-arrival-rate`: normal → ramp → peak hold → normal → recovery observation       | peak 120% of rate, 120 s hold |
+| `recovery` | moderate `constant-arrival-rate` while an operator performs one documented fault action | 5 min                         |
 
 Fault injection is deliberately **not** part of the profile: restarting a replica
 is an explicit, timestamped operator step, never a side effect of a load test.
@@ -425,3 +547,9 @@ The VPS is a single CAX21 with one API replica capped at 1 CPU, sharing the box
 with MySQL, Redis and Keycloak. A load test tells you where
 _that_ deployment bends. It is not a capacity plan, and it does not replace
 traffic from real users — there are none.
+
+Scaling variants can be measured against prod itself (there is no staging):
+see [`RUNBOOK.md`](./RUNBOOK.md#scaling-on-prod-gitops-only-no-staging). Those
+numbers describe **same-host replication** on this four-core box with a shared
+128 MiB-buffer-pool MySQL, not unlimited cluster scalability, and each variant is
+a GitOps commit to the prod overlay.

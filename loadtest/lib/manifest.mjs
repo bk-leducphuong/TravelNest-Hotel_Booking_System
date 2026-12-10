@@ -69,6 +69,11 @@ export function buildManifest({
     },
     suite: config.suite.name,
     profile: config.profile,
+    variant: config.variant ?? null,
+    provider: {
+      mode: config.provider?.mode ?? "not-recorded",
+      simulatorVersion: config.provider?.simulatorVersion ?? null,
+    },
     target: {
       name: config.target.name,
       baseUrl: sanitizeUrl(config.target.baseUrl),
@@ -113,6 +118,8 @@ export function buildManifest({
       replicas: deployment.replicas ?? null,
       resources: deployment.resources ?? null,
       revision: deployment.revision ?? null,
+      image: deployment.image ?? null,
+      observedAt: deployment.observedAt ?? null,
       note:
         deployment.note ??
         "not observed by this run; do not read checked-in manifests as observed deployment state",
@@ -128,6 +135,12 @@ export function buildManifest({
       verdict: null,
       // Collector files attached by `scripts/attach-telemetry.mjs`.
       telemetry: null,
+      // Derived steady-state/recovery/repeat evidence.
+      analysis: null,
+      // Per-replica traffic evidence from Grafana.
+      trafficSpread: null,
+      // Explicit lab faults recorded by `scripts/record-fault.mjs`.
+      faults: null,
     },
     // Booleans only. Values live in the environment, never in an artifact.
     secrets: {

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-confirm-B",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "B",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [
+    120,
+    140,
+    160,
+    180
+  ],
+  "candidateRepeats": 3,
+  "confirmation": {
+    "enabled": true,
+    "confirmFailing": true,
+    "interleave": true
+  },
+  "stopOnFailure": true,
+  "notes": "B confirmation (1 replica x 2 CPU) on a fresh overlay with the worker healthy (mailpit applied). Discovery found 120 passing and 160 non-passing; 140 refines the gap and 180 is reached only if 160 passes. Three total 10-minute executions at the last passing and first non-passing rate, interleaved. A failed warm-up aborts the matrix; report mixed outcomes as mixed."
+}

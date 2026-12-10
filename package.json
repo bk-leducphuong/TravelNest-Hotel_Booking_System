@@ -8,8 +8,7 @@
     "client",
     "server",
     "admin-client",
-    "superadmin-client",
-    "scrape_data"
+    "superadmin-client"
   ],
   "scripts": {
     "dev:guest": "yarn workspace @travelnest/client dev",

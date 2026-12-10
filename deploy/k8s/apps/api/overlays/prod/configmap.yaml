@@ -18,6 +18,10 @@ data:
   DB_USER: travelnest
   DB_NAME: travelnest
   REDIS_DB: "1"
+  # Payout owner retained for catalog hotels with real ledger payables. Other
+  # catalog hotels get their own isolated catalog+<hotelId> owner (one user with
+  # thousands of hotels OOMs the authenticated user context).
+  CATALOG_OWNER_EMAIL: bkleducphuong@gmail.com
   ANALYTICS_TRENDING_HOTELS_TTL_MS: "120000"
   ANALYTICS_TRENDING_DESTINATIONS_TTL_MS: "300000"
   API_BASE_URL: https://api.trestay.com/api/v1
@@ -34,6 +38,11 @@ data:
   KEYCLOAK_INTERNAL_URL: http://keycloak:8080/realms/travelnest
   WORKER_HEALTH_PORT: "4001"
   REDIS_USERNAME: ""
+  # Worker owns payout scheduling; the API reads these flags only to render the
+  # automation banner/state via GET /admin/payouts/settings. Keep in sync with
+  # worker-config.
+  PAYOUT_AUTO_GENERATE: "true"
+  PAYOUT_AUTO_PROCESS: "true"
   PUBLIC_OBJECT_BASE_URL: https://media.trestay.com
   # One trusted hop (Traefik) in front of the API. Visitor identity for rate
   # limiting does NOT come from here — it comes from CF-Connecting-IP, because

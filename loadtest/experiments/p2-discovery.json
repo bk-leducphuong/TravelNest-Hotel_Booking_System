@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-discovery",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "3m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "1m"
+  },
+  "rates": [20, 30, 40, 60, 90, 120, 160, 200],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "Short exploratory discovery for the dedicated KVM/k3s lab. Not a capacity claim: 3-minute measurement runs identify the approximate boundary for a later 10-minute, three-execution confirmation. The VM's 12 vCPUs are 6 P-cores with SMT; MySQL, Redis, NATS and ingress share them with the API."
+}

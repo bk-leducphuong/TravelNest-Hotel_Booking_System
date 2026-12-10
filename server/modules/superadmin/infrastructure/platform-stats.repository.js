@@ -37,7 +37,11 @@ const FINANCE_GROUPS = [
   },
   { metric: 'refunds', model: Refunds, where: { status: 'succeeded' } },
   { metric: 'payouts_paid', model: Payouts, where: { status: 'paid' } },
-  { metric: 'payouts_pending', model: Payouts, where: { status: 'pending' } },
+  {
+    metric: 'payouts_pending',
+    model: Payouts,
+    where: { status: ['pending', 'processing', 'retry_scheduled'] },
+  },
 ];
 
 /** Grouped count + sum of `amount` per currency. */

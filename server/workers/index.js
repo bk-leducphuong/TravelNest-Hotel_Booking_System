@@ -8,6 +8,7 @@ const { jobs } = require('@modules/booking');
 const paymentModule = require('@modules/payment');
 const promotionModule = require('@modules/promotion');
 const superadminModule = require('@modules/superadmin');
+const identityModule = require('@modules/identity');
 const { getMetrics, instrumentQueueDepths, instrumentWorker } = require('@platform/metrics');
 const payoutModule = require('@modules/payout');
 const notificationModule = require('@modules/notification');
@@ -28,6 +29,7 @@ const workers = [
   paymentModule.jobs.refunds.createReconciliationWorker(),
   promotionModule.jobs.promotionReconcile.createWorker(),
   superadminModule.jobs.platformStatsRefresh.createWorker(),
+  identityModule.jobs.keycloakUserSync.createWorker(),
   payoutJobs.createGenerationWorker(),
   payoutJobs.createProcessingWorker(),
   payoutJobs.createRecoveryWorker(),
@@ -35,6 +37,7 @@ const workers = [
   notificationJobs.createDeliveryWorker(),
   notificationJobs.createRemindersWorker(),
   analyticsJobs.createPurgeWorker(),
+  analyticsJobs.createIngestionWorker(),
   mediaJobs.createProcessWorker(),
   mediaJobs.createJoinPhotoWorker(),
   mediaJobs.createAvatarWorker(),
@@ -102,6 +105,7 @@ async function startWorkers() {
     await paymentModule.jobs.refunds.schedule();
     await promotionModule.jobs.promotionReconcile.schedule();
     await superadminModule.jobs.platformStatsRefresh.schedule();
+    await identityModule.jobs.keycloakUserSync.schedule();
     await payoutJobs.schedule();
     await notificationJobs.schedule();
     await analyticsJobs.schedule();
@@ -116,6 +120,7 @@ async function startWorkers() {
       paymentModule.jobs.refunds.getReconciliationQueue(),
       promotionModule.jobs.promotionReconcile.queue,
       superadminModule.jobs.platformStatsRefresh.queue,
+      identityModule.jobs.keycloakUserSync.getQueue(),
       payoutJobs.getQueue(payoutJobs.QUEUES.GENERATION),
       payoutJobs.getQueue(payoutJobs.QUEUES.PROCESSING),
       payoutJobs.getQueue(payoutJobs.QUEUES.RECOVERY),
@@ -123,6 +128,7 @@ async function startWorkers() {
       notificationJobs.getQueue(notificationJobs.QUEUES.DELIVERY),
       notificationJobs.getQueue(notificationJobs.QUEUES.REMINDERS),
       analyticsJobs.getQueue(analyticsJobs.QUEUES.ANALYTICS_PURGE),
+      analyticsJobs.getIngestionQueue(),
       mediaJobs.getQueue(mediaJobs.QUEUES.IMAGE_PROCESS),
       mediaJobs.getQueue(mediaJobs.QUEUES.JOIN_PHOTO_PROCESS),
       mediaJobs.getQueue(mediaJobs.QUEUES.AVATAR_PROCESS),
@@ -168,6 +174,7 @@ async function shutdownWorkers() {
     await notificationJobs.closeQueues();
     await analyticsJobs.closeQueues();
     await mediaJobs.closeQueues();
+    await identityModule.jobs.keycloakUserSync.closeQueues();
 
     if (healthServer) {
       await new Promise((resolve) => healthServer.close(resolve));

@@ -3,11 +3,21 @@
  * (`server/modules/payout/domain/payout-rules.js`).
  */
 
-export const PAYOUT_STATUSES = ["pending", "processing", "paid", "failed", "cancelled"] as const;
+export const PAYOUT_STATUSES = [
+  "pending",
+  "processing",
+  "retry_scheduled",
+  "paid",
+  "failed",
+  "cancelled",
+] as const;
 
+// `retry_scheduled` is written by the transfer service; the UI only offers it
+// as a source state (retry now / give up / cancel), never as a manual target.
 const PAYOUT_TRANSITIONS: Record<string, string[]> = {
   pending: ["processing", "paid", "failed", "cancelled"],
   processing: ["paid", "failed"],
+  retry_scheduled: ["processing", "failed", "cancelled"],
   failed: ["pending", "processing", "cancelled"],
   paid: [],
   cancelled: [],
@@ -29,6 +39,7 @@ export function payoutStatusTagType(status: string): TagType {
       return "success";
     case "pending":
     case "processing":
+    case "retry_scheduled":
       return "warning";
     case "failed":
     case "cancelled":
@@ -42,8 +53,11 @@ export function payoutTransitions(from: string): string[] {
   return PAYOUT_TRANSITIONS[from] ?? [];
 }
 
-export function canProcessPayout(status: string): boolean {
-  return status === "pending";
+export function canProcessPayout(status: string, nextRetryAt?: string | null): boolean {
+  if (status === "pending") return true;
+  if (status !== "retry_scheduled") return false;
+  // Respect the automatic backoff; an admin can still force via the API.
+  return !nextRetryAt || new Date(nextRetryAt).getTime() <= Date.now();
 }
 
 export function onboardingStatusTagType(status: string): TagType {

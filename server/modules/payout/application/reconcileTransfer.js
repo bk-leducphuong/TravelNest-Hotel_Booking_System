@@ -63,6 +63,9 @@ async function reconcileTransferFromStripe({ transfer, eventType } = {}) {
     // `cancelled` terminal state is left untouched.
     if (payout.status !== PAYOUT_STATUS.CANCELLED) {
       update.status = PAYOUT_STATUS.FAILED;
+      update.failureCode = 'transfer_reversed';
+      update.failureMessage = 'Provider reversed the transfer';
+      update.nextRetryAt = null;
     }
   } else if (nextStatus === PAYOUT_STATUS.PAID && payout.status !== PAYOUT_STATUS.PAID) {
     // Backstop for a lost `transfers.create` response.

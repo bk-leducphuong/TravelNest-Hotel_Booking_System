@@ -11,6 +11,7 @@ const {
   formatReviews,
   formatNearbyPlaces,
   formatPolicies,
+  formatCancellationRule,
   formatRooms,
 } = require('./formatters');
 
@@ -25,22 +26,31 @@ async function getHotelDetails(hotelId, options = {}) {
   const { checkInDate, checkOutDate, numberOfNights, numberOfRooms, numberOfGuests } = options;
 
   // Fetch all data in parallel for better performance
-  const [hotel, ratingSummary, reviewsResult, reviewCriteria, nearbyPlaces, policies, rooms] =
-    await Promise.all([
-      hotelRepository.findById(hotelId),
-      hotelRepository.findRatingSummaryByHotelId(hotelId),
-      hotelRepository.findReviewsByHotelId(hotelId, { limit: 10, offset: 0 }),
-      hotelRepository.findReviewCriteriasByHotelId(hotelId),
-      hotelRepository.findNearbyPlacesByHotelId(hotelId, { limit: 20 }),
-      hotelRepository.findPoliciesByHotelId(hotelId),
-      checkInDate && checkOutDate && numberOfNights && numberOfRooms
-        ? roomRepository.findAvailableRooms(hotelId, checkInDate, checkOutDate, {
-            numberOfRooms,
-            numberOfNights,
-            numberOfGuests,
-          })
-        : Promise.resolve([]),
-    ]);
+  const [
+    hotel,
+    ratingSummary,
+    reviewsResult,
+    reviewCriteria,
+    nearbyPlaces,
+    policies,
+    hotelCancellationRule,
+    rooms,
+  ] = await Promise.all([
+    hotelRepository.findById(hotelId),
+    hotelRepository.findRatingSummaryByHotelId(hotelId),
+    hotelRepository.findReviewsByHotelId(hotelId, { limit: 10, offset: 0 }),
+    hotelRepository.findReviewCriteriasByHotelId(hotelId),
+    hotelRepository.findNearbyPlacesByHotelId(hotelId, { limit: 20 }),
+    hotelRepository.findPoliciesByHotelId(hotelId),
+    hotelRepository.findActiveHotelDefaultCancellationRule(hotelId),
+    checkInDate && checkOutDate && numberOfNights && numberOfRooms
+      ? roomRepository.findAvailableRooms(hotelId, checkInDate, checkOutDate, {
+          numberOfRooms,
+          numberOfNights,
+          numberOfGuests,
+        })
+      : Promise.resolve([]),
+  ]);
 
   if (!hotel) {
     throw new ApiError(404, 'HOTEL_NOT_FOUND', 'Hotel not found');
@@ -86,6 +96,7 @@ async function getHotelDetails(hotelId, options = {}) {
     reviews: formatReviews(reviewsResult.rows || []),
     nearbyPlaces: formatNearbyPlaces(nearbyPlaces),
     policies: formatPolicies(policies),
+    cancellationPolicy: formatCancellationRule(hotelCancellationRule),
     // Hotel-level summary: pay-at-property only when every bookable room is.
     paymentPolicy:
       pricedRooms.length > 0 &&

@@ -42,6 +42,17 @@ async function shutdown(signal) {
     await new Promise((resolve) => httpServer.close(resolve));
   }
 
+  // Best-effort: hand the last few hundred milliseconds of analytics events to
+  // the ingestion queue instead of dropping them with the process.
+  try {
+    const {
+      stopIngestionBuffer,
+    } = require('./modules/analytics/application/analytics-ingestion.buffer');
+    await stopIngestionBuffer();
+  } catch (error) {
+    logger.error({ error: error.message }, 'Failed to flush analytics ingestion buffer');
+  }
+
   process.exit(0);
 }
 

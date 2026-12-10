@@ -20,9 +20,9 @@ const { KeycloakAdminClient } = require('../../scripts/keycloak/lib/keycloak-adm
  *   manager@travelnest.local  hotel manager          (hotel role: manager)
  *   staff@travelnest.local    hotel staff            (hotel role: staff)
  *
- * It also writes the `hotel_users` memberships and sets `hotels.owner_id`, and
- * (when Keycloak admin credentials are configured) provisions the matching
- * Keycloak accounts with the password + realm roles, binding
+ * It also writes the `hotel_users` memberships (ownership lives there, not on
+ * `hotels`) and, when Keycloak admin credentials are configured, provisions the
+ * matching Keycloak accounts with the password + realm roles, binding
  * `users.keycloak_user_id` so they can log in immediately.
  *
  * Idempotent: re-running updates existing rows instead of duplicating.
@@ -306,9 +306,6 @@ async function seedHotelStaff(options = {}) {
         roleMap[account.hotelRole],
         Boolean(account.primaryOwner)
       );
-      if (account.primaryOwner) {
-        await hotel.update({ owner_id: user.id });
-      }
     }
 
     let keycloakBound = false;

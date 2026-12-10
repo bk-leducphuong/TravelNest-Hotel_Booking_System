@@ -43,6 +43,30 @@ function resolveDatabase(override) {
 }
 
 /**
+ * Optional environment overrides for the connection pool.
+ *
+ * Controlled experiments need to compare connection budgets without editing
+ * code (the load-test program plan §6.2). Invalid values fall back to the
+ * documented default instead of creating a pool of `NaN` connections.
+ */
+function envInteger(name, fallback) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
+  const value = Number(raw);
+  return Number.isInteger(value) && value >= 0 ? value : fallback;
+}
+
+function poolFromEnvironment() {
+  return {
+    max: envInteger('DB_POOL_MAX', DEFAULT_POOL.max),
+    min: envInteger('DB_POOL_MIN', DEFAULT_POOL.min),
+    acquire: envInteger('DB_POOL_ACQUIRE_MS', DEFAULT_POOL.acquire),
+    idle: envInteger('DB_POOL_IDLE_MS', DEFAULT_POOL.idle),
+    evict: envInteger('DB_POOL_EVICT_MS', DEFAULT_POOL.evict),
+  };
+}
+
+/**
  * Plain connection fields shared by the app runtime and sequelize-cli.
  * @param {{ database?: string }} [overrides]
  */
@@ -58,7 +82,7 @@ function getConnectionConfig({ database } = {}) {
 }
 
 function getPool(overrides) {
-  return { ...DEFAULT_POOL, ...(overrides || {}) };
+  return { ...DEFAULT_POOL, ...poolFromEnvironment(), ...(overrides || {}) };
 }
 
 function getLogging(override) {
@@ -119,4 +143,5 @@ module.exports = {
   getLogging,
   getPool,
   nodeEnv,
+  poolFromEnvironment,
 };

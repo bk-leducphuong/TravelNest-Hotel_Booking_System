@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 2,
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [
+    120
+  ],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "name": "p2-c-pool5-120",
+  "variant": "C",
+  "notes": "C (2 pods x 1 CPU) at 120/s with DB_POOL_MAX=5 (ten total connections). The 160/s matrix was environment-limited, so the pool comparison moved to the sustainable rate. Two executions."
+}

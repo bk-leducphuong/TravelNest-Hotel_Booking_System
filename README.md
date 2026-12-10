@@ -104,7 +104,7 @@ travelnest-monorepo/
 ├── superadmin-client/ Nuxt 4 superadmin console
 ├── server/           Express API, workers, data access, integrations
 ├── deploy/           Kubernetes manifests, Terraform, scripts, docs
-├── scrape_data/      Data scraping utilities
+├── loadtest/         k6 load-testing harness, scenarios, reports
 ├── docs/             Documentation and images
 ├── wiki/             GitHub Wiki pages (version-controlled)
 └── plan/             Architecture and migration plans

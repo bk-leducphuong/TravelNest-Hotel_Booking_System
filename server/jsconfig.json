@@ -4,11 +4,8 @@
     "paths": {
       "@routes/*": ["routes/*"],
       "@config/*": ["config/*"],
-      "@database/*": ["database/*"],
-      "@email-templates/*": ["email-templates/*"],
       "@middlewares/*": ["middlewares/*"],
       "@models/*": ["models/*"],
-      "@public/*": ["public/*"],
       "@utils/*": ["utils/*"],
       "@constants/*": ["constants/*"],
       "@helpers/*": ["helpers/*"],
@@ -28,7 +25,6 @@
     "routes",
     "middlewares",
     "utils",
-    "database",
     "modules",
     "platform",
     "bff"

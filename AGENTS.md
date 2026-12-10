@@ -4,13 +4,15 @@ This file is for AI coding agents working in the TravelNest monorepo. Use it as 
 
 ## Project Overview
 
-TravelNest is a full-stack hotel booking platform with separate user, admin, backend, and data utility packages.
+TravelNest (Trestay) is a full-stack hotel booking platform with separate user, admin, superadmin, backend, and load-test packages.
 
 - `client/`: user-facing Vue 3 + Vite app.
 - `admin-client/`: property owner/admin Nuxt 4 app.
+- `superadmin-client/`: platform superadmin Nuxt 4 app.
 - `server/`: Express API, background workers, data access, integrations, and infrastructure scripts.
-- `scrape_data/`: utility scripts for scraping and inserting hotel data.
-- `docs/`: project documentation and migration notes.
+- `loadtest/`: k6 load-testing harness, scenarios, experiments, and reports.
+- `deploy/`: Kubernetes manifests, Argo CD GitOps, host bootstrap tooling, and Terraform.
+- `docs/` and `wiki/`: project documentation and migration notes.
 
 The repository uses Yarn workspaces at the root, but individual package READMEs also show `npm` commands. Prefer root workspace scripts when operating from the repo root.
 
@@ -23,10 +25,12 @@ yarn install
 yarn dev:server
 yarn dev:guest
 yarn dev:admin
+yarn dev:superadmin
 yarn dev:bullmq-worker
 yarn build:server
 yarn build:guest
 yarn build:admin
+yarn build:superadmin
 yarn lint
 yarn lint:fix
 yarn test
@@ -41,9 +45,11 @@ yarn workspace @travelnest/client test:unit
 yarn workspace @travelnest/client test:e2e
 yarn workspace @travelnest/admin-client typecheck
 yarn workspace @travelnest/admin-client test:unit
+yarn workspace @travelnest/superadmin-client typecheck
+yarn workspace @travelnest/superadmin-client test:unit
 ```
 
-Node.js `>=18` and Yarn `>=1.22` are expected.
+Node.js `>=20` and Yarn Berry `>=4` (`yarn@4.13.0`) are expected.
 
 ## Environment Files
 
@@ -52,7 +58,7 @@ Use the format/example files as references. Do not commit real secrets.
 - `server/.env.format`: API, MySQL, Redis, MinIO, Stripe, SMTP, OAuth, worker settings.
 - `client/.env.format`: Vite variables such as `VITE_SERVER_HOST`, `VITE_STRIPE_PUBLIC_KEY`, `VITE_MINIO_URL`.
 - `admin-client/.env.example`: currently shows `NITRO_PUBLIC_API_BASE`, while `admin-client/nuxt.config.ts` reads `NUXT_PUBLIC_API_BASE`; check both before changing config.
-- `scrape_data/.env.format`: scraper location, API key, cookies, and MySQL settings.
+- `superadmin-client/.env.example`: Nuxt runtime config plus Keycloak settings for the platform console.
 
 The server loads `.env.${NODE_ENV}` in `server/server.js`; development usually means `server/.env.development`.
 
@@ -101,37 +107,33 @@ The backend is CommonJS (`type: commonjs`) and starts from `server/server.js`, w
 Important paths:
 
 - `server/app.js`: Express setup, CORS, raw Stripe webhook route, JSON parsing, session/passport, rate limiter, Swagger, Bull Board, health routes, API routes, error handling.
-- `server/routes/v1/`: API route definitions mounted under `/api/v1`.
-- `server/validators/v1/`: Joi request schemas.
-- `server/controllers/v1/`: HTTP handlers. Keep them thin.
-- `server/services/`: business logic and orchestration.
-- `server/repositories/`: database access. Repositories should be the layer that imports Sequelize models.
-- `server/models/`: Sequelize models and associations; module models live under `server/modules/<name>/infrastructure/models/`.
+- `server/routes/v1/index.js`: mounts every module's routers under `/api/v1` (plus the admin BFF).
+- `server/modules/<name>/`: feature modules (`analytics`, `booking`, `catalog`, `identity`, `inventory`, `media`, `messaging`, `notification`, `onboarding`, `payment`, `payout`, `promotion`, `review`, `search`, `superadmin`). Each owns `api/` (routes, thin controllers, Joi schemas), `application/` (use cases), `domain/` (pure business rules), `infrastructure/` (repositories, Sequelize models, provider adapters, queues), and `jobs/` when it has scheduled work.
+- `server/platform/`: cross-cutting runtime — `events/` (in-process bus + Redis pub/sub), `realtime/` (Socket.IO namespaces), `health/`, `metrics/`, `audit/`, `database/`, `validation/`.
+- `server/bff/`: backend-for-frontend handlers used by the admin and superadmin apps.
+- `server/models/index.js`: Sequelize bootstrap that auto-loads core models plus `modules/<name>/infrastructure/models/*.model.js` and `platform/<component>/models/*.model.js`. Add model files; do not hand-register them.
 - `server/infra/database/migrations/`: Sequelize migrations.
-- `server/infra/database/seeders/`: development seed scripts.
-- `server/seeders/analytics/`: dev seeders for the MySQL analytics event tables.
-- `server/queues/` and `server/workers/`: BullMQ queues and processors.
-- `server/socket/`: Socket.IO setup and controllers.
-- `server/adapters/`: external provider adapters, such as payments and webhooks.
+- `server/seeders/`: development seeders (`database/` for catalog/booking data, `analytics/` for the analytics event tables).
+- `server/workers/index.js`: BullMQ worker entrypoint; queues are defined in module `infrastructure/` and registered here.
 - `server/middlewares/`: auth, CSRF, validation, sessions, logging, rate limiting, errors.
 
-Backend aliases are registered through `server/register-aliases.js` and `_moduleAliases` in `server/package.json` (`@services`, `@repositories`, `@models`, `@config`, etc.). Use existing aliases when they are already used in nearby files.
+Backend aliases are registered through `server/register-aliases.js` and `_moduleAliases` in `server/package.json` (`@modules`, `@platform`, `@bff`, `@models`, `@config`, `@utils`, `@helpers`, `@constants`, `@middlewares`, `@routes`). Use existing aliases when they are already used in nearby files.
 
 Follow the existing backend flow for new endpoints:
 
-1. Add or update Joi schema in `server/validators/v1/...`.
-2. Add route in `server/routes/v1/...` and use the validation middleware.
-3. Add controller in `server/controllers/v1/...`.
-4. Put business logic in `server/services/...`.
-5. Put Sequelize queries in `server/repositories/...`.
-6. Add/update constants, helpers, queues, sockets, or adapters only when the feature needs them.
-7. Add focused Jest tests under `server/__tests__/unit` or `server/__tests__/integration`.
+1. Add or update the Joi schema in `server/modules/<name>/api/*.schema.js`.
+2. Add the route in `server/modules/<name>/api/*.routes.js` and use the validation middleware.
+3. Add a thin controller in the module's `api/` folder.
+4. Put business logic in the module's `application/`; keep pure rules in `domain/`.
+5. Put Sequelize queries and models in the module's `infrastructure/`.
+6. Add/update constants, helpers, queues, socket handlers, or adapters only when the feature needs them.
+7. Add focused Jest tests under `server/__tests__/unit/modules/<name>/...` or `server/__tests__/integration`.
 
 Backend tests use Jest. Integration tests may require Docker/Testcontainers and local service availability.
 
 ## Backend Data And Services
 
-Primary storage is MySQL via Sequelize. Redis is used for sessions, cache/rate limiting, and BullMQ. Analytics events (search logs and hotel view events) live in MySQL tables owned by the Go analytics service. Hotel search is MySQL-only (denormalized `hotel_search_snapshots` read model + daily `room_inventory`). S3-compatible storage handles media (Cloudflare R2 in prod, MinIO locally). Stripe, SMTP/Nodemailer, Infobip, OAuth providers, and Socket.IO are integrated.
+Primary storage is MySQL via Sequelize. Redis is used for sessions, cache/rate limiting, and BullMQ. Analytics events (search logs and hotel view events) live in MySQL tables written by the Node analytics module; the former Go analytics/media/notification services are retired. Hotel search is MySQL-only (denormalized `hotel_search_snapshots` read model + daily `room_inventory`). S3-compatible storage handles media (Cloudflare R2 in prod, MinIO locally). Stripe, SMTP/Nodemailer, Infobip, OAuth providers, and Socket.IO are integrated.
 
 ### Real Infra Access For Debugging
 
@@ -170,12 +172,10 @@ Prefer read-only SQL/queries while debugging. For destructive commands, state th
 Common setup commands from `server/`:
 
 ```bash
-npm run migrate
-npm run seed:all:quick
-npm run es:setup-hotels
-npm run es:seed-hotels
-npm run analytics:seed:search_logs
-npm run analytics:seed:hotel_views
+yarn workspace @travelnest/server migrate
+yarn workspace @travelnest/server seed:all:quick
+yarn workspace @travelnest/server analytics:seed:search_logs
+yarn workspace @travelnest/server analytics:seed:hotel_views
 ```
 
 Use the analytics seed commands only when the task needs analytics data.
@@ -232,6 +232,28 @@ yarn workspace @travelnest/admin-client test:nuxt
 yarn workspace @travelnest/admin-client test:e2e
 ```
 
+## Superadmin Client Architecture
+
+The platform console is Nuxt 4 with Vue 3, Pinia, Tailwind CSS, Element Plus, TypeScript tooling, Vitest, and Playwright, authenticated through Keycloak (separate `travelnest-superadmin` client). It consumes the superadmin module and admin BFF endpoints on the server.
+
+Important paths:
+
+- `superadmin-client/nuxt.config.ts`: Nuxt modules, runtime config (API base, Keycloak), dev server port `8100`.
+- `superadmin-client/pages/`: file-based routes.
+- `superadmin-client/stores/` and `superadmin-client/composables/`: Pinia stores and shared logic.
+- `superadmin-client/services/api/`: typed API clients.
+- `superadmin-client/tests/unit/`, `tests/nuxt/`, `tests/e2e/`, `tests/browser/`: Vitest and Playwright suites.
+
+Useful commands:
+
+```bash
+yarn workspace @travelnest/superadmin-client lint
+yarn workspace @travelnest/superadmin-client typecheck
+yarn workspace @travelnest/superadmin-client test:unit
+yarn workspace @travelnest/superadmin-client test:nuxt
+yarn workspace @travelnest/superadmin-client test:e2e
+```
+
 ## Coding Conventions
 
 - Match the style of nearby files before introducing new patterns.
@@ -256,6 +278,7 @@ Pick the smallest verification that covers the change:
 - User client flow: `yarn workspace @travelnest/client test:e2e`.
 - Admin component/store/page change: `yarn workspace @travelnest/admin-client test:unit` and `typecheck`.
 - Admin route/runtime behavior: `yarn workspace @travelnest/admin-client test:nuxt` or `test:e2e`.
+- Superadmin component/store/page change: `yarn workspace @travelnest/superadmin-client test:unit` and `typecheck`.
 - Cross-package changes: run the relevant package tests plus root `yarn lint` if practical.
 
 If a test cannot run because local services or Docker are unavailable, report that explicitly with the command attempted.

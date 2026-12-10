@@ -69,6 +69,23 @@ function createMetrics({ collectDefault = true } = {}) {
     registers: [registry],
   });
 
+  // Queue wait is separate from attempt duration: a job can wait minutes and
+  // then run for milliseconds. Mixing them hides backlog behind fast handlers.
+  const jobWait = new client.Histogram({
+    name: 'bullmq_job_wait_seconds',
+    help: 'Time from enqueue to the start of a BullMQ attempt, including scheduled delay',
+    labelNames: ['queue', 'job_name'],
+    buckets: [0.1, 0.5, 1, 2, 5, 10, 30, 60, 120, 300, 900, 1800],
+    registers: [registry],
+  });
+
+  const jobOutcomes = new client.Counter({
+    name: 'bullmq_job_outcomes_total',
+    help: 'BullMQ attempts by outcome; retries appear as failed attempts before a later outcome',
+    labelNames: ['queue', 'status'],
+    registers: [registry],
+  });
+
   // Booking flow. `flow` is the payment policy: prepay or pay_at_property.
   const bookingCheckoutDuration = new client.Histogram({
     name: 'booking_checkout_duration_seconds',
@@ -114,6 +131,19 @@ function createMetrics({ collectDefault = true } = {}) {
     registers: [registry],
   });
 
+  const keycloakSyncUnresolved = new client.Gauge({
+    name: 'keycloak_user_sync_unresolved_issues',
+    help: 'Unresolved Keycloak/MySQL user drift issues from the last sync run',
+    registers: [registry],
+  });
+
+  const keycloakSyncRepairs = new client.Counter({
+    name: 'keycloak_user_sync_repairs_total',
+    help: 'Safe Keycloak/MySQL user drift repairs, labelled by action',
+    labelNames: ['action'],
+    registers: [registry],
+  });
+
   const analyticsLocationEvents = new client.Counter({
     name: 'analytics_location_events_total',
     help: 'Geolocation funnel events, labelled by event, source and outcome',
@@ -128,6 +158,23 @@ function createMetrics({ collectDefault = true } = {}) {
     registers: [registry],
   });
 
+  // Acquisition latency is separate from connection *state*: the gauges in
+  // pool.metrics.js say how many waiters exist at scrape time, this histogram
+  // says how long they waited.
+  const poolAcquisitionDuration = new client.Histogram({
+    name: 'db_pool_acquisition_duration_seconds',
+    help: 'Time to obtain a Sequelize connection, including pool wait and connection creation',
+    buckets: [0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60],
+    registers: [registry],
+  });
+
+  const poolAcquisitionErrors = new client.Counter({
+    name: 'db_pool_acquisition_errors_total',
+    help: 'Failed Sequelize connection acquisitions, by bounded reason',
+    labelNames: ['reason'],
+    registers: [registry],
+  });
+
   return {
     registry,
     httpDuration,
@@ -135,14 +182,20 @@ function createMetrics({ collectDefault = true } = {}) {
     dbDuration,
     redisDuration,
     jobDuration,
+    jobWait,
+    jobOutcomes,
     bookingCheckoutDuration,
     bookingConfirmationDuration,
     bookingConfirmationProcessing,
     notificationEvents,
     notificationDeliveries,
     notificationOutstanding,
+    keycloakSyncUnresolved,
+    keycloakSyncRepairs,
     analyticsLocationEvents,
     analyticsDirectionsClicks,
+    poolAcquisitionDuration,
+    poolAcquisitionErrors,
   };
 }
 

@@ -11,6 +11,16 @@ const {
 } = require('@platform/database');
 const { Op } = require('sequelize');
 
+/**
+ * Hard safety cap for the authenticated user context.
+ *
+ * The context eagerly loads every hotel membership with its role, permissions
+ * and hotel. One user with ~12,600 hotels OOM-killed the API, so never load an
+ * unbounded portfolio on every request. A handful of hotels per user is the
+ * product norm; larger portfolios need an active-hotel-only context.
+ */
+const MAX_HOTEL_CONTEXT_ROLES = 200;
+
 const USER_CONTEXT_INCLUDE = [
   {
     model: UserRoles,
@@ -38,6 +48,12 @@ const USER_CONTEXT_INCLUDE = [
     model: HotelUsers,
     as: 'hotel_roles',
     attributes: ['hotel_id', 'role_id', 'is_primary_owner'],
+    separate: true,
+    limit: MAX_HOTEL_CONTEXT_ROLES,
+    order: [
+      ['is_primary_owner', 'DESC'],
+      ['updated_at', 'DESC'],
+    ],
     include: [
       {
         model: Roles,
@@ -386,6 +402,10 @@ class AuthRepository {
    */
   async updateLastLogin(userId) {
     await Users.update({ last_login_at: new Date() }, { where: { id: userId } });
+  }
+
+  async updateStatus(userId, status) {
+    await Users.update({ status }, { where: { id: userId } });
   }
 
   /**

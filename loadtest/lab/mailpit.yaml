@@ -1,0 +1,65 @@
+# Mailpit for the load-test lab
+#
+# The local k3s lab has no SMTP sink, but the worker and the Keycloak realm both
+# expect a host named `mailpit` (the docker-compose stack provides one; the
+# cluster does not). Without it every notification delivery fails with
+# `getaddrinfo EAI_AGAIN mailpit` and is retried, which adds uncontrolled
+# background load to capacity runs.
+#
+# Apply after a fresh VM boot (it is not part of the sealed base):
+#
+#   KUBECONFIG=~/travelnest-vm/kubeconfig kubectl apply -f loadtest/lab/mailpit.yaml
+#
+# The worker's default SMTP port is 587, so the Service exposes 587 → 1025 as
+# well as Mailpit's native 1025.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit
+  namespace: travelnest
+  labels:
+    app: mailpit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mailpit
+  template:
+    metadata:
+      labels:
+        app: mailpit
+    spec:
+      containers:
+        - name: mailpit
+          image: axllent/mailpit:v1.20
+          ports:
+            - name: smtp
+              containerPort: 1025
+            - name: http
+              containerPort: 8025
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailpit
+  namespace: travelnest
+spec:
+  selector:
+    app: mailpit
+  ports:
+    - name: smtp
+      port: 1025
+      targetPort: 1025
+    - name: smtp587
+      port: 587
+      targetPort: 1025
+    - name: http
+      port: 8025
+      targetPort: 8025

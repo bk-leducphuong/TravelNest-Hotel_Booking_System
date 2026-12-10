@@ -34,6 +34,8 @@ jest.mock('@modules/payout/application/payout-settings', () => ({
   getEligibilityCutoffDate: jest.fn(() => new Date('2026-01-01T00:00:00.000Z')),
   getMinimumPayoutAmount: jest.fn(() => 0),
   getBatchSize: jest.fn(() => 500),
+  getMaxTransferAttempts: jest.fn(() => 30),
+  getRetryDelayMs: jest.fn((attempt) => attempt * 60 * 1000),
 }));
 
 const sequelize = require('@config/database.config');
@@ -91,6 +93,8 @@ describe('payout/application/payout.service', () => {
     payoutSettings.getEligibilityCutoffDate.mockReturnValue(new Date('2026-01-01T00:00:00.000Z'));
     payoutSettings.getMinimumPayoutAmount.mockReturnValue(0);
     payoutSettings.getBatchSize.mockReturnValue(500);
+    payoutSettings.getMaxTransferAttempts.mockReturnValue(30);
+    payoutSettings.getRetryDelayMs.mockImplementation((attempt) => attempt * 60 * 1000);
   });
 
   describe('createEligiblePayouts', () => {
@@ -146,6 +150,24 @@ describe('payout/application/payout.service', () => {
       expect(result).toMatchObject({ scanned: 1, created: 0 });
     });
 
+    it('counts ownerless hotels instead of warning once per booking', async () => {
+      payoutRepository.findEligibleBookingsForPayout.mockResolvedValue([
+        booking({ id: 'b1', hotel_id: 'h-orphan' }),
+        booking({ id: 'b2', hotel_id: 'h-orphan' }),
+      ]);
+      paymentModule.getPrimaryOwnerByHotelId.mockResolvedValue(null);
+
+      const result = await payoutService.createEligiblePayouts();
+
+      expect(payoutRepository.create).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        scanned: 2,
+        created: 0,
+        skippedNoOwner: 2,
+        ownerlessHotels: 1,
+      });
+    });
+
     it('skips a hotel without a payout-ready account instead of failing the batch', async () => {
       payoutRepository.findEligibleBookingsForPayout.mockResolvedValue([booking()]);
       payoutRepository.findReadyConnectedAccount.mockResolvedValue(null);
@@ -183,6 +205,9 @@ describe('payout/application/payout.service', () => {
         amount: '90.00',
         currency: 'USD',
         status: 'pending',
+        attempt_count: 0,
+        next_retry_at: null,
+        first_attempt_at: null,
         connected_payment_account: { provider_account_id: 'acct_1' },
       };
       stripe = { transfers: { create: jest.fn(), retrieve: jest.fn() } };
@@ -190,7 +215,17 @@ describe('payout/application/payout.service', () => {
       payoutRepository.findById.mockImplementation(async () => ({ ...payoutState }));
       payoutRepository.findForClaim.mockImplementation(async () => ({ ...payoutState }));
       payoutRepository.update.mockImplementation(async (id, changes) => {
-        Object.assign(payoutState, changes);
+        // Mirror the repository's camelCase -> snake_case mapping.
+        if ('status' in changes) payoutState.status = changes.status;
+        if ('attemptCount' in changes) payoutState.attempt_count = changes.attemptCount;
+        if ('firstAttemptAt' in changes) payoutState.first_attempt_at = changes.firstAttemptAt;
+        if ('nextRetryAt' in changes) payoutState.next_retry_at = changes.nextRetryAt;
+        if ('failureCode' in changes) payoutState.failure_code = changes.failureCode;
+        if ('failureMessage' in changes) payoutState.failure_message = changes.failureMessage;
+        if ('providerTransferId' in changes) {
+          payoutState.provider_transfer_id = changes.providerTransferId;
+        }
+        if ('paidAt' in changes) payoutState.paid_at = changes.paidAt;
         return [1];
       });
     });
@@ -200,6 +235,8 @@ describe('payout/application/payout.service', () => {
 
       const result = await payoutService.processStripeTransfer('p1');
 
+      expect(payoutState.attempt_count).toBe(1);
+      expect(payoutState.first_attempt_at).toBeInstanceOf(Date);
       expect(stripe.transfers.create).toHaveBeenCalledWith(
         expect.objectContaining({ amount: 9000, destination: 'acct_1' }),
         expect.objectContaining({ idempotencyKey: 'payout-p1' })
@@ -230,6 +267,90 @@ describe('payout/application/payout.service', () => {
       expect(payoutState.status).toBe('failed');
       expect(notificationModule.sendPayoutNotification).toHaveBeenCalledWith(
         expect.objectContaining({ status: 'failed', reason: 'No such destination' })
+      );
+    });
+
+    it('schedules a retry for balance_insufficient instead of failing the payout', async () => {
+      stripe.transfers.create.mockRejectedValue(
+        Object.assign(new Error('You have insufficient available funds'), {
+          type: 'StripeInvalidRequestError',
+          statusCode: 400,
+          code: 'balance_insufficient',
+        })
+      );
+
+      await expect(payoutService.processStripeTransfer('p1')).rejects.toMatchObject({
+        code: 'PAYOUT_RETRY_SCHEDULED',
+      });
+
+      expect(payoutState.status).toBe('retry_scheduled');
+      expect(payoutState.attempt_count).toBe(1);
+      expect(payoutState.next_retry_at).toBeInstanceOf(Date);
+      expect(payoutState.next_retry_at.getTime()).toBeGreaterThan(Date.now());
+      expect(payoutState.failure_code).toBe('balance_insufficient');
+      // A delayed transfer is not an owner-facing failure.
+      expect(notificationModule.sendPayoutNotification).not.toHaveBeenCalled();
+    });
+
+    it('uses a fresh idempotency key for a retry attempt', async () => {
+      payoutState.status = 'retry_scheduled';
+      payoutState.attempt_count = 1;
+      payoutState.next_retry_at = new Date(Date.now() - 60000);
+      stripe.transfers.create.mockResolvedValue({ id: 'tr_1', amount: 9000, currency: 'usd' });
+
+      await payoutService.processStripeTransfer('p1');
+
+      expect(payoutState.attempt_count).toBe(2);
+      expect(stripe.transfers.create).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ idempotencyKey: 'payout-p1-a2' })
+      );
+    });
+
+    it('refuses to claim a retry before its backoff elapses', async () => {
+      payoutState.status = 'retry_scheduled';
+      payoutState.attempt_count = 1;
+      payoutState.next_retry_at = new Date(Date.now() + 60 * 60 * 1000);
+
+      await expect(payoutService.processStripeTransfer('p1')).rejects.toMatchObject({
+        code: 'PAYOUT_RETRY_NOT_DUE',
+      });
+      expect(stripe.transfers.create).not.toHaveBeenCalled();
+    });
+
+    it('allows an explicit force retry before the backoff elapses', async () => {
+      payoutState.status = 'retry_scheduled';
+      payoutState.attempt_count = 1;
+      payoutState.next_retry_at = new Date(Date.now() + 60 * 60 * 1000);
+      stripe.transfers.create.mockResolvedValue({ id: 'tr_1', amount: 9000, currency: 'usd' });
+
+      await payoutService.processStripeTransfer('p1', { force: true });
+
+      expect(stripe.transfers.create).toHaveBeenCalled();
+    });
+
+    it('turns a retryable failure into a terminal failure when the budget is spent', async () => {
+      payoutSettings.getMaxTransferAttempts.mockReturnValue(3);
+      payoutState.status = 'retry_scheduled';
+      payoutState.attempt_count = 2;
+      payoutState.next_retry_at = new Date(Date.now() - 60000);
+      stripe.transfers.create.mockRejectedValue(
+        Object.assign(new Error('still insufficient'), {
+          type: 'StripeInvalidRequestError',
+          statusCode: 400,
+          code: 'balance_insufficient',
+        })
+      );
+
+      await expect(payoutService.processStripeTransfer('p1')).rejects.toMatchObject({
+        code: 'PAYOUT_FAILED',
+      });
+
+      expect(payoutState.status).toBe('failed');
+      expect(payoutState.failure_code).toBe('retry_exhausted');
+      expect(payoutState.attempt_count).toBe(3);
+      expect(notificationModule.sendPayoutNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'failed' })
       );
     });
 

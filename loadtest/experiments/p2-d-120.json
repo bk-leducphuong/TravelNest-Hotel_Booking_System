@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-d-120",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "D",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [120],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "Controlled re-run of D at 120/s with the worker scaled to zero. A stale notification backlog from the sealed base retries every few seconds and competes with the API for the single MySQL CPU; this run isolates the API read path."
+}

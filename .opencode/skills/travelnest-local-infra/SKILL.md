@@ -100,8 +100,6 @@ From `server/` (or via `yarn workspace @travelnest/server <script>`):
 npm run migrate
 npm run migrate:status
 npm run seed:all:quick
-npm run es:setup-hotels
-npm run es:seed-hotels
 npm run analytics:seed:search_logs
 npm run analytics:seed:hotel_views
 ```

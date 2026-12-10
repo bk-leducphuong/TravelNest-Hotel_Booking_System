@@ -40,12 +40,15 @@ function attachLogging(worker, label) {
   return worker;
 }
 
-async function enqueuePayout(payoutId) {
+async function enqueuePayout(payoutId, attemptCount = 0) {
   if (!payoutId) return null;
+  // Include the next attempt in the job id: a retry within BullMQ's completed
+  // job retention window must not be swallowed as a duplicate job.
+  const nextAttempt = Number(attemptCount || 0) + 1;
   return await getQueue(QUEUES.PROCESSING).add(
     'process-payout',
     { payoutId },
-    { jobId: `payout-${payoutId}` }
+    { jobId: `payout-${payoutId}-a${nextAttempt}` }
   );
 }
 
@@ -63,6 +66,8 @@ const NON_RETRYABLE_PAYOUT_CODES = new Set([
   'PAYOUT_FAILED',
   'PAYOUT_OUTCOME_UNKNOWN',
   'PAYOUT_SETTLEMENT_FAILED',
+  'PAYOUT_RETRY_SCHEDULED',
+  'PAYOUT_RETRY_NOT_DUE',
   'STRIPE_NOT_CONFIGURED',
 ]);
 
@@ -83,18 +88,24 @@ async function processPayoutGeneration(job = {}) {
   let enqueued = 0;
   if (settings.isAutoProcessEnabled()) {
     const pending = await payoutRepository.findPendingPayouts(settings.getRecoveryBatchSize());
-    const ids = new Set([
-      ...result.payouts.map((payout) => payout.id),
-      ...pending.map((payout) => payout.id),
-    ]);
-    for (const payoutId of ids) {
-      await enqueuePayout(payoutId);
+    const attempts = new Map();
+    for (const payout of [...result.payouts, ...pending]) {
+      attempts.set(payout.id, payout.attempt_count || 0);
+    }
+    for (const [payoutId, attemptCount] of attempts) {
+      await enqueuePayout(payoutId, attemptCount);
       enqueued += 1;
     }
   }
 
   logger.info(
-    { scanned: result.scanned, created: result.created, enqueued },
+    {
+      scanned: result.scanned,
+      created: result.created,
+      skippedNoOwner: result.skippedNoOwner,
+      ownerlessHotels: result.ownerlessHotels,
+      enqueued,
+    },
     'Payout generation cycle finished'
   );
 
@@ -111,7 +122,7 @@ async function processQueuedPayout(job = {}) {
   }
 
   try {
-    return await processPayout(payoutId, { actorUserId: null });
+    return await processPayout(payoutId, { actorUserId: null, force: false });
   } catch (error) {
     if (NON_RETRYABLE_PAYOUT_CODES.has(error.code)) {
       logger.warn({ payoutId, code: error.code, error: error.message }, 'Payout job not retried');
@@ -146,9 +157,12 @@ async function processPayoutRecovery() {
 
   let enqueued = 0;
   if (settings.isAutoProcessEnabled()) {
-    const pending = await payoutRepository.findPendingPayouts(settings.getRecoveryBatchSize());
-    for (const payout of pending) {
-      await enqueuePayout(payout.id);
+    const batchSize = settings.getRecoveryBatchSize();
+    const pending = await payoutRepository.findPendingPayouts(batchSize);
+    const retries = await payoutRepository.findRetryablePayouts(new Date(), batchSize);
+
+    for (const payout of [...pending, ...retries]) {
+      await enqueuePayout(payout.id, payout.attempt_count || 0);
       enqueued += 1;
     }
   }

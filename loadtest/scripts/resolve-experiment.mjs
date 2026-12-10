@@ -87,6 +87,12 @@ function main(argv) {
     const secretsFile =
       flagValue('prod-secrets-file') ?? path.join(REPO_ROOT, 'deploy/k8s/.env.prod');
     prodSecrets = readEnvFile(secretsFile);
+    // The prod env file names the API's secret `RATE_LIMIT_BYPASS_TOKEN`; the
+    // harness calls it BYPASS_TOKEN. Map the fallback so a prod run is exempt
+    // from the limiter without the operator copying the value by hand.
+    if (prodSecrets.RATE_LIMIT_BYPASS_TOKEN && !prodSecrets.BYPASS_TOKEN) {
+      prodSecrets.BYPASS_TOKEN = prodSecrets.RATE_LIMIT_BYPASS_TOKEN;
+    }
   }
 
   // A shared `.env` carries credentials (guest password, bypass token, Stripe

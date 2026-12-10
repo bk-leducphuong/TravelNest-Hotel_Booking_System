@@ -28,12 +28,21 @@
  *         amount: { type: number, format: double }
  *         currency: { type: string, example: USD }
  *         platform_fee_amount: { type: number, format: double }
- *         status: { type: string, enum: [pending, processing, paid, failed, cancelled] }
+ *         status:
+ *           type: string
+ *           enum: [pending, processing, retry_scheduled, paid, failed, cancelled]
+ *           description: |
+ *             `retry_scheduled` means a transfer attempt failed for a retryable
+ *             reason (e.g. `balance_insufficient`) and will be retried
+ *             automatically. It is not a terminal failure.
  *         period_start: { type: string, format: date-time, nullable: true }
  *         period_end: { type: string, format: date-time, nullable: true }
  *         paid_at: { type: string, format: date-time, nullable: true }
  *         failure_code: { type: string, nullable: true }
  *         failure_message: { type: string, nullable: true }
+ *         attempt_count: { type: integer, description: Number of transfer attempts made. }
+ *         first_attempt_at: { type: string, format: date-time, nullable: true }
+ *         next_retry_at: { type: string, format: date-time, nullable: true }
  *         metadata: { type: object, nullable: true }
  *         created_at: { type: string, format: date-time }
  *         updated_at: { type: string, format: date-time }
@@ -203,7 +212,7 @@
  *       - in: query
  *         name: status
  *         required: false
- *         schema: { type: string, enum: [pending, processing, paid, failed, cancelled] }
+ *         schema: { type: string, enum: [pending, processing, retry_scheduled, paid, failed, cancelled] }
  *       - in: query
  *         name: dateFrom
  *         required: false
@@ -911,12 +920,17 @@
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
  *       409:
- *         description: Only pending payouts can be processed (`PAYOUT_NOT_PROCESSABLE`)
+ *         description: Payout is not processable, or its retry backoff has not elapsed (`PAYOUT_NOT_PROCESSABLE`, `PAYOUT_RETRY_NOT_DUE`)
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
  *       502:
- *         description: Stripe transfer failed (`PAYOUT_FAILED`)
+ *         description: Stripe permanently rejected the transfer (`PAYOUT_FAILED`)
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
+ *       503:
+ *         description: Attempt failed for a retryable reason and a retry was scheduled (`PAYOUT_RETRY_SCHEDULED`), or the outcome is unknown (`PAYOUT_OUTCOME_UNKNOWN`)
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/Error' }
@@ -931,7 +945,8 @@
  *       Manual payout status override (e.g. mark a stuck payout failed/cancelled, or
  *       reconcile a paid payout). Transitions are validated:
  *       `pending` -> processing | paid | failed | cancelled;
- *       `processing` -> paid | failed;
+ *       `processing` -> paid | failed | retry_scheduled;
+ *       `retry_scheduled` -> processing | failed | cancelled;
  *       `failed` -> pending | processing | cancelled;
  *       `paid` and `cancelled` are terminal.
  *
@@ -956,7 +971,7 @@
  *             properties:
  *               status:
  *                 type: string
- *                 enum: [pending, processing, paid, failed, cancelled]
+ *                 enum: [pending, processing, retry_scheduled, paid, failed, cancelled]
  *               failureCode:
  *                 type: string
  *                 maxLength: 100

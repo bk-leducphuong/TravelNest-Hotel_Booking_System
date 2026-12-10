@@ -35,6 +35,34 @@ function getStaleMinutes() {
   return parsePositiveNumber(process.env.PAYOUT_STALE_MINUTES, 60);
 }
 
+/** Base delay for the first automatic retry of a transiently failed transfer. */
+function getRetryBaseDelayMs() {
+  return Math.max(60000, parsePositiveNumber(process.env.PAYOUT_RETRY_BASE_MINUTES, 5) * 60000);
+}
+
+/** Upper bound for exponential retry backoff (default: 24 hours). */
+function getRetryMaxDelayMs() {
+  return Math.max(
+    getRetryBaseDelayMs(),
+    parsePositiveNumber(process.env.PAYOUT_RETRY_MAX_MINUTES, 24 * 60) * 60000
+  );
+}
+
+/**
+ * Retry budget for retryable transfer failures. Exhausting it turns the payout
+ * into a terminal `failed` so it stops consuming worker cycles and becomes
+ * visible to operators.
+ */
+function getMaxTransferAttempts() {
+  return Math.max(1, parsePositiveNumber(process.env.PAYOUT_MAX_TRANSFER_ATTEMPTS, 30));
+}
+
+/** Exponential backoff for the Nth attempt: base, 2x base, 4x base ... capped. */
+function getRetryDelayMs(attempt) {
+  const exponent = Math.max(0, Number(attempt) - 1);
+  return Math.min(getRetryBaseDelayMs() * 2 ** exponent, getRetryMaxDelayMs());
+}
+
 function getMinimumPayoutAmount() {
   return parsePositiveNumber(process.env.PAYOUT_MIN_AMOUNT, 0);
 }
@@ -72,6 +100,10 @@ module.exports = {
   getEligibilityCutoffDate,
   getStaleThresholdDate,
   getStaleMinutes,
+  getRetryBaseDelayMs,
+  getRetryMaxDelayMs,
+  getMaxTransferAttempts,
+  getRetryDelayMs,
   getMinimumPayoutAmount,
   getBatchSize,
   getRecoveryBatchSize,

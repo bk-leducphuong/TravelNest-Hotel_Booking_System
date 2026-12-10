@@ -190,7 +190,16 @@ export function buildEnvironmentRecord({
   };
 
   const telemetryStatus = {};
-  for (const name of ["api", "worker", "mysql", "redis", "generator"]) {
+  for (const name of [
+    "api",
+    "worker",
+    "mysql",
+    "redis",
+    "containers",
+    "node",
+    "pods",
+    "generator",
+  ]) {
     const value = telemetry[name];
     telemetryStatus[name] = TELEMETRY_STATUSES.includes(value)
       ? value

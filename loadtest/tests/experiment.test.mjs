@@ -60,6 +60,35 @@ test("candidateRepeats is a total execution count, not additional repeats", () =
   );
 });
 
+test("schema v2 adds a neighbour confirmation policy without changing planned runs", () => {
+  const { ok, experiment: normalized } = validateExperiment(
+    experiment({
+      schemaVersion: 2,
+      variant: "C",
+      confirmation: { enabled: true, confirmFailing: true, interleave: true },
+    }),
+  );
+  assert.equal(ok, true);
+  assert.equal(normalized.schemaVersion, 2);
+  assert.equal(normalized.variant, "C");
+  assert.deepEqual(normalized.confirmation, {
+    enabled: true,
+    confirmFailing: true,
+    interleave: true,
+  });
+  assert.equal(plannedRuns(normalized).length, 3);
+
+  const bad = validateExperiment(
+    experiment({ schemaVersion: 2, confirmation: { confirmFailing: "yes" } }),
+  );
+  assert.equal(bad.ok, false);
+  assert.match(bad.errors.map((error) => error.message).join(" "), /confirmFailing/);
+
+  const unsupported = validateExperiment(experiment({ schemaVersion: 3 }));
+  assert.equal(unsupported.ok, false);
+  assert.match(unsupported.errors[0].message, /schemaVersion/);
+});
+
 test("the shared scaling ladder validates and plans one warm-up", () => {
   const definition = JSON.parse(
     readFileSync(

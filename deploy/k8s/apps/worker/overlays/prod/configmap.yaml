@@ -9,10 +9,11 @@ data:
   REDIS_DB: "1"
   WORKER_HEALTH_PORT: "4001"
   REDIS_USERNAME: ""
-  # Payout automation is opt-in per environment. Enable generation first, then
-  # processing after a Stripe test-mode canary (see docs/features/payouts.md).
-  PAYOUT_AUTO_GENERATE: "false"
-  PAYOUT_AUTO_PROCESS: "false"
+  # Payout automation is opt-in per environment. Production currently runs on
+  # Stripe sandbox keys, so both stages are enabled for end-to-end verification
+  # (see docs/features/payouts.md).
+  PAYOUT_AUTO_GENERATE: "true"
+  PAYOUT_AUTO_PROCESS: "true"
   PAYOUT_GENERATION_INTERVAL_MS: "86400000"
   PAYOUT_PROCESSING_INTERVAL_MS: "300000"
   PAYOUT_HOLD_DAYS: "7"
@@ -20,6 +21,23 @@ data:
   PAYOUT_STALE_MINUTES: "60"
   PAYOUT_BATCH_SIZE: "500"
   PAYOUT_RECOVERY_BATCH_SIZE: "50"
+  PAYOUT_RETRY_BASE_MINUTES: "5"
+  PAYOUT_RETRY_MAX_MINUTES: "1440"
+  PAYOUT_MAX_TRANSFER_ATTEMPTS: "30"
+  # Keycloak ↔ MySQL user reconciliation. Placeholder owners
+  # (catalog+<hotelId>@travelnest.local) are always excluded.
+  KEYCLOAK_BASE_URL: http://keycloak:8080
+  KEYCLOAK_REALM: travelnest
+  KEYCLOAK_ADMIN_REALM: master
+  KEYCLOAK_ADMIN_CLIENT_ID: admin-cli
+  KEYCLOAK_SYNC_ENABLED: "true"
+  KEYCLOAK_SYNC_INTERVAL_MS: "21600000"
+  KEYCLOAK_SYNC_BATCH_SIZE: "500"
+  KEYCLOAK_SYNC_MAX_BATCHES: "100"
+  KEYCLOAK_SYNC_DRY_RUN: "false"
+  KEYCLOAK_SYNC_CREATE_UNBOUND: "true"
+  KEYCLOAK_SYNC_MISSING_USER_POLICY: "recreate"
+  KEYCLOAK_SYNC_DEACTIVATE_DISABLED: "false"
   # Analytics retention purge (hourly in the worker).
   ANALYTICS_SEARCH_RETENTION_DAYS: "730"
   ANALYTICS_VIEW_RETENTION_DAYS: "90"

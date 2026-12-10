@@ -105,11 +105,14 @@ function errorTotal(metrics) {
  * label sets. A pod that restarted mid-window has a smaller "last" value, so the
  * absolute last value is used instead of a negative delta.
  */
-function histogramDelta(firstMetrics, lastMetrics) {
+function histogramDelta(
+  firstMetrics,
+  lastMetrics,
+  name = "http_request_duration_seconds_bucket",
+) {
   const sumByLe = (metrics) => {
     const totals = new Map();
-    for (const bucket of metrics.get("http_request_duration_seconds_bucket") ??
-      []) {
+    for (const bucket of metrics.get(name) ?? []) {
       const le =
         bucket.labels.le === "+Inf" ? Infinity : Number(bucket.labels.le);
       if (!Number.isFinite(le) && le !== Infinity) continue;
@@ -173,6 +176,103 @@ export function quantileFromBuckets(buckets, quantile) {
 }
 
 /**
+ * Parse MySQL `SHOW GLOBAL STATUS`/`VARIABLES` output (`Variable_name\tValue`
+ * lines, as written by `mysql -N -B`). Blank lines and the password warning are
+ * ignored; unknown keys are kept so the caller decides what matters.
+ */
+export function parseMysqlStatus(text) {
+  const values = new Map();
+  for (const line of String(text).split("\n")) {
+    const [name, value] = line.split("\t");
+    if (!name || value === undefined) continue;
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name.trim())) continue;
+    values.set(name.trim(), value.trim());
+  }
+  return values;
+}
+
+/**
+ * Summarize MySQL samples (`{ts, mysql}`) in a window.
+ *
+ * Counters are deltas between the first and last sample, gauges are maxima.
+ * A decreasing `Uptime` is a restart: deltas across it are then reported as
+ * null rather than as a large negative or a misleadingly small positive number.
+ * Returns `null` when the window has no samples.
+ */
+export function summarizeMysql(samples, window = {}) {
+  const selected = selectWindow(
+    samples.filter((sample) => typeof sample.mysql === "string"),
+    window,
+  ).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+  if (selected.length === 0) return null;
+
+  const parsed = selected.map((sample) => parseMysqlStatus(sample.mysql));
+  const first = parsed[0];
+  const last = parsed[parsed.length - 1];
+  const number = (map, key) => {
+    const value = Number(map.get(key));
+    return Number.isFinite(value) ? value : null;
+  };
+
+  let restarts = 0;
+  for (let index = 1; index < parsed.length; index += 1) {
+    const previous = number(parsed[index - 1], "Uptime");
+    const current = number(parsed[index], "Uptime");
+    if (previous !== null && current !== null && current < previous) restarts += 1;
+  }
+
+  const delta = (key) => {
+    if (restarts > 0) return null;
+    const before = number(first, key);
+    const after = number(last, key);
+    if (before === null || after === null || after < before) return null;
+    return after - before;
+  };
+
+  const elapsedSeconds = Math.max(
+    (Date.parse(selected[selected.length - 1].ts) - Date.parse(selected[0].ts)) /
+      1000,
+    0,
+  );
+  const queries = delta("Queries");
+  const readRequests = delta("Innodb_buffer_pool_read_requests");
+  const diskReads = delta("Innodb_buffer_pool_reads");
+  const bufferPoolSize = number(last, "innodb_buffer_pool_size");
+  const maxConnections = number(last, "max_connections");
+
+  const maxGauge = (key) =>
+    parsed.reduce((max, map) => {
+      const value = number(map, key);
+      return value !== null && value > max ? value : max;
+    }, 0);
+
+  return {
+    samples: selected.length,
+    from: selected[0].ts,
+    to: selected[selected.length - 1].ts,
+    seconds: elapsedSeconds,
+    threadsRunningMax: maxGauge("Threads_running"),
+    threadsConnectedMax: maxGauge("Threads_connected"),
+    queriesPerSecond:
+      queries !== null && elapsedSeconds > 0 ? queries / elapsedSeconds : null,
+    slowQueries: delta("Slow_queries"),
+    rowLockWaits: delta("Innodb_row_lock_waits"),
+    deadlocks: delta("Innodb_deadlocks"),
+    tmpDiskTables: delta("Created_tmp_disk_tables"),
+    abortedConnects: delta("Aborted_connects"),
+    bufferPoolReads: diskReads,
+    bufferPoolReadRequests: readRequests,
+    bufferPoolHitRatio:
+      readRequests !== null && readRequests > 0 && diskReads !== null
+        ? 1 - diskReads / readRequests
+        : null,
+    bufferPoolSizeBytes: bufferPoolSize,
+    maxConnections,
+    restarts,
+  };
+}
+
+/**
  * Aggregate one pod's samples over the window.
  *
  * Counters use `last - first`; if the pod restarted inside the window the delta
@@ -213,6 +313,7 @@ function summarizePod(pod, samples) {
   let heapUsedMaxBytes = 0;
   const poolMax = { used: 0, idle: 0, waiting: 0 };
   let poolLimit = 0;
+  let poolWaitingSamples = 0;
 
   for (const sample of ordered) {
     const metrics = parsePromText(sample.metrics);
@@ -232,6 +333,7 @@ function summarizePod(pod, samples) {
     const pool = poolStateMaxima(metrics);
     for (const state of Object.keys(poolMax))
       poolMax[state] = Math.max(poolMax[state], pool[state]);
+    if (pool.waiting > 0) poolWaitingSamples += 1;
 
     const limit = gaugeMax(metrics, "db_pool_connections_max");
     if (limit !== null && Number.isFinite(limit))
@@ -242,6 +344,17 @@ function summarizePod(pod, samples) {
   // the last sample minus the first. Summing every sample would weight quiet
   // periods as heavily as busy ones and inflate every bucket.
   const buckets = histogramDelta(firstMetrics, lastMetrics);
+  const acquisitionBuckets = histogramDelta(
+    firstMetrics,
+    lastMetrics,
+    "db_pool_acquisition_duration_seconds_bucket",
+  );
+  const acquisitionCount =
+    counterTotal(lastMetrics, "db_pool_acquisition_duration_seconds_count") -
+    counterTotal(firstMetrics, "db_pool_acquisition_duration_seconds_count");
+  const acquisitionErrors =
+    counterTotal(lastMetrics, "db_pool_acquisition_errors_total") -
+    counterTotal(firstMetrics, "db_pool_acquisition_errors_total");
 
   return {
     pod,
@@ -257,6 +370,18 @@ function summarizePod(pod, samples) {
     heapUsedMaxMb: heapUsedMaxBytes / (1024 * 1024),
     poolMax,
     poolMaxLimit: poolLimit > 0 ? poolLimit : null,
+    poolWaitingSamples,
+    poolWaitingFraction:
+      ordered.length > 0 ? poolWaitingSamples / ordered.length : null,
+    poolAcquisition: {
+      count: acquisitionCount >= 0 ? acquisitionCount : null,
+      errors: acquisitionErrors >= 0 ? acquisitionErrors : null,
+      p95Ms:
+        quantileFromBuckets(acquisitionBuckets, 0.95) === null
+          ? null
+          : (quantileFromBuckets(acquisitionBuckets, 0.95) ?? 0) * 1000,
+      buckets: acquisitionBuckets,
+    },
     buckets,
   };
 }
@@ -296,6 +421,32 @@ export function summarizeMetrics(samples, window = {}) {
     .sort((a, b) => a[0] - b[0])
     .map(([le, count]) => ({ le, count }));
 
+  const acquisitionTotals = new Map();
+  for (const pod of pods) {
+    for (const bucket of pod.poolAcquisition?.buckets ?? []) {
+      acquisitionTotals.set(
+        bucket.le,
+        (acquisitionTotals.get(bucket.le) ?? 0) + bucket.count,
+      );
+    }
+  }
+  const acquisitionBuckets = [...acquisitionTotals.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([le, count]) => ({ le, count }));
+  const acquisitionCount = pods.reduce(
+    (sum, pod) => sum + (pod.poolAcquisition?.count ?? 0),
+    0,
+  );
+  const acquisitionErrors = pods.reduce(
+    (sum, pod) => sum + (pod.poolAcquisition?.errors ?? 0),
+    0,
+  );
+  const totalSamples = pods.reduce((sum, pod) => sum + pod.samples, 0);
+  const waitingSamples = pods.reduce(
+    (sum, pod) => sum + (pod.poolWaitingSamples ?? 0),
+    0,
+  );
+
   const seconds = Math.max(...pods.map((pod) => pod.elapsedSeconds), 0);
   const requests = pods.reduce((sum, pod) => sum + pod.requests, 0);
   const errors = pods.reduce((sum, pod) => sum + pod.errors, 0);
@@ -330,6 +481,14 @@ export function summarizeMetrics(samples, window = {}) {
       },
       poolMaxLimit:
         Math.max(0, ...pods.map((pod) => pod.poolMaxLimit ?? 0)) || null,
+      poolWaitingFraction:
+        totalSamples > 0 ? waitingSamples / totalSamples : null,
+      poolAcquisitionCount: acquisitionCount,
+      poolAcquisitionErrors: acquisitionErrors,
+      poolAcquisitionP95Ms:
+        quantileFromBuckets(acquisitionBuckets, 0.95) === null
+          ? null
+          : (quantileFromBuckets(acquisitionBuckets, 0.95) ?? 0) * 1000,
     },
   };
 }
@@ -341,16 +500,18 @@ export function toMarkdown(summary) {
     `${round(value.used, 0)}/${round(value.idle, 0)}/${round(value.waiting, 0)}` +
     (limit ? ` of ${round(limit, 0)}` : "");
   const lines = [
-    "| pod | samples | requests | rps | errors | cpu cores | eventloop p99 max | rss max | pool used/idle/waiting |",
-    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+    "| pod | samples | requests | rps | errors | cpu cores | eventloop p99 max | rss max | pool used/idle/waiting | pool waiting samples | pool acquisition p95 |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...summary.pods.map(
       (pod) =>
         `| ${pod.pod} | ${pod.samples} | ${pod.requests} | ${round(pod.rps)} | ${pod.errors} | ` +
-        `${round(pod.cpuCores, 2)} | ${round(pod.eventloopP99MaxMs)} ms | ${round(pod.rssMaxMb)} MB | ${pool(pod.poolMax, pod.poolMaxLimit)} |`,
+        `${round(pod.cpuCores, 2)} | ${round(pod.eventloopP99MaxMs)} ms | ${round(pod.rssMaxMb)} MB | ${pool(pod.poolMax, pod.poolMaxLimit)} | ` +
+        `${pod.poolWaitingSamples ?? 0}/${pod.samples} | ${pod.poolAcquisition?.p95Ms == null ? "n/a" : `${round(pod.poolAcquisition.p95Ms)} ms`} |`,
     ),
     `| **total** | - | ${summary.totals.requests} | ${round(summary.totals.rps)} | ${summary.totals.errors} | ` +
       `${round(summary.totals.cpuCores, 2)} | ${round(summary.totals.eventloopP99MaxMs)} ms | ` +
-      `${round(summary.totals.rssMaxMb)} MB | ${pool(summary.totals.poolMax, summary.totals.poolMaxLimit)} |`,
+      `${round(summary.totals.rssMaxMb)} MB | ${pool(summary.totals.poolMax, summary.totals.poolMaxLimit)} | ` +
+      `${Math.round((summary.totals.poolWaitingFraction ?? 0) * 100)}% | ${summary.totals.poolAcquisitionP95Ms == null ? "n/a" : `${round(summary.totals.poolAcquisitionP95Ms)} ms`} |`,
   ];
   return lines.join("\n");
 }

@@ -1,6 +1,7 @@
 const analyticsService = require('./application/analytics.service');
 const hotelViewEvents = require('./application/hotel-view-event.service');
 const { recordSearchLog } = require('./application/record-search-log');
+const { stopIngestionBuffer } = require('./application/analytics-ingestion.buffer');
 const locationEvents = require('./application/location-event.service');
 const directionsEvents = require('./application/directions-event.service');
 const analyticsRoutes = require('./api/analytics.routes');
@@ -22,6 +23,8 @@ module.exports = {
 
   // Analytics ingestion (search events).
   recordSearchLog,
+  // Flush the last buffered events on shutdown.
+  stopIngestionBuffer,
 
   // Analytics retention worker queues.
   jobs,

@@ -22,7 +22,7 @@ async function getHotelPayoutSummary(hotelId) {
     if (row.status === 'paid') {
       paidAmount += amount;
     }
-    if (row.status === 'pending' || row.status === 'processing') {
+    if (['pending', 'processing', 'retry_scheduled'].includes(row.status)) {
       pendingAmount += amount;
     }
   }

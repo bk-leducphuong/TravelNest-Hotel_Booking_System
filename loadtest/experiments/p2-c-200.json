@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-c-200",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "C",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [200],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "C's non-passing neighbour. C passed 160/s cleanly and 180/s in 2 of 3 ten-minute runs; 200/s is the next shared rate. The generator sampled ~30% CPU at 180/s, so 200/s is offerable. Executed three times as separate matrices on the same overlay."
+}

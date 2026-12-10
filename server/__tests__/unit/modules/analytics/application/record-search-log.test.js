@@ -1,11 +1,9 @@
 jest.mock('@config/logger.config', () => ({ error: jest.fn(), warn: jest.fn(), info: jest.fn() }));
-jest.mock('@modules/analytics/infrastructure/analytics-ingestion.repository', () => ({
-  insertSearchLog: jest.fn().mockResolvedValue(undefined),
+jest.mock('@modules/analytics/application/analytics-ingestion.buffer', () => ({
+  bufferSearchLog: jest.fn(),
 }));
 
-const {
-  insertSearchLog,
-} = require('@modules/analytics/infrastructure/analytics-ingestion.repository');
+const { bufferSearchLog } = require('@modules/analytics/application/analytics-ingestion.buffer');
 const { recordSearchLog } = require('@modules/analytics/application/record-search-log');
 
 const searchData = {
@@ -21,14 +19,13 @@ const searchData = {
 describe('recordSearchLog', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    insertSearchLog.mockResolvedValue(undefined);
   });
 
-  it('inserts a mapped row with the generated event id', async () => {
+  it('buffers a mapped row with the generated event id', async () => {
     const result = await recordSearchLog({ searchData, userId: 'user-1' });
 
     expect(result.eventId).toBeTruthy();
-    expect(insertSearchLog).toHaveBeenCalledWith(
+    expect(bufferSearchLog).toHaveBeenCalledWith(
       expect.objectContaining({
         search_id: result.eventId,
         user_id: 'user-1',
@@ -48,11 +45,13 @@ describe('recordSearchLog', () => {
   it('clamps non-positive radius to null', async () => {
     await recordSearchLog({ searchData: { ...searchData, radius: -5 } });
 
-    expect(insertSearchLog).toHaveBeenCalledWith(expect.objectContaining({ radius: null }));
+    expect(bufferSearchLog).toHaveBeenCalledWith(expect.objectContaining({ radius: null }));
   });
 
-  it('returns null when the insert fails', async () => {
-    insertSearchLog.mockRejectedValueOnce(new Error('db down'));
+  it('returns null when buffering throws', async () => {
+    bufferSearchLog.mockImplementationOnce(() => {
+      throw new Error('buffer unavailable');
+    });
 
     await expect(recordSearchLog({ searchData })).resolves.toBeNull();
   });

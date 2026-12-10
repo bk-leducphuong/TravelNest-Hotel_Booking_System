@@ -5,9 +5,29 @@ const paymentModule = require('@modules/payment');
 const ApiError = require('@utils/ApiError');
 
 const { settleTransfer } = require('./settleTransfer');
+const settings = require('./payout-settings');
 
 const payoutRepository = require('../infrastructure/payout.repository');
 const { getStripe, isStripeConfigured } = require('../infrastructure/stripe-client');
+const { PAYOUT_STATUS, isProcessable } = require('../domain/payout-rules');
+
+/**
+ * Provider rejections that are safe to retry. The request created no transfer,
+ * so a later attempt uses a fresh idempotency key (see `transferIdempotencyKey`)
+ * instead of replaying Stripe's cached rejection.
+ */
+const RETRYABLE_TRANSFER_ERROR_CODES = new Set([
+  'balance_insufficient',
+  'insufficient_funds',
+  'rate_limit',
+  'lock_timeout',
+]);
+
+const TRANSFER_OUTCOME = {
+  RETRYABLE: 'retryable',
+  PERMANENT: 'permanent',
+  UNKNOWN: 'unknown',
+};
 
 /**
  * Stripe transfer lifecycle for payouts: claim, execute, resume, settle and
@@ -15,28 +35,39 @@ const { getStripe, isStripeConfigured } = require('../infrastructure/stripe-clie
  * concern grows into a god file.
  */
 class PayoutTransferService {
-  async processStripeTransfer(payoutId) {
-    const { payout, providerAccountId } = await this.claimPayoutForTransfer(payoutId);
+  async processStripeTransfer(payoutId, options = {}) {
+    const { payout, providerAccountId } = await this.claimPayoutForTransfer(payoutId, options);
     return await this.executeTransfer(payout, providerAccountId);
   }
 
   /**
-   * Atomically move a pending payout to `processing` after re-checking the
+   * Atomically move a processable payout to `processing` after re-checking the
    * hotel balance. The row lock and status check make double processing
    * impossible even when two workers pick up the same payout.
+   *
+   * `retry_scheduled` payouts are only claimable once `next_retry_at` has
+   * elapsed, unless an admin explicitly forces a retry.
    */
-  async claimPayoutForTransfer(payoutId) {
+  async claimPayoutForTransfer(payoutId, { force = false } = {}) {
     const payout = await payoutRepository.findById(payoutId);
 
     if (!payout) {
       throw new ApiError(404, 'PAYOUT_NOT_FOUND', 'Payout not found');
     }
 
-    if (payout.status !== 'pending') {
+    if (!isProcessable(payout.status)) {
       throw new ApiError(
         409,
         'PAYOUT_NOT_PROCESSABLE',
-        `Only pending payouts can be processed (current status: ${payout.status})`
+        `Only pending or retry_scheduled payouts can be processed (current status: ${payout.status})`
+      );
+    }
+
+    if (!force && !this.isRetryDue(payout)) {
+      throw new ApiError(
+        409,
+        'PAYOUT_RETRY_NOT_DUE',
+        `Payout retry is not due until ${new Date(payout.next_retry_at).toISOString()}`
       );
     }
 
@@ -64,8 +95,15 @@ class PayoutTransferService {
         ...options,
         lock: transaction.LOCK.UPDATE,
       });
-      if (!current || current.status !== 'pending') {
+      if (!current || !isProcessable(current.status)) {
         throw new ApiError(409, 'PAYOUT_ALREADY_CLAIMED', 'Payout already claimed');
+      }
+      if (!force && !this.isRetryDue(current)) {
+        throw new ApiError(
+          409,
+          'PAYOUT_RETRY_NOT_DUE',
+          `Payout retry is not due until ${new Date(current.next_retry_at).toISOString()}`
+        );
       }
       const available = await paymentModule.availableHotelBalance(
         payout.hotel_id,
@@ -85,13 +123,33 @@ class PayoutTransferService {
           'Refund obligations or owner debt must be settled before this payout'
         );
       }
-      await payoutRepository.update(payout.id, { status: 'processing' }, options);
+      const now = new Date();
+      await payoutRepository.update(
+        payout.id,
+        {
+          status: PAYOUT_STATUS.PROCESSING,
+          attemptCount: Number(current.attempt_count || 0) + 1,
+          firstAttemptAt: current.first_attempt_at || now,
+          nextRetryAt: null,
+          // A fresh attempt invalidates the previous failure reason; set it
+          // again if this attempt fails.
+          failureCode: null,
+          failureMessage: null,
+        },
+        options
+      );
     });
 
     return {
       payout: await payoutRepository.findById(payout.id),
       providerAccountId,
     };
+  }
+
+  isRetryDue(payout, now = new Date()) {
+    if (payout.status !== PAYOUT_STATUS.RETRY_SCHEDULED) return true;
+    if (!payout.next_retry_at) return true;
+    return new Date(payout.next_retry_at).getTime() <= now.getTime();
   }
 
   /**
@@ -201,7 +259,11 @@ class PayoutTransferService {
             transaction_id: payout.transaction_id || '',
           },
         },
-        { idempotencyKey: `payout-${payout.id}`, timeout: 30000, maxNetworkRetries: 0 }
+        {
+          idempotencyKey: this.transferIdempotencyKey(payout),
+          timeout: 30000,
+          maxNetworkRetries: 0,
+        }
       );
     } catch (error) {
       return await this.failTransfer(payout, error, { notify });
@@ -233,7 +295,7 @@ class PayoutTransferService {
 
   async failTransfer(payout, error, { notify = true } = {}) {
     // The webhook may have settled the payout while the API call was timing
-    // out. Never regress a terminal state written by the reconciliation path.
+    // out. Never regress a state written by the reconciliation path.
     const current = await payoutRepository.findById(payout.id);
     if (current && ['paid', 'cancelled'].includes(current.status)) {
       logger.warn(
@@ -242,32 +304,107 @@ class PayoutTransferService {
       );
       return current;
     }
+    if (current && current.status !== PAYOUT_STATUS.PROCESSING) {
+      logger.warn(
+        { payoutId: payout.id, status: current.status, error: error.message },
+        'Ignoring transfer failure for a payout that is no longer processing'
+      );
+      return current;
+    }
 
-    const definitive = this.isDefinitiveTransferError(error);
+    const outcome = this.classifyTransferError(error);
     const failureCode = error.code || error.type || 'stripe_transfer_outcome_unknown';
+    const failureMessage = error.message || 'Payout transfer failed';
+    const attemptCount = Number(current?.attempt_count ?? payout.attempt_count ?? 1);
 
     logger.error(
-      { payoutId: payout.id, definitive, failureCode, error: error.message },
+      { payoutId: payout.id, outcome, attemptCount, failureCode, error: failureMessage },
       'Stripe transfer failed for payout'
     );
 
-    await payoutRepository.update(payout.id, {
-      status: definitive ? 'failed' : 'processing',
-      failureCode,
-      failureMessage: error.message,
-    });
-
-    // A non-definitive outcome may still succeed; the recovery job reconciles
-    // it through the transfer webhook / provider lookup. Only alert the owner
-    // when we know the transfer failed.
-    if (definitive && notify) {
-      await this.notify(payout, 'failed', error.message);
+    if (outcome === TRANSFER_OUTCOME.RETRYABLE) {
+      return await this.scheduleRetry(payout, {
+        failureCode,
+        failureMessage,
+        attemptCount,
+        notify,
+      });
     }
 
+    if (outcome === TRANSFER_OUTCOME.PERMANENT) {
+      await payoutRepository.update(payout.id, {
+        status: PAYOUT_STATUS.FAILED,
+        failureCode,
+        failureMessage,
+        nextRetryAt: null,
+      });
+
+      if (notify) {
+        await this.notify(payout, 'failed', failureMessage);
+      }
+
+      throw new ApiError(502, 'PAYOUT_FAILED', failureMessage);
+    }
+
+    // Unknown outcome: the transfer may exist. Keep the payout claimed and let
+    // the recovery job/webhook reconcile it without creating a duplicate.
+    await payoutRepository.update(payout.id, {
+      status: PAYOUT_STATUS.PROCESSING,
+      failureCode,
+      failureMessage,
+      nextRetryAt: null,
+    });
+
+    throw new ApiError(503, 'PAYOUT_OUTCOME_UNKNOWN', failureMessage);
+  }
+
+  /**
+   * A retryable rejection means no transfer was created. Schedule the next
+   * attempt with exponential backoff, and stop once the retry budget is spent.
+   */
+  async scheduleRetry(payout, { failureCode, failureMessage, attemptCount, notify }) {
+    const maxAttempts = settings.getMaxTransferAttempts();
+
+    if (attemptCount >= maxAttempts) {
+      const message = `Transfer retry budget exhausted after ${attemptCount} attempt(s): ${failureMessage}`;
+      await payoutRepository.update(payout.id, {
+        status: PAYOUT_STATUS.FAILED,
+        failureCode: 'retry_exhausted',
+        failureMessage: message,
+        nextRetryAt: null,
+      });
+
+      logger.error(
+        { payoutId: payout.id, attemptCount, maxAttempts, failureCode },
+        'Payout transfer retry budget exhausted'
+      );
+
+      if (notify) {
+        await this.notify(payout, 'failed', message);
+      }
+
+      throw new ApiError(502, 'PAYOUT_FAILED', message);
+    }
+
+    const delay = settings.getRetryDelayMs(attemptCount);
+    const nextRetryAt = new Date(Date.now() + delay);
+
+    await payoutRepository.update(payout.id, {
+      status: PAYOUT_STATUS.RETRY_SCHEDULED,
+      failureCode,
+      failureMessage,
+      nextRetryAt,
+    });
+
+    logger.warn(
+      { payoutId: payout.id, attemptCount, delayMs: delay, nextRetryAt, failureCode },
+      'Transient transfer failure; payout retry scheduled'
+    );
+
     throw new ApiError(
-      definitive ? 502 : 503,
-      definitive ? 'PAYOUT_FAILED' : 'PAYOUT_OUTCOME_UNKNOWN',
-      error.message || 'Payout transfer failed'
+      503,
+      'PAYOUT_RETRY_SCHEDULED',
+      `Transfer attempt failed (${failureCode}); retry scheduled at ${nextRetryAt.toISOString()}`
     );
   }
 
@@ -291,32 +428,52 @@ class PayoutTransferService {
   }
 
   /**
-   * Stripe errors are split into definitive rejections (retrying is pointless)
-   * and unknown/transient failures (the transfer may have succeeded, so the
-   * payout stays `processing` and is reconciled later).
+   * Classify a failed transfer attempt:
+   *
+   * - `retryable`: provider rejected the request for a temporary reason and no
+   *   transfer exists (balance, rate limit). Safe to retry with a fresh
+   *   idempotency key.
+   * - `permanent`: provider rejected the request and retrying cannot help
+   *   (invalid/closed destination, bad parameters, auth). Terminal failure.
+   * - `unknown`: the request may have been applied (timeout, connection reset,
+   *   5xx). Keep `processing` and reconcile before retrying.
    */
-  isDefinitiveTransferError(error) {
-    if (!error) return false;
+  classifyTransferError(error) {
+    if (!error) return TRANSFER_OUTCOME.UNKNOWN;
 
     const type = error.type || error.name;
-    if (['StripeConnectionError', 'StripeAPIError', 'StripeRateLimitError'].includes(type)) {
-      return false;
+    const statusCode = Number(error.statusCode || error.status || 0);
+    const code = error.code;
+
+    if (code && RETRYABLE_TRANSFER_ERROR_CODES.has(code)) {
+      return TRANSFER_OUTCOME.RETRYABLE;
     }
-    if (['ETIMEDOUT', 'ECONNRESET', 'ECONNREFUSED', 'EAI_AGAIN'].includes(error.code)) {
-      return false;
+    // 429 responses are rejected before processing, so no transfer exists.
+    if (type === 'StripeRateLimitError' || statusCode === 429) {
+      return TRANSFER_OUTCOME.RETRYABLE;
+    }
+    if (['StripeConnectionError', 'StripeAPIError'].includes(type)) {
+      return TRANSFER_OUTCOME.UNKNOWN;
+    }
+    if (['ETIMEDOUT', 'ECONNRESET', 'ECONNREFUSED', 'EAI_AGAIN', 'EPIPE'].includes(code)) {
+      return TRANSFER_OUTCOME.UNKNOWN;
+    }
+    if (statusCode >= 500) return TRANSFER_OUTCOME.UNKNOWN;
+    if (statusCode >= 400 && statusCode < 500) {
+      return TRANSFER_OUTCOME.PERMANENT;
     }
 
-    const statusCode = error.statusCode || error.status;
-    if (statusCode >= 500) return false;
-    if (statusCode >= 400 && statusCode < 500) return true;
+    return TRANSFER_OUTCOME.UNKNOWN;
+  }
 
-    return [
-      'StripeInvalidRequestError',
-      'StripeAuthenticationError',
-      'StripePermissionError',
-      'StripeCardError',
-      'StripeIdempotencyError',
-    ].includes(type);
+  /**
+   * Attempt 1 keeps the legacy key so a payout already in flight when the
+   * retry state shipped can still be resumed. Retries use a fresh key so they
+   * never replay Stripe's cached rejection from the previous attempt.
+   */
+  transferIdempotencyKey(payout) {
+    const attempt = Number(payout.attempt_count) || 0;
+    return attempt > 1 ? `payout-${payout.id}-a${attempt}` : `payout-${payout.id}`;
   }
 
   toMinorUnits(amount) {

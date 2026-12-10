@@ -24,7 +24,14 @@ async function settleTransfer(payout, transfer) {
     );
     await payouts.update(
       payout.id,
-      { status: 'paid', providerTransferId: transfer.id, paidAt: new Date() },
+      {
+        status: 'paid',
+        providerTransferId: transfer.id,
+        paidAt: new Date(),
+        failureCode: null,
+        failureMessage: null,
+        nextRetryAt: null,
+      },
       options
     );
   });

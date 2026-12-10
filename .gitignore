@@ -46,9 +46,6 @@ client/.vscode/*
 
 *.tsbuildinfo
 
-/scrape_data/data/*.json
-/scrape_data/data/hotels/
-
 server/infra/.env
 
 # Local infra runtime data (MinIO objects). Keep the .gitkeep placeholders,

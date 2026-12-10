@@ -78,6 +78,22 @@ concurrently with a valid `Stripe-Signature`. It prefers the provider's own even
 from the Stripe Events API and falls back to a signed event built from the real
 succeeded intent. The case never disables signature verification.
 
+## Financial fixtures
+
+The paid cancellation/refund suite uses a second fixture that extends this one
+with confirmed bookings paid through the lab provider:
+
+```bash
+make loadtest-financial-fixtures FIXTURE=loadtest/fixtures/generated/<id>.json \
+  BOOKINGS=20 OUT=loadtest/fixtures/generated/financial-<id>.json
+```
+
+`prepare-financial-fixtures.mjs` drives hold → booking → payment intent →
+provider confirm → signed webhook → confirmed, and writes the booking IDs,
+amounts and provider journal path. It refuses to run against a non-simulator
+provider. Cleanup is the same `cleanup.sh --fixture <base fixture>` path: the
+bookings belong to the fixture hotel.
+
 ## Limits
 
 - The fixture is for the local stack. A staging fixture needs a documented way to

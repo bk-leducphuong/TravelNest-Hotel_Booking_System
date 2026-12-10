@@ -110,6 +110,21 @@ module.exports = function (sequelize, DataTypes) {
         type: DataTypes.TEXT,
         allowNull: true,
       },
+      attempt_count: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 0,
+        comment: 'Number of transfer attempts made for this payout',
+      },
+      first_attempt_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      next_retry_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        comment: 'When a retry_scheduled payout becomes eligible for another attempt',
+      },
       metadata: {
         type: DataTypes.JSON,
         allowNull: true,
@@ -172,6 +187,11 @@ module.exports = function (sequelize, DataTypes) {
           name: 'idx_payouts_status',
           using: 'BTREE',
           fields: [{ name: 'status' }],
+        },
+        {
+          name: 'idx_payouts_status_next_retry',
+          using: 'BTREE',
+          fields: [{ name: 'status' }, { name: 'next_retry_at' }],
         },
         {
           name: 'idx_payouts_period',

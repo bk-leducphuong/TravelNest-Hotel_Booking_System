@@ -80,6 +80,10 @@ if [[ "${suite}" == "contention" ]]; then
   exec "${SCRIPT_DIR}/run-contention.sh" "$@"
 fi
 
+if [[ "${suite}" == "refund" ]]; then
+  exec "${SCRIPT_DIR}/run-refund.sh" "$@"
+fi
+
 if [[ "${generator}" == "hetzner" ]]; then
   exec "${SCRIPT_DIR}/run-on-hetzner.sh" "$@"
 fi
@@ -272,6 +276,20 @@ if [[ -n "${LOADTEST_TELEMETRY_JSONL:-}" ]]; then
   fi
 fi
 
+# Close the manifest window first so the analysis can use finishedAt; the
+# artifact updates below only add links and never change the status.
+finished="true"
+node "${SCRIPT_DIR}/run-record.mjs" finish --run-dir "${result_dir}" \
+  --status "$([[ ${status} -eq 0 ]] && echo completed || echo failed)" \
+  --exit-code "${status}" >/dev/null
+
+# Derived evidence: steady-state window, per-interval API series, repeat
+# statistics and recovery timing. Missing inputs are recorded as unavailable;
+# this never changes the k6 exit status.
+node "${SCRIPT_DIR}/analyze-run.mjs" --run-dir "${result_dir}" >/dev/null 2>&1 || {
+  printf 'warning: analysis.json was not written\n' >&2
+}
+
 # Separated verdicts: performance from the normalized summary, correctness from
 # verification.json, environment from environment.json, evidence from the
 # telemetry status. Missing artifacts are classified, and a failure here never
@@ -279,11 +297,6 @@ fi
 node "${SCRIPT_DIR}/run-verdict.mjs" --run-dir "${result_dir}" >/dev/null 2>&1 || {
   printf 'warning: verdict.json was not written\n' >&2
 }
-
-finished="true"
-node "${SCRIPT_DIR}/run-record.mjs" finish --run-dir "${result_dir}" \
-  --status "$([[ ${status} -eq 0 ]] && echo completed || echo failed)" \
-  --exit-code "${status}" >/dev/null
 
 printf '\nartifacts: %s/ (summary.json, manifest.json, console.log)\n' "${result_dir}"
 exit "${status}"

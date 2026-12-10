@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "p2-c-120-new",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "variant": "C",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "3m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "1m"
+  },
+  "rates": [120],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "notes": "Diagnostic on the rebuilt image: C at 120/s for three minutes, used with pool 10 and pool 5 to test whether the pool matters at a rate this image can sustain. Not a capacity claim."
+}

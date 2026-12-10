@@ -58,6 +58,9 @@ export interface PayoutListItem {
   paid_at?: string | null;
   failure_code?: string | null;
   failure_message?: string | null;
+  attempt_count?: number;
+  first_attempt_at?: string | null;
+  next_retry_at?: string | null;
   metadata?: Record<string, unknown> | null;
   created_at: string;
   hotel?: PayoutHotelRef | null;
