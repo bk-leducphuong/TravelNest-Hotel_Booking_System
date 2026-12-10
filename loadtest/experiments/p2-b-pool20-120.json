@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 2,
+  "suite": "read",
+  "profile": "capacity",
+  "target": "local",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [
+    120
+  ],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "name": "p2-b-pool20-120",
+  "variant": "B",
+  "notes": "B (1 pod x 2 CPU) at 120/s with DB_POOL_MAX=20. One execution for the 120/s matrix."
+}
