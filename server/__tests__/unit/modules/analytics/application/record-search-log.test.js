@@ -3,7 +3,9 @@ jest.mock('@modules/analytics/application/analytics-ingestion.buffer', () => ({
   bufferSearchLog: jest.fn(),
 }));
 
-const { bufferSearchLog } = require('@modules/analytics/application/analytics-ingestion.buffer');
+const {
+  bufferSearchLog,
+} = require('@modules/analytics/application/analytics-ingestion.buffer');
 const { recordSearchLog } = require('@modules/analytics/application/record-search-log');
 
 const searchData = {
@@ -19,7 +21,6 @@ const searchData = {
 describe('recordSearchLog', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    bufferSearchLog.mockReturnValue(undefined);
   });
 
   it('buffers a mapped row with the generated event id', async () => {
@@ -51,7 +52,7 @@ describe('recordSearchLog', () => {
 
   it('returns null when buffering throws', async () => {
     bufferSearchLog.mockImplementationOnce(() => {
-      throw new Error('buffer down');
+      throw new Error('buffer unavailable');
     });
 
     await expect(recordSearchLog({ searchData })).resolves.toBeNull();
