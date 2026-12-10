@@ -36,8 +36,6 @@ module.exports = {
     '^@middlewares(.*)$': '<rootDir>/middlewares$1',
     '^@constants(.*)$': '<rootDir>/constants$1',
     '^@routes(.*)$': '<rootDir>/routes$1',
-    '^@email-templates(.*)$': '<rootDir>/email-templates$1',
-    '^@public(.*)$': '<rootDir>/public$1',
     '^@modules(.*)$': '<rootDir>/modules$1',
     '^@platform(.*)$': '<rootDir>/platform$1',
     '^@bff(.*)$': '<rootDir>/bff$1',

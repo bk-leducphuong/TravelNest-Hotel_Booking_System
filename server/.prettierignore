@@ -3,5 +3,4 @@ dist
 coverage
 logs
 infra/minio-data
-assets/mail-templates/*.html
 api/**/*.http

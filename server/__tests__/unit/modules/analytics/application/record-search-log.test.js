@@ -3,9 +3,7 @@ jest.mock('@modules/analytics/application/analytics-ingestion.buffer', () => ({
   bufferSearchLog: jest.fn(),
 }));
 
-const {
-  bufferSearchLog,
-} = require('@modules/analytics/application/analytics-ingestion.buffer');
+const { bufferSearchLog } = require('@modules/analytics/application/analytics-ingestion.buffer');
 const { recordSearchLog } = require('@modules/analytics/application/record-search-log');
 
 const searchData = {

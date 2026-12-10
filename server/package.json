@@ -82,11 +82,8 @@
   "_moduleAliases": {
     "@routes": "routes",
     "@config": "config",
-    "@database": "database",
-    "@email-templates": "email-templates",
     "@middlewares": "middlewares",
     "@models": "models",
-    "@public": "public",
     "@utils": "utils",
     "@helpers": "helpers",
     "@constants": "constants",

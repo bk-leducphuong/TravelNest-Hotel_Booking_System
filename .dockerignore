@@ -18,13 +18,9 @@ node_modules
 **/.env.*
 **/.nuxt
 **/.DS_Store
-services
 deploy
 docs
 wiki
-reports
-plan
-scrape_data
 # Local bind-mounted service data / generated infra state. `server/infra/`
 # holds MinIO objects (tens of GB) and other local state. It is mounted at
 # runtime only and must never be sent as build context.
