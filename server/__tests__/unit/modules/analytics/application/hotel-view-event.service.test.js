@@ -7,14 +7,14 @@ jest.mock('@config/logger.config', () => ({
 jest.mock('@config/redis.config', () => ({
   set: jest.fn(),
 }));
-jest.mock('@modules/analytics/infrastructure/analytics-ingestion.repository', () => ({
-  insertHotelViewEvent: jest.fn().mockResolvedValue(undefined),
+jest.mock('@modules/analytics/application/analytics-ingestion.buffer', () => ({
+  bufferHotelViewEvent: jest.fn(),
 }));
 
 const redisClient = require('@config/redis.config');
 const {
-  insertHotelViewEvent,
-} = require('@modules/analytics/infrastructure/analytics-ingestion.repository');
+  bufferHotelViewEvent,
+} = require('@modules/analytics/application/analytics-ingestion.buffer');
 const hotelViewEvents = require('@modules/analytics/application/hotel-view-event.service');
 
 describe('hotel view event service', () => {
@@ -23,7 +23,7 @@ describe('hotel view event service', () => {
     redisClient.set.mockResolvedValue('OK');
   });
 
-  it('inserts a deduplicated view event', async () => {
+  it('buffers a deduplicated view event', async () => {
     const result = await hotelViewEvents.publishHotelViewEvent({
       hotelId: 'hotel-1',
       userId: 'user-1',
@@ -38,7 +38,7 @@ describe('hotel view event service', () => {
       '1',
       expect.objectContaining({ NX: true })
     );
-    expect(insertHotelViewEvent).toHaveBeenCalledWith(
+    expect(bufferHotelViewEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         event_id: result.eventId,
         hotel_id: 'hotel-1',
@@ -50,17 +50,19 @@ describe('hotel view event service', () => {
     );
   });
 
-  it('skips the insert when the Redis dedup window is warm', async () => {
+  it('skips the event when the Redis dedup window is warm', async () => {
     redisClient.set.mockResolvedValueOnce(null);
 
     await expect(
       hotelViewEvents.publishHotelViewEvent({ hotelId: 'hotel-1', userId: 'user-1' })
     ).resolves.toBeNull();
-    expect(insertHotelViewEvent).not.toHaveBeenCalled();
+    expect(bufferHotelViewEvent).not.toHaveBeenCalled();
   });
 
-  it('returns null when the insert fails', async () => {
-    insertHotelViewEvent.mockRejectedValueOnce(new Error('db down'));
+  it('returns null when buffering throws', async () => {
+    bufferHotelViewEvent.mockImplementationOnce(() => {
+      throw new Error('buffer down');
+    });
 
     await expect(
       hotelViewEvents.publishHotelViewEvent({ hotelId: 'hotel-1', userId: 'user-1' })

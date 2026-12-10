@@ -13,12 +13,26 @@ const DEFAULT_PURGE_BATCH = 5000;
  * the Go consumer performed, minus the broker hop.
  */
 
+async function insertSearchLogs(rows) {
+  const batch = Array.isArray(rows) ? rows : [];
+  if (batch.length === 0) return 0;
+  await AnalyticsSearchLogs.bulkCreate(batch, { ignoreDuplicates: true });
+  return batch.length;
+}
+
+async function insertHotelViewEvents(rows) {
+  const batch = Array.isArray(rows) ? rows : [];
+  if (batch.length === 0) return 0;
+  await AnalyticsHotelViewEvents.bulkCreate(batch, { ignoreDuplicates: true });
+  return batch.length;
+}
+
 async function insertSearchLog(row) {
-  await AnalyticsSearchLogs.bulkCreate([row], { ignoreDuplicates: true });
+  return insertSearchLogs([row]);
 }
 
 async function insertHotelViewEvent(row) {
-  await AnalyticsHotelViewEvents.bulkCreate([row], { ignoreDuplicates: true });
+  return insertHotelViewEvents([row]);
 }
 
 async function purgeSearchLogsBefore(before, batch = DEFAULT_PURGE_BATCH) {
@@ -47,7 +61,9 @@ async function purgeHotelViewEventsBefore(before, batch = DEFAULT_PURGE_BATCH) {
 
 module.exports = {
   insertHotelViewEvent,
+  insertHotelViewEvents,
   insertSearchLog,
+  insertSearchLogs,
   purgeHotelViewEventsBefore,
   purgeSearchLogsBefore,
 };

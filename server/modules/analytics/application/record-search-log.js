@@ -3,7 +3,7 @@ const { v4: uuidv4 } = require('uuid');
 const logger = require('@config/logger.config');
 
 const mapper = require('./analytics-event.mapper');
-const { insertSearchLog } = require('../infrastructure/analytics-ingestion.repository');
+const { bufferSearchLog } = require('./analytics-ingestion.buffer');
 
 /**
  * Record one search-performed analytic event.
@@ -18,7 +18,7 @@ async function recordSearchLog({ searchData = {}, userId = null, correlationId =
     const occurredAt = new Date();
     const radius = Number(searchData.radius);
 
-    await insertSearchLog(
+    bufferSearchLog(
       mapper.search({
         eventId,
         occurredAt,

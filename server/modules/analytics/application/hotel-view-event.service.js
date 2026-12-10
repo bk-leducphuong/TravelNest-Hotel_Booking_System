@@ -3,7 +3,7 @@ const redisClient = require('@config/redis.config');
 const { v4: uuidv4 } = require('uuid');
 
 const mapper = require('./analytics-event.mapper');
-const { insertHotelViewEvent } = require('../infrastructure/analytics-ingestion.repository');
+const { bufferHotelViewEvent } = require('./analytics-ingestion.buffer');
 
 const DEFAULT_DEDUP_WINDOW_SECONDS = parseInt(
   process.env.HOTEL_VIEW_DEDUP_WINDOW_SECONDS || '600',
@@ -49,7 +49,7 @@ class HotelViewEventService {
 
       const eventId = uuidv4();
 
-      await insertHotelViewEvent(
+      bufferHotelViewEvent(
         mapper.view({
           eventId,
           occurredAt: viewedAt,
