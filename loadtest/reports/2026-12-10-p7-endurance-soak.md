@@ -180,6 +180,30 @@ state triggered by something that also fires at 120/s; the difference is whether
 the backlog drains. Reducing the rate is the effective mitigation. Tuning the
 buffer pool or MySQL CPU moves the timing but does not remove the trigger.
 
+## The analytics fix alone is not enough
+
+A repeat 120/s soak on the rebuilt image (queue-batched analytics, MySQL
+1 CPU / 128 MiB) failed much harder than the deployed image:
+
+| Metric | First 120/s soak (deployed image) | Repeat (batched analytics) |
+| --- | ---: | ---: |
+| Achieved | 119.58/s | **84.12/s** |
+| Dropped | 0.32% | **29.9%** |
+| Failed checks | 0.11% | 8.7% |
+| MySQL restarts | 0 | **7** |
+
+Kubernetes events show the cause: `Container mysql failed liveness probe, will
+be restarted`, repeatedly, with `mysqladmin ping ... timed out after 1s`. The
+analytics writes no longer run on the API pool, but they still hit MySQL: about
+66 rows/s at 120/s, against a 128 MiB buffer pool. Under that sustained write
+load the 1-second liveness probe times out, Kubernetes kills MySQL, and each
+restart produces a multi-minute stall.
+
+So the queue fix restores the request-path capacity (the 120/s sanity passed),
+but the database still needs headroom and probe tolerance for sustained runs.
+The mitigation under test is **512 MiB buffer pool + 2 CPU + 5 s probes** for two
+hours at 120/s; its result is recorded below when it completes.
+
 Next:
 
 - Trace the minute-105 transient (request tracing / MySQL general log around the
