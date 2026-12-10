@@ -18,9 +18,3 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/memory
         value: 3Gi
-      - op: add
-        path: /spec/template/spec/containers/0/args/-
-        value: --innodb-buffer-pool-size=512M
-      - op: replace
-        path: /spec/template/spec/containers/0/resources/limits/cpu
-        value: "2"
