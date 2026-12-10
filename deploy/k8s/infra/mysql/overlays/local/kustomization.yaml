@@ -22,3 +22,7 @@ patches:
       - op: add
         path: /spec/template/spec/containers/0/args/-
         value: --innodb-buffer-pool-size=512M
+      # P2.3 CPU experiment: hold the 512M buffer pool, raise CPU 1 -> 2.
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: "2"
