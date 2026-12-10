@@ -18,3 +18,7 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/memory
         value: 3Gi
+      # P2.3 buffer-pool experiment: the lab working set exceeds 128 MiB.
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --innodb-buffer-pool-size=512M
