@@ -201,8 +201,34 @@ restart produces a multi-minute stall.
 
 So the queue fix restores the request-path capacity (the 120/s sanity passed),
 but the database still needs headroom and probe tolerance for sustained runs.
-The mitigation under test is **512 MiB buffer pool + 2 CPU + 5 s probes** for two
-hours at 120/s; its result is recorded below when it completes.
+
+### Mitigation result — no restarts, still unstable
+
+Same 120/s soak with **512 MiB pool, 2 CPU and 5 s probes**:
+
+| Metric | 128 MiB / 1 CPU / 1 s | 512 MiB / 2 CPU / 5 s |
+| --- | ---: | ---: |
+| Achieved | 84.12/s | 96.23/s |
+| Dropped | 29.9% | 24.7% |
+| Failed checks | 8.7% | 3.2% |
+| MySQL restarts | **7** | **0** |
+| MySQL slow queries | n/a (metrics gaps) | **590** |
+| Server p95 | oscillating | 49 ms ↔ 9 s, oscillating |
+
+The probe change eliminated the restart loop. It did not eliminate the stalls:
+the run alternates between healthy 5-minute buckets (~50 ms) and 5–9 s
+collapses, and MySQL now records **590 slow queries** — absent in the runs that
+did not write analytics rows.
+
+That points at the remaining architectural issue: the read path and the
+analytics writes/retention share one MySQL instance. Batching moved the writes
+off the API pool, but the worker's inserts and the hourly purge still contend
+with search queries inside MySQL.
+
+**Recommendation:** isolate analytics storage from the booking read database
+(separate schema/instance), or change retention to partition-drop instead of
+batched `DELETE`, before quoting a sustained 120/s. Keep the 5 s probe timeout
+regardless: it prevents a transient stall from becoming a restart loop.
 
 Next:
 
