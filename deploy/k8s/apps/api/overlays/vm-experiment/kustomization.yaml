@@ -21,7 +21,7 @@ resources:
 images:
   - name: docker.io/leducphuong/travelnest-api
     newName: docker.io/leducphuong/travelnest-api
-    digest: sha256:81b84b7611dfaa41c5c4077d46a9fd54c58e5c447f73fd86157d766531f7b432
+    digest: sha256:59571a6b2c3c6d6bd220c303f53355879d1042a016d60d4f35254aa72853fa7c
 patches:
   - target:
       kind: Deployment
@@ -29,7 +29,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/replicas
-        value: 4
+        value: 2
       - op: replace
         path: /spec/template/spec/containers/0/resources/limits/cpu
         value: "1"
