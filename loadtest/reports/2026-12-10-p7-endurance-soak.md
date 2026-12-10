@@ -104,11 +104,45 @@ Remaining candidates, in order:
 - Environment/evidence are inconclusive because the run's telemetry was
   summarized separately rather than attached, and worker/node layers are absent.
 
+## Tuning does not remove the flip
+
+Three two-hour soaks, same shape and workload, different MySQL settings:
+
+| MySQL | Achieved | Dropped | Pattern over the two hours |
+| --- | ---: | ---: | --- |
+| 128 MiB / 1 CPU | 147.2/s | 8.6% | collapse 0–40 min → healthy 45–90 → collapse |
+| 512 MiB / 1 CPU | 138.4/s | 13.4% | collapsed for the whole run |
+| 512 MiB / 2 CPU | 143.3/s | 10.4% | collapsed 0–95 min → healthy last 20 |
+
+The 512 MiB pool removed disk reads (3 reads in the 10-minute sanity, 0 in the
+settled one) and 2 CPU lifted MySQL to ~903 qps with 7 threads, but neither
+removed the bistable collapse. A 10-minute check at 2 CPU sustained 160.0/s with
+zero drops; the two-hour run still failed.
+
+Per-route p95 during a collapsed 10-minute bucket (2 CPU soak) versus the
+healthy last 20 minutes:
+
+| Route | Collapsed | Healthy |
+| --- | ---: | ---: |
+| hotel-rooms | **10,000 ms** | 173 ms |
+| search-hotels | 4,879 ms | 135 ms |
+| room-availability | 4,871 ms | 79 ms |
+| hotel-detail | 4,232 ms | 84 ms |
+| trending | 5 ms | 5 ms |
+
+Every read endpoint participates; `hotel-rooms` is simply the worst. This is a
+global queue state, not one endpoint's slow query: once the tail fills k6's VU
+pool at 160/s, the offered rate cannot recover on its own, and the run can stay
+collapsed for tens of minutes. No leak (RSS flat at 269–280 MB), no MySQL
+restart, no slow-query or lock-wait evidence.
+
+**Conclusion: 160/s is not a sustainable two-hour rate on this lab.** The
+10-minute confirmations and even a 50-minute plateau are real, but the system can
+flip into a persistent queue state. Tuning shifts when it flips, not whether.
+
 Next:
 
-- Re-run the soak on a settled database (fresh MySQL restart, no reseed) to
-  separate the start-up tail from a genuine periodic trigger.
-- Repeat with a **512 MiB** buffer pool — now evidence-driven, because the
-  working set exceeds the pool.
-- Run a 120/s two-hour soak to establish a passing endurance baseline while the
-  160/s boundary is investigated.
+- Establish a **passing two-hour baseline at 120/s** on the deployed-like config
+  (1 CPU, 128 MiB), which is the rate that has passed every 10-minute window.
+- If 120/s also flips, the issue is not the rate but a periodic trigger, and the
+  next step is request tracing rather than more soak repetitions.
