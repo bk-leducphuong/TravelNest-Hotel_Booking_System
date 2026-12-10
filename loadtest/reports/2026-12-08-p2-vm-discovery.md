@@ -527,6 +527,30 @@ event and batch-insert in the worker, which already owns the analytics purge
 job). Until that lands, master is not capacity-equivalent to the deployed image,
 and a larger buffer pool only masks the added write load.
 
+**Ablation proof.** The rebuilt image was run at 120/s with the two analytics
+tables switched to `BLACKHOLE` (inserts succeed, nothing is stored); nothing else
+changed.
+
+| Image | Analytics tables | Achieved | Failed | Server p95 | MySQL threads | Buffer reads |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| original | InnoDB | **120.0/s** | 0% | 48 ms | 4 | 13 |
+| rebuilt | InnoDB | 76.8/s | 17% | 10 s | 22 | 4,996 |
+| rebuilt | **BLACKHOLE** | **120.0/s** | **0%** | 48 ms | 5 | 210 |
+
+Diverting only the analytics inserts restores the rebuilt image to the deployed
+image's performance. The synchronous inserts are the regression; the read path
+itself is unchanged. The tables were restored to InnoDB afterwards and reseeded
+(50k search logs, hotel view events).
+
+### Date window caveat
+
+The harness defaults the stay window to `today+7..today+9`. The seed covers a
+30-day span, so every run above landed inside seeded inventory, but the window
+moves each day and a fixed date eventually becomes invalid (`checkIn must be in
+the future`). The preflight helper now computes the same relative window; any
+long-lived experiment set must be re-seeded as the window approaches the end of
+the seeded range.
+
 ### Schema drift fixed
 
 The new image exposed missing migrations: `images.processing_profile` (trending
