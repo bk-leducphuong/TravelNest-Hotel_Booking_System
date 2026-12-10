@@ -20,6 +20,19 @@ collapse. Master has a separate regression (synchronous analytics inserts,
 fixed in `4c1d3870`; the rebuilt image with batching matches the deployed
 image at 120/s).
 
+**Endurance caveat.** With analytics ingestion moved to a queue, the request
+path returns to 120/s, but the analytics writes still destabilise MySQL when
+they share the instance with the read path:
+
+- 128 MiB / 1 CPU / 1 s probes: **7 MySQL restarts** in two hours (liveness
+  probe timeouts), 84/s achieved, 30% dropped.
+- 512 MiB / 2 CPU / 5 s probes: **0 restarts**, but **590 slow queries** and a
+  p95 oscillating between 49 ms and 9 s; 96/s achieved, 25% dropped.
+
+So sustained capacity above roughly 100/s is **unproven** until analytics
+storage is isolated from the booking database (separate schema/instance) or
+retention moves from batched `DELETE` to partition-drop.
+
 Do **not** treat these as production numbers: the lab is one host with 6
 P-cores shared by MySQL, Redis, NATS and ingress.
 
@@ -33,10 +46,14 @@ P-cores shared by MySQL, Redis, NATS and ingress.
 - [ ] Load-test artefacts retained outside the cluster (`loadtest/results/<id>`).
 - [ ] `BYPASS_TOKEN` configured for the API so the rate limiter does not decide
       the result, and the token stored only in the gitignored env file.
+- [ ] **Analytics writes do not share the booking MySQL instance**, or the
+      expected sustained rate is reduced accordingly.
+- [ ] MySQL liveness/readiness probe timeout is **5 s** (the 1 s default caused
+      a restart loop in the lab under sustained load).
 - [ ] Grafana Cloud / CloudWatch dashboards open (API 5xx, p95, MySQL CPU,
-      connections, restarts).
-- [ ] Abort criteria agreed: any 5xx rate > 1 %, p95 > 2 s on search, or a MySQL
-      restart stops the run immediately.
+      connections, restarts, slow queries).
+- [ ] Abort criteria agreed: any 5xx rate > 1 %, p95 > 2 s on search, a MySQL
+      restart, or slow-query growth stops the run immediately.
 
 ## Phase 1 — baseline, read-only, current shape
 
