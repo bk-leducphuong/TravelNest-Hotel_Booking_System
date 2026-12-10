@@ -592,6 +592,28 @@ second 4-replica 160/s pass (28,802 requests, 0 dropped, server p95 46.5 ms,
 pool waiting 0), which means D at 160/s is mixed and needs confirmation, not a
 single-run boundary.
 
+## Pool matrix at 120/s (fixed image)
+
+The 160/s matrix was environment-limited: every cell collapsed regardless of
+pool, so it could not compare pools. The matrix was repeated at the sustainable
+rate on the rebuilt image with batched analytics (MySQL 2 CPU / 512 MiB):
+
+| Cell | Runs | Result | Achieved | Dropped | Search p95 |
+| --- | ---: | --- | ---: | ---: | ---: |
+| C pool 10 (2 pods × 10) | 1 | pass | 119.98/s | 0 | 74 ms |
+| C pool 5 (2 pods × 5) | 2 | pass / inconclusive | 119.99/s | 0 / 6 | 50–58 ms |
+| B pool 10 (1 pod × 10) | 1 | fail | 119.86/s | 77 | 620 ms |
+| B pool 20 (1 pod × 20) | 1 | fail | 115.36/s | 2,774 | 180 ms |
+
+B pool 10 missed `trending-destinations p95 < 1000` (1,840 ms) and the strict
+dropped rule; B pool 20 missed on failed checks (1.74%) and dropped iterations.
+C was stable with either pool size.
+
+**Conclusion:** the per-pod connection budget is not the lever at a sustainable
+rate. Two pods with five connections each match two pods with ten, and one pod
+fails with both ten and twenty. The single event loop is the constraint, which is
+the plan's warning about attributing an event-loop bottleneck to the pool.
+
 ## Pending
 
 - **Isolate the rebuilt-image regression.** At 120/s the original image serves
