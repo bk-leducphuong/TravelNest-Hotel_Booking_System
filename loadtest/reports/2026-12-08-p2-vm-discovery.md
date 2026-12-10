@@ -497,6 +497,36 @@ The database itself also outgrew the lab buffer pool (`room_inventory` 184 MB,
 old-image run above shows it can still serve 120/s with 13 reads. The buffer
 pool is a second, smaller confounder.
 
+### Regression root cause — synchronous analytics inserts
+
+The deployed image records its source revision in its OCI labels:
+**`a6f81f9c`** (built 2026-12-03). Diffing that exact commit against master
+(`git diff a6f81f9c..HEAD -- server`) points at the analytics move into the
+monolith:
+
+- Deployed image: `saveSearchLog` **publishes an event** on the platform bus.
+  The API does not insert an analytics row.
+- Master: `saveSearchLog` calls `analyticsModule.recordSearchLog`, which
+  **awaits `AnalyticsSearchLogs.bulkCreate([row])`** on every search. Hotel
+  detail does the same with `AnalyticsHotelViewEvents.bulkCreate([row])`.
+
+Search-hotels is 30% and hotel-detail 25% of the mix, so at 160/s that is about
+**88 analytical inserts per second** into `analytics_search_logs` (156 MB) and
+`analytics_hotel_view_events` (47 MB), against a 128 MiB buffer pool. That write
+churn is what produced ~5,000 disk reads and 22 busy MySQL threads on the rebuilt
+image; the deployed image, with four threads and 13 reads, never touches those
+tables during a read run.
+
+This also reinterprets the pool results: the pool was full because every
+connection was waiting on a database flushing dirty analytics pages, not because
+the pool was too small. Doubling it simply allowed more inserts to queue at
+MySQL.
+
+**Fix direction:** decouple analytics ingestion from the request path (queue the
+event and batch-insert in the worker, which already owns the analytics purge
+job). Until that lands, master is not capacity-equivalent to the deployed image,
+and a larger buffer pool only masks the added write load.
+
 ### Schema drift fixed
 
 The new image exposed missing migrations: `images.processing_profile` (trending
