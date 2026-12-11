@@ -82,3 +82,17 @@ host at `~/tn-loadtest-d0aa/loadtest/results/p1-vm-telemetry-20261211/`.
    sustained >100/s with writes.
 3. Optional refinements: fresh-overlay P2 rotation, an increasing-rate P5 sweep,
    deeper P4 concurrency profiling, and a real Stripe test-mode Connect transfer.
+
+## Interactive view
+
+The same evidence is available as a read-only static dashboard:
+
+```bash
+make loadtest-dashboard
+# http://127.0.0.1:4173/
+```
+
+It builds `loadtest/dashboard/data/dashboard.json` from the local run artifacts
+and the curated P2/P1 VM report data. It does not run tests. See
+`loadtest/dashboard/README.md` for the data sources, refresh steps and design
+rules.

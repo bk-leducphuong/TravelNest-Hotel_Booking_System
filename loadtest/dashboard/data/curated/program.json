@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "title": "TravelNest load-test evidence",
+  "updated": "2026-12-12",
+  "scope": "Lab results only. Production capacity has not been run.",
+  "summary": "The lab demonstrates 120 requests/s of anonymous browsing as a stable rate; 160/s is not durable. Hold expiry, refunds, payouts and a mixed browsing + holds + refunds workload all keep their business invariants; one real cancellation deadlock was found and fixed. The remaining risk is sustained traffic above ~100/s when analytics writes share the same MySQL instance.",
+  "facts": [
+    { "n": 1, "text": "Stable browsing rate on the VM: 120/s. Two pods × 1 CPU passed cleanly; one pod × 2 CPU was marginal." },
+    { "n": 2, "text": "160/s is not durable (138–147/s achieved, 8–13% dropped) regardless of connection pool size." },
+    { "n": 3, "text": "The API pool size is not the lever; the single API process is." },
+    { "n": 4, "text": "On the isolated local stack, hold expiry released 100/100, 500/500 and 1,000/1,000 holds. Scan limit 250 cut the 1,000-hold drain from 272 s to 97 s." },
+    { "n": 5, "text": "On the isolated local stack, a worker restart and three competing scans did not lose or double-release inventory." },
+    { "n": 6, "text": "On isolated stacks, refunds pass the required cases; an 8-way cancellation deadlock was fixed with a bounded transaction retry and now passes standalone and mixed." },
+    { "n": 7, "text": "Payouts (component benchmark): 8/8 cases pass; 9 paid payouts map to 9 provider transfers with balanced ledgers." },
+    { "n": 8, "text": "Mixed local run: 40/s browsing + 200 holds + 8 paid cancellations/refunds all pass. Browsing p95 40.3 ms vs 39.9 ms control." }
+  ],
+  "canSay": [
+    "On the lab, 120/s browsing is repeatable; 160/s is not.",
+    "The MySQL liveness probe and analytics writes were the destructive failure modes, not the API pool.",
+    "Hold expiry, refunds and payouts are correct under the tested cohorts, concurrency and restarts.",
+    "The telemetry pipeline captures API, worker, MySQL, Redis, containers, pods and generator, and names missing sources instead of reporting zero."
+  ],
+  "cannotSay": [
+    "Production capacity is unknown. No production load was run; the approval block in the production plan is blank.",
+    "Sustained >100/s with analytics writes is unproven. The mitigation soak removed restarts but still showed 96/s, 25% dropped and 590 slow queries.",
+    "P6 is a component benchmark (services, not admin HTTP or the scheduler).",
+    "P3 verifies real Stripe test-mode request shapes and idempotency; it is not a Stripe benchmark and does not test a real Connect transfer.",
+    "The 10-minute VM telemetry run is evidence pass / performance fail: 84.9/s, 20,890 dropped, p95 5.66 s. It is incident-contaminated and is not a capacity result."
+  ],
+  "phases": [
+    { "phase": "P0 audit", "implementation": "100%", "evidence": "100%", "residual": "Historical audit preserved" },
+    { "phase": "P1 telemetry/verdicts", "implementation": "100%", "evidence": "95%", "residual": "VM run is a 10-minute evidence capture; node source unavailable" },
+    { "phase": "P2 scaling/MySQL", "implementation": "95%", "evidence": "90%", "residual": "Optional fresh-overlay rotation and exact 2×2 boundary repeats" },
+    { "phase": "P3 fixtures/provider", "implementation": "100%", "evidence": "100%", "residual": "Real Connect transfer remains simulator-only" },
+    { "phase": "P4 worker", "implementation": "100%", "evidence": "95%", "residual": "Concurrency profiling beyond 100 vs 250 is optional" },
+    { "phase": "P5 refunds", "implementation": "100%", "evidence": "90%", "residual": "Increasing-rate volume sweep is optional" },
+    { "phase": "P6 payouts", "implementation": "100%", "evidence": "95%", "residual": "Admin HTTP/scheduler latency not claimed" },
+    { "phase": "P7 endurance/faults", "implementation": "100%", "evidence": "90%", "residual": "Sustained >100/s with analytics writes needs storage isolation" },
+    { "phase": "P8 reports/rollout", "implementation": "100%", "evidence": "90%", "residual": "Production plan unsigned" }
+  ],
+  "checklist": [
+    { "item": "Historical scope and threshold discrepancy audited", "evidence": "2026-12-06-coverage-and-audit.md", "report": "loadtest/reports/2026-12-06-coverage-and-audit.md" },
+    { "item": "Shared rates, controlled factors and three-run confirmation", "evidence": "2026-12-08-p2-vm-discovery.md", "report": "loadtest/reports/2026-12-08-p2-vm-discovery.md" },
+    { "item": "Telemetry captures API, workers, DB and generator with missing-data status", "evidence": "p1-vm-telemetry-20261211", "report": "loadtest/reports/2026-12-11-p1-vm-telemetry.md" },
+    { "item": "MySQL restart investigated; tuning isolated", "evidence": "P2 discovery + P7 endurance", "report": "loadtest/reports/2026-12-08-p2-vm-discovery.md" },
+    { "item": "Fixture/provider supports independent API/worker", "evidence": "provider-sim + isolated schemas", "report": "loadtest/provider-sim/README.md" },
+    { "item": "Hold-expiry backlog/drain/restart", "evidence": "p4-burst-*, p4-restart-500, p4-competing-500", "report": "loadtest/reports/2026-12-11-p4-worker-recovery.md" },
+    { "item": "Refund cases reconcile inventory/provider/ledger", "evidence": "p7-refund-8vus + p7-mixed-financial5", "report": "loadtest/reports/2026-12-11-p7-mixed-workload.md" },
+    { "item": "Payout cases reconcile allocation/balances/transfer/settlement", "evidence": "p6-cases", "report": "loadtest/reports/2026-12-11-p6-payout-suite.md" },
+    { "item": "Mixed workload exposes interference without losing verification", "evidence": "p7-mixed-financial5", "report": "loadtest/reports/2026-12-11-p7-mixed-workload.md" },
+    { "item": "Meaningful soak, spike and fault recovery", "evidence": "P7 fault + 2 h soak + P4 restart", "report": "loadtest/reports/2026-12-10-p7-endurance-soak.md" },
+    { "item": "Reports distinguish lower bounds, non-passing rates, incidents, hypotheses", "evidence": "P2/P7 reports retain failed attempts", "report": "loadtest/reports/2026-12-11-program-completion.md" },
+    { "item": "Harness compatible; examples/runbook updated", "evidence": "192 harness tests pass; RUNBOOK", "report": "loadtest/RUNBOOK.md" }
+  ],
+  "reports": [
+    { "name": "Completion report", "path": "loadtest/reports/2026-12-11-program-completion.md", "question": "Final checklist and residual risks" },
+    { "name": "P1 VM telemetry", "path": "loadtest/reports/2026-12-11-p1-vm-telemetry.md", "question": "Can every layer be captured?" },
+    { "name": "P2 VM discovery", "path": "loadtest/reports/2026-12-08-p2-vm-discovery.md", "question": "What is the browsing boundary?" },
+    { "name": "P3 Stripe test mode", "path": "loadtest/reports/2026-12-11-p3-stripe-test-mode.md", "question": "Does real Stripe accept the shapes?" },
+    { "name": "P4 worker recovery", "path": "loadtest/reports/2026-12-11-p4-worker-recovery.md", "question": "Do holds drain and recover?" },
+    { "name": "P6 payout suite", "path": "loadtest/reports/2026-12-11-p6-payout-suite.md", "question": "Do payouts reconcile under races?" },
+    { "name": "P7 mixed workload", "path": "loadtest/reports/2026-12-11-p7-mixed-workload.md", "question": "Does mixed load keep correctness?" },
+    { "name": "P7 endurance soak", "path": "loadtest/reports/2026-12-10-p7-endurance-soak.md", "question": "What happens over two hours?" },
+    { "name": "Results one-pager", "path": "RESULTS.md", "question": "What are the eight facts?" }
+  ]
+}

@@ -1,0 +1,393 @@
+{
+  "schemaVersion": 1,
+  "sourceReport": "loadtest/reports/2026-12-08-p2-vm-discovery.md",
+  "environment": "KVM/k3s lab, single host; 6 P-cores shared by MySQL/Redis/NATS/ingress; k6 on E-cores",
+  "note": "Curated from the committed P2 report. Only 10-minute confirmation blocks are capacity evidence; discovery ladders and discarded repeats are excluded.",
+  "configs": [
+    {
+      "id": "A",
+      "label": "1 pod \u00d7 1 CPU",
+      "replicas": 1,
+      "cpu": 1,
+      "poolPerPod": 10,
+      "totalCpu": 1,
+      "totalPool": 10,
+      "passRate": 90,
+      "failRate": 120,
+      "mixedRate": null,
+      "result": "90/s pass; 120/s fail",
+      "limitingFactor": "single Node event loop; 0.85 core, 826 pool waiters, MySQL idle",
+      "runIds": [
+        "capacity-p2-confirm-A-20261208T034007Z"
+      ],
+      "note": "The discovery 90/s failure was a warm-state artifact; the fresh-overlay confirmation passed 3 \u00d7 10 min."
+    },
+    {
+      "id": "B",
+      "label": "1 pod \u00d7 2 CPU",
+      "replicas": 1,
+      "cpu": 2,
+      "poolPerPod": 10,
+      "totalCpu": 2,
+      "totalPool": 10,
+      "passRate": 140,
+      "failRate": 160,
+      "mixedRate": null,
+      "result": "140/s pass; 160/s fail",
+      "limitingFactor": "one pod and its ten-connection pool; 1,100 waiters, 7\u201319% failed",
+      "runIds": [
+        "capacity-p2-confirm-B-20261208T162503Z"
+      ],
+      "note": "The discovery ladder had no 140/s point; 120\u2192160 hid the real boundary."
+    },
+    {
+      "id": "C",
+      "label": "2 pods \u00d7 1 CPU",
+      "replicas": 2,
+      "cpu": 1,
+      "poolPerPod": 10,
+      "totalCpu": 2,
+      "totalPool": 20,
+      "passRate": 160,
+      "failRate": 200,
+      "mixedRate": 180,
+      "result": "160/s pass; 180/s mixed (2 of 3); 200/s fail",
+      "limitingFactor": "API event-loop/pool collapse at 200/s; 238 ms lag, 1,381 waiters",
+      "runIds": [
+        "capacity-p2-confirm-C-20261208T174201Z"
+      ],
+      "note": "Best measured shape. MySQL carried ~1,013 qps at 180/s without collapsing."
+    },
+    {
+      "id": "D",
+      "label": "4 pods \u00d7 1 CPU",
+      "replicas": 4,
+      "cpu": 1,
+      "poolPerPod": 10,
+      "totalCpu": 4,
+      "totalPool": 40,
+      "passRate": 120,
+      "failRate": 200,
+      "mixedRate": 160,
+      "result": "120/s pass; 160/s mixed (1 of 3); 200/s fail",
+      "limitingFactor": "shared 1-CPU MySQL at 160/s; 10 s p95, 748 waiters; MySQL 2 CPU removes the collapse",
+      "runIds": [
+        "capacity-p2-confirm-D-20261208T060007Z"
+      ],
+      "note": "No better than C; more replicas add pool clients but not capacity."
+    }
+  ],
+  "points": [
+    {
+      "config": "A",
+      "rate": 60,
+      "result": "pass",
+      "p95Ms": 55,
+      "achieved": 60.0,
+      "droppedPct": 0,
+      "failedPct": 0,
+      "note": "1 \u00d7 10 min"
+    },
+    {
+      "config": "A",
+      "rate": 75,
+      "result": "pass",
+      "p95Ms": 89,
+      "achieved": 75.0,
+      "droppedPct": 0,
+      "failedPct": 0,
+      "note": "1 \u00d7 10 min"
+    },
+    {
+      "config": "A",
+      "rate": 90,
+      "result": "pass",
+      "p95Ms": 621,
+      "p95Range": [
+        358,
+        711
+      ],
+      "achieved": 90.0,
+      "droppedPct": 0,
+      "failedPct": 0,
+      "note": "3 \u00d7 10 min; p95 range 358\u2013711 ms"
+    },
+    {
+      "config": "A",
+      "rate": 120,
+      "result": "fail",
+      "p95Ms": 6196,
+      "p95Range": [
+        6040,
+        6254
+      ],
+      "achieved": 95.3,
+      "droppedPct": 25.6,
+      "failedPct": 29.6,
+      "note": "3 \u00d7 10 min healthy-worker block; 826 waiters, event-loop p99 366 ms"
+    },
+    {
+      "config": "B",
+      "rate": 120,
+      "result": "pass",
+      "p95Ms": 66,
+      "achieved": 120.0,
+      "droppedPct": 0,
+      "failedPct": 0,
+      "note": "1 \u00d7 10 min"
+    },
+    {
+      "config": "B",
+      "rate": 140,
+      "result": "pass",
+      "p95Ms": 67.5,
+      "p95Range": [
+        65,
+        70
+      ],
+      "achieved": 140.0,
+      "droppedPct": 0,
+      "failedPct": 0,
+      "note": "3 \u00d7 10 min"
+    },
+    {
+      "config": "B",
+      "rate": 160,
+      "result": "fail",
+      "p95Ms": 4200,
+      "p95Range": [
+        3700,
+        4700
+      ],
+      "achieved": 152.9,
+      "droppedPct": 4.3,
+      "failedPct": 16.8,
+      "note": "3 \u00d7 10 min; pool waiters 1,059\u20131,125"
+    },
+    {
+      "config": "C",
+      "rate": 120,
+      "result": "pass",
+      "p95Ms": 40,
+      "achieved": 120.0,
+      "droppedPct": 0,
+      "failedPct": 0,
+      "note": "1 \u00d7 10 min"
+    },
+    {
+      "config": "C",
+      "rate": 140,
+      "result": "pass",
+      "p95Ms": 46,
+      "achieved": 140.0,
+      "droppedPct": 0,
+      "failedPct": 0,
+      "note": "1 \u00d7 10 min"
+    },
+    {
+      "config": "C",
+      "rate": 160,
+      "result": "pass",
+      "p95Ms": 79,
+      "p95Range": [
+        69,
+        93
+      ],
+      "achieved": 160.0,
+      "droppedPct": 0,
+      "failedPct": 0,
+      "note": "3 \u00d7 10 min"
+    },
+    {
+      "config": "C",
+      "rate": 180,
+      "result": "mixed",
+      "p95Ms": 125,
+      "p95Range": [
+        119,
+        125
+      ],
+      "achieved": 180.0,
+      "droppedPct": 0,
+      "failedPct": 0,
+      "note": "2 pass / 1 latency-only fail at 1,002 ms; 0 dropped, 0 failed checks",
+      "mixedFailureP95": 1002,
+      "mixedPassCount": 2,
+      "mixedFailCount": 1
+    },
+    {
+      "config": "C",
+      "rate": 200,
+      "result": "fail",
+      "p95Ms": 10428,
+      "p95Range": [
+        8619,
+        10791
+      ],
+      "achieved": 155.2,
+      "droppedPct": 25.2,
+      "failedPct": 4.9,
+      "note": "3 \u00d7 10 min; API event-loop 238 ms, 1,381 waiters"
+    },
+    {
+      "config": "D",
+      "rate": 120,
+      "result": "pass",
+      "p95Ms": 39,
+      "achieved": 120.0,
+      "droppedPct": 0,
+      "failedPct": 0,
+      "note": "3 \u00d7 10 min; flat 39\u201346 ms"
+    },
+    {
+      "config": "D",
+      "rate": 160,
+      "result": "mixed",
+      "p95Ms": 37.8,
+      "p95Range": [
+        37.8,
+        9048
+      ],
+      "achieved": 160.0,
+      "droppedPct": 9.4,
+      "failedPct": 1.7,
+      "note": "1 pass / 2 congestion collapses; failed p95 8,210\u20139,048 ms",
+      "mixedFailureP95": 9048,
+      "mixedPassCount": 1,
+      "mixedFailCount": 2
+    },
+    {
+      "config": "D",
+      "rate": 200,
+      "result": "fail",
+      "p95Ms": 20489,
+      "p95Range": [
+        19952,
+        21026
+      ],
+      "achieved": 123.4,
+      "droppedPct": 57.3,
+      "failedPct": 7.2,
+      "note": "3-minute probe experiments; throughput unchanged, API is the failing side"
+    }
+  ],
+  "poolMatrix": [
+    {
+      "cell": "C pool 10 (2 pods \u00d7 10)",
+      "result": "pass",
+      "achieved": 119.98,
+      "dropped": 0,
+      "p95Ms": 74,
+      "note": "1 run"
+    },
+    {
+      "cell": "C pool 5 (2 pods \u00d7 5)",
+      "result": "pass/inconclusive",
+      "achieved": 119.99,
+      "dropped": "0 / 6",
+      "p95Ms": "50\u201358",
+      "note": "2 runs; one had 6 dropped"
+    },
+    {
+      "cell": "B pool 10 (1 pod \u00d7 10)",
+      "result": "fail",
+      "achieved": 119.86,
+      "dropped": 77,
+      "p95Ms": 620,
+      "note": "trending p95 1,840 ms"
+    },
+    {
+      "cell": "B pool 20 (1 pod \u00d7 20)",
+      "result": "fail",
+      "achieved": 115.36,
+      "dropped": 2774,
+      "p95Ms": 180,
+      "note": "1.74% failed checks"
+    }
+  ],
+  "mysqlFix": {
+    "label": "D @ 160/s with MySQL 2 CPU",
+    "result": "3 \u00d7 10 min: 158.2/160.0/160.0/s, 0/0/1,060 dropped, search p95 67/49/67 ms",
+    "note": "Holding API shape, pool, buffer pool and workload fixed; only MySQL CPU 1\u21922. The collapse disappears. Lab result, not a production recommendation."
+  },
+  "incident": {
+    "id": "d-160-collapse",
+    "title": "D at 160/s: congestion collapse",
+    "runIds": [
+      "capacity-p2-confirm-D-20261208T060007Z"
+    ],
+    "environment": "KVM lab; D = 4 pods \u00d7 1 CPU; MySQL 1 CPU / 128 MiB",
+    "summary": "One of three 160/s executions tipped from a 43\u201357 ms regime into an 8.9\u201310 s regime at minute 4 and did not recover inside the run. MySQL throughput fell while its concurrency tripled; the shared 1-CPU database was the binding resource.",
+    "passComparison": "The passing execution held 43 ms for all ten minutes.",
+    "marker": {
+      "t": 240,
+      "label": "congestion collapse"
+    },
+    "timeline": [
+      {
+        "t": 0,
+        "p95Ms": 45
+      },
+      {
+        "t": 60,
+        "p95Ms": 44
+      },
+      {
+        "t": 120,
+        "p95Ms": 46
+      },
+      {
+        "t": 180,
+        "p95Ms": 57
+      },
+      {
+        "t": 240,
+        "p95Ms": 8898
+      },
+      {
+        "t": 300,
+        "p95Ms": 10000
+      },
+      {
+        "t": 360,
+        "p95Ms": 10000
+      },
+      {
+        "t": 420,
+        "p95Ms": 10000
+      },
+      {
+        "t": 480,
+        "p95Ms": 10000
+      },
+      {
+        "t": 540,
+        "p95Ms": 10000
+      }
+    ],
+    "phases": [
+      {
+        "label": "Healthy",
+        "from": 0,
+        "to": 180,
+        "p95": "43\u201357 ms",
+        "mysqlThreads": "7",
+        "mysqlQps": "~900",
+        "apiCpu": "1.81",
+        "poolWaiters": "0"
+      },
+      {
+        "label": "Collapse",
+        "from": 240,
+        "to": 540,
+        "p95": "8.9\u201310 s",
+        "mysqlThreads": "26\u201333",
+        "mysqlQps": "775\u2013852",
+        "apiCpu": "1.81\u20132.12",
+        "poolWaiters": "742\u2013748"
+      }
+    ],
+    "cause": "MySQL serves ~900 qps with 7 threads when healthy; during collapse its throughput falls while concurrency triples. API CPU stays ~2.1 of 4, so this is not an API CPU limit.",
+    "fix": "MySQL 2 CPU removed the collapse: 3 \u00d7 10 min at 160/s, 158.2/160.0/160.0/s, p95 67/49/67 ms."
+  }
+}

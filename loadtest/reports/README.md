@@ -45,6 +45,7 @@ re-derived later without re-running anything.
 | Report | Question |
 | --- | --- |
 | [`2026-12-11-program-completion.md`](./2026-12-11-program-completion.md) | Final 12-item checklist and evidence map |
+| [`../dashboard/README.md`](../dashboard/README.md) | Read-only results dashboard (`make loadtest-dashboard`) |
 | [`2026-12-11-p1-vm-telemetry.md`](./2026-12-11-p1-vm-telemetry.md) | VM capacity run with API, worker, MySQL and generator telemetry |
 | [`2026-12-11-p3-stripe-test-mode.md`](./2026-12-11-p3-stripe-test-mode.md) | Real Stripe test-mode request shapes and idempotency |
 | [`2026-12-11-p4-worker-recovery.md`](./2026-12-11-p4-worker-recovery.md) | Hold cohorts, drain, restart, competing scans, mixed browsing |

@@ -13,6 +13,7 @@ ARGS ?=
 	loadtest-hold-expiry loadtest-financial-fixtures loadtest-refund \
 	loadtest-refund-case loadtest-payout-fixtures loadtest-payout loadtest-provider \
 	loadtest-hold-scan loadtest-payout-batch-fixtures loadtest-payout-cases loadtest-stripe-check \
+	loadtest-dashboard-build loadtest-dashboard \
 	loadtest-observe-deployment loadtest-traffic-spread \
 	load-test-read load-test-booking
 
@@ -265,6 +266,14 @@ loadtest-payout-cases:
 # Real Stripe test mode, explicit opt-in, $1 maximum.
 loadtest-stripe-check:
 	@LOADTEST_STRIPE_TEST_MODE=1 node ./loadtest/scripts/check-stripe-test-mode.mjs $(ARGS)
+
+# Read-only results dashboard. Builds the curated dataset and serves it locally.
+loadtest-dashboard-build:
+	@node ./loadtest/dashboard/build-dashboard.mjs $(ARGS)
+
+loadtest-dashboard:
+	@node ./loadtest/dashboard/build-dashboard.mjs
+	@node ./loadtest/dashboard/serve.mjs
 
 # Lab provider simulator. It refuses to start without the explicit opt-in below.
 loadtest-provider:

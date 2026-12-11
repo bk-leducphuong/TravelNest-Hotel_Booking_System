@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "note": "Recovery evidence is reported per experiment. Readiness, latency recovery, backlog drain and financial settlement are separate clocks.",
+  "rows": [
+    {
+      "experiment": "API interruption",
+      "runId": "p7-api-recovery2",
+      "shape": "10 req/s, 4 min; kill and restart one local API",
+      "fault": "3.7 s API gap",
+      "impact": "34 failed checks; 1.33% failure rate",
+      "recovery": "120.3 s after fault end (3 consecutive 1-min windows)",
+      "verdict": "performance fail / evidence pass",
+      "note": "Service was back at baseline traffic within one scrape interval; the 120 s is the three-window definition.",
+      "report": "loadtest/reports/2026-12-08-p7-local-fault-soak.md"
+    },
+    {
+      "experiment": "Spike",
+      "runId": "p7-spike",
+      "shape": "15/s normal → 30/s peak → normal",
+      "fault": "none; intentional peak",
+      "impact": "0 dropped, 0 failed, 0 throttled",
+      "recovery": "peak p95 46 ms; returned to normal",
+      "verdict": "performance pass / evidence pass",
+      "note": "A recovery run with no fault is a load-profile validation.",
+      "report": "loadtest/reports/2026-12-08-p7-local-fault-soak.md"
+    },
+    {
+      "experiment": "Short soak",
+      "runId": "p7-soak-short",
+      "shape": "15 req/s for 10 min",
+      "fault": "none",
+      "impact": "0 dropped, 0 failed, 0 throttled",
+      "recovery": "no drift; search p95 36.2 ms, slope −0.008 ms/min",
+      "verdict": "performance pass / evidence pass",
+      "note": "Plumbing/stability check, not endurance evidence.",
+      "report": "loadtest/reports/2026-12-08-p7-local-fault-soak.md"
+    },
+    {
+      "experiment": "Worker restart",
+      "runId": "p4-restart-500",
+      "shape": "500-hold due cohort; restart the only worker",
+      "fault": "worker stop/restart in 2.6 s",
+      "impact": "0 lost, 0 double-released, 0 unresolved",
+      "recovery": "500/500 released; drain 126 s",
+      "verdict": "pass",
+      "note": "Durable holds were released after the worker returned.",
+      "report": "loadtest/reports/2026-12-11-p4-worker-recovery.md"
+    },
+    {
+      "experiment": "Two-hour soak",
+      "runId": "p7-soak-C-2h-120",
+      "shape": "120 req/s for 2 h on the deployed image",
+      "fault": "none",
+      "impact": "119.58/s, p95 74 ms, 0.32% dropped, one 5-min transient",
+      "recovery": "stable outside the transient",
+      "verdict": "capacity evidence; not a production claim",
+      "note": "A repeat with queued analytics writes exposed MySQL probe restarts and contention; see the endurance report.",
+      "report": "loadtest/reports/2026-12-10-p7-endurance-soak.md"
+    }
+  ]
+}
