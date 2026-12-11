@@ -8,13 +8,13 @@ process.
 
 ## Components
 
-| File | Role |
-| --- | --- |
-| `server.js` | API-only Socket.IO bootstrap, namespace auth, Redis adapter |
-| `publisher.js` | transport-agnostic publish port used by business modules |
-| `targets.js` | namespace and room naming conventions |
-| `transports/socket-io.js` | API transport: emit through the local `io` (adapter fans out) |
-| `transports/redis-emitter.js` | worker transport: publish on the adapter's Redis channels |
+| File                          | Role                                                          |
+| ----------------------------- | ------------------------------------------------------------- |
+| `server.js`                   | API-only Socket.IO bootstrap, namespace auth, Redis adapter   |
+| `publisher.js`                | transport-agnostic publish port used by business modules      |
+| `targets.js`                  | namespace and room naming conventions                         |
+| `transports/socket-io.js`     | API transport: emit through the local `io` (adapter fans out) |
+| `transports/redis-emitter.js` | worker transport: publish on the adapter's Redis channels     |
 
 The API configures the Socket.IO transport in `server/app.js`; the worker
 configures the Redis emitter transport in `server/workers/index.js`. Business

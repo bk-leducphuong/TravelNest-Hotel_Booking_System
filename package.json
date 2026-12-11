@@ -10,6 +10,9 @@
     "admin-client",
     "superadmin-client"
   ],
+  "resolutions": {
+    "cross-spawn": "^7.1.2"
+  },
   "scripts": {
     "dev:guest": "yarn workspace @travelnest/client dev",
     "dev:server": "yarn workspace @travelnest/server dev",
