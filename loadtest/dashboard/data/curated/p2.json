@@ -388,6 +388,44 @@
       }
     ],
     "cause": "MySQL serves ~900 qps with 7 threads when healthy; during collapse its throughput falls while concurrency triples. API CPU stays ~2.1 of 4, so this is not an API CPU limit.",
-    "fix": "MySQL 2 CPU removed the collapse: 3 \u00d7 10 min at 160/s, 158.2/160.0/160.0/s, p95 67/49/67 ms."
+    "fix": "MySQL 2 CPU removed the collapse: 3 \u00d7 10 min at 160/s, 158.2/160.0/160.0/s, p95 67/49/67 ms.",
+    "signals": [
+      {
+        "label": "MySQL threads",
+        "healthy": "7",
+        "collapse": "26\u201333",
+        "healthyValue": 7,
+        "collapseValue": 33,
+        "unit": "threads",
+        "higherIsWorse": true
+      },
+      {
+        "label": "MySQL qps",
+        "healthy": "~900",
+        "collapse": "775\u2013852",
+        "healthyValue": 900,
+        "collapseValue": 775,
+        "unit": "qps",
+        "higherIsWorse": false
+      },
+      {
+        "label": "API CPU",
+        "healthy": "1.81",
+        "collapse": "1.81\u20132.12",
+        "healthyValue": 1.81,
+        "collapseValue": 2.12,
+        "unit": "cores",
+        "higherIsWorse": true
+      },
+      {
+        "label": "Pool waiters",
+        "healthy": "0",
+        "collapse": "742\u2013748",
+        "healthyValue": 0,
+        "collapseValue": 748,
+        "unit": "waiters",
+        "higherIsWorse": true
+      }
+    ]
   }
 }

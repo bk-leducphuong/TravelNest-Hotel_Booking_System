@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T19:16:01.589Z",
+  "generatedAt": "2026-12-11T19:20:06.322Z",
   "program": {
     "schemaVersion": 1,
     "title": "TravelNest load-test evidence",
@@ -624,7 +624,45 @@
         }
       ],
       "cause": "MySQL serves ~900 qps with 7 threads when healthy; during collapse its throughput falls while concurrency triples. API CPU stays ~2.1 of 4, so this is not an API CPU limit.",
-      "fix": "MySQL 2 CPU removed the collapse: 3 × 10 min at 160/s, 158.2/160.0/160.0/s, p95 67/49/67 ms."
+      "fix": "MySQL 2 CPU removed the collapse: 3 × 10 min at 160/s, 158.2/160.0/160.0/s, p95 67/49/67 ms.",
+      "signals": [
+        {
+          "label": "MySQL threads",
+          "healthy": "7",
+          "collapse": "26–33",
+          "healthyValue": 7,
+          "collapseValue": 33,
+          "unit": "threads",
+          "higherIsWorse": true
+        },
+        {
+          "label": "MySQL qps",
+          "healthy": "~900",
+          "collapse": "775–852",
+          "healthyValue": 900,
+          "collapseValue": 775,
+          "unit": "qps",
+          "higherIsWorse": false
+        },
+        {
+          "label": "API CPU",
+          "healthy": "1.81",
+          "collapse": "1.81–2.12",
+          "healthyValue": 1.81,
+          "collapseValue": 2.12,
+          "unit": "cores",
+          "higherIsWorse": true
+        },
+        {
+          "label": "Pool waiters",
+          "healthy": "0",
+          "collapse": "742–748",
+          "healthyValue": 0,
+          "collapseValue": 748,
+          "unit": "waiters",
+          "higherIsWorse": true
+        }
+      ]
     }
   },
   "correctness": {
@@ -1319,7 +1357,45 @@
         }
       ],
       "cause": "MySQL serves ~900 qps with 7 threads when healthy; during collapse its throughput falls while concurrency triples. API CPU stays ~2.1 of 4, so this is not an API CPU limit.",
-      "fix": "MySQL 2 CPU removed the collapse: 3 × 10 min at 160/s, 158.2/160.0/160.0/s, p95 67/49/67 ms."
+      "fix": "MySQL 2 CPU removed the collapse: 3 × 10 min at 160/s, 158.2/160.0/160.0/s, p95 67/49/67 ms.",
+      "signals": [
+        {
+          "label": "MySQL threads",
+          "healthy": "7",
+          "collapse": "26–33",
+          "healthyValue": 7,
+          "collapseValue": 33,
+          "unit": "threads",
+          "higherIsWorse": true
+        },
+        {
+          "label": "MySQL qps",
+          "healthy": "~900",
+          "collapse": "775–852",
+          "healthyValue": 900,
+          "collapseValue": 775,
+          "unit": "qps",
+          "higherIsWorse": false
+        },
+        {
+          "label": "API CPU",
+          "healthy": "1.81",
+          "collapse": "1.81–2.12",
+          "healthyValue": 1.81,
+          "collapseValue": 2.12,
+          "unit": "cores",
+          "higherIsWorse": true
+        },
+        {
+          "label": "Pool waiters",
+          "healthy": "0",
+          "collapse": "742–748",
+          "healthyValue": 0,
+          "collapseValue": 748,
+          "unit": "waiters",
+          "higherIsWorse": true
+        }
+      ]
     },
     "vm": {
       "schemaVersion": 1,

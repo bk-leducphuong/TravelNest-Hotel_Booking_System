@@ -598,7 +598,7 @@ function renderIncidents() {
         <tr>
           <td><strong>${esc(phase.label)}</strong></td>
           <td>${esc(phase.from)}–${esc(phase.to)} s</td>
-          <td>${esc(phase.p95)}</td>
+          <td class="num">${esc(phase.p95)}</td>
           <td class="num">${esc(phase.mysqlThreads)}</td>
           <td class="num">${esc(phase.mysqlQps)}</td>
           <td class="num">${esc(phase.apiCpu)}</td>
@@ -608,6 +608,25 @@ function renderIncidents() {
       .join("");
     $("#incident-cause").textContent = primary.cause;
     $("#incident-fix").textContent = primary.fix;
+    $("#incident-signals").innerHTML = (primary.signals ?? [])
+      .map((signal) => {
+        const max = Math.max(Number(signal.healthyValue) || 0, Number(signal.collapseValue) || 0, 1);
+        const healthyWidth = Math.max(0, Math.min(100, (Number(signal.healthyValue) / max) * 100));
+        const collapseWidth = Math.max(0, Math.min(100, (Number(signal.collapseValue) / max) * 100));
+        const collapseClass = signal.higherIsWorse === false ? "collapse better" : "collapse";
+        return `
+          <div class="signal">
+            <div class="signal-head">
+              <span class="signal-name">${esc(signal.label)}</span>
+              <span class="signal-values">${esc(signal.healthy)} → ${esc(signal.collapse)}</span>
+            </div>
+            <div class="signal-bars" title="healthy: ${esc(signal.healthy)} ${esc(signal.unit)}; collapse: ${esc(signal.collapse)} ${esc(signal.unit)}">
+              <div class="signal-bar-row"><span class="signal-bar healthy" style="width:${healthyWidth}%"></span><span class="signal-bar-label">healthy</span></div>
+              <div class="signal-bar-row"><span class="signal-bar ${collapseClass}" style="width:${collapseWidth}%"></span><span class="signal-bar-label">collapse</span></div>
+            </div>
+          </div>`;
+      })
+      .join("");
     $("#incident-badges").insertAdjacentHTML(
       "beforeend",
       `<span class="badge badge-incident">incident</span>`,
@@ -760,6 +779,60 @@ function renderCorrectness() {
     )
     .join("");
 
+  const holdLabels = holds.cohorts.map((cohort) =>
+    cohort.scanLimit === 250 ? "1,000 · limit 250" : cohort.label,
+  );
+  chartFor("holds-drain", {
+    type: "bar",
+    data: {
+      labels: holdLabels,
+      datasets: [
+        {
+          label: "drain (seconds)",
+          data: holds.cohorts.map((cohort) => cohort.drainSeconds),
+          backgroundColor: holds.cohorts.map((cohort) =>
+            cohort.scanLimit === 250 ? "#1f6f8b" : "#0f8a5f",
+          ),
+          borderRadius: 5,
+          maxBarThickness: 56,
+        },
+      ],
+    },
+    options: {
+      ...baseChartOptions(),
+      plugins: {
+        ...baseChartOptions().plugins,
+        legend: { display: false },
+        tooltip: {
+          ...baseChartOptions().plugins.tooltip,
+          callbacks: {
+            title: (items) => items[0]?.label ?? "",
+            label: (item) => {
+              const cohort = holds.cohorts[item.dataIndex];
+              return [
+                `drain: ${fmtSeconds(cohort.drainSeconds)}`,
+                `released: ${fmtInt(cohort.released)}/${fmtInt(cohort.offered)}`,
+                `p95 due→release: ${fmtMs(cohort.p95Ms)}`,
+              ];
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: "#5d6b7a", font: { size: 10 } },
+        },
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: "drain (s)", color: "#5d6b7a", font: { size: 10 } },
+          ticks: { color: "#5d6b7a", font: { size: 10 } },
+          grid: { color: "#edf1f6" },
+        },
+      },
+    },
+  });
+
   const payouts = correctness.payouts;
   $("#payout-scope").textContent = `${payouts.scope}. ${payouts.note ?? ""}`;
   $("#payout-summary").innerHTML =
@@ -883,6 +956,7 @@ function setView(view, { updateHash = true } = {}) {
 function renderAllCharts() {
   renderCapacityCharts();
   renderIncidents();
+  renderCorrectness();
 }
 
 function setupEvents() {

@@ -634,6 +634,9 @@ main {
 .incident-card {
   margin-bottom: 1.1rem;
 }
+.incident-phase-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
 .cause-box {
   background: #f8fafc;
   border: 1px solid var(--line);
@@ -655,6 +658,74 @@ main {
   gap: 0.65rem;
   margin: 0.8rem 0 1rem;
 }
+.signals-title {
+  margin: 1.1rem 0 0.2rem;
+}
+.signal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.signal {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.65rem;
+  background: #fbfcfe;
+}
+.signal-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.4rem;
+  align-items: baseline;
+  font-size: 0.72rem;
+}
+.signal-name {
+  color: var(--muted);
+  font-weight: 650;
+}
+.signal-values {
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.signal-bars {
+  display: grid;
+  gap: 0.28rem;
+  margin-top: 0.5rem;
+}
+.signal-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.signal-bar {
+  display: block;
+  height: 0.42rem;
+  min-width: 2px;
+  border-radius: 999px;
+}
+.signal-bar.healthy {
+  background: var(--pass);
+}
+.signal-bar.collapse {
+  background: var(--fail);
+}
+.signal-bar.collapse.better {
+  background: var(--mixed);
+}
+.signal-bar-label {
+  color: #98a5b3;
+  font-size: 0.6rem;
+  white-space: nowrap;
+}
+.chart-small {
+  height: 220px;
+}
+.chart-caption {
+  margin-top: 0.8rem;
+  margin-bottom: 0.2rem;
+}
+
 .metric {
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -784,6 +855,9 @@ main {
   .metric-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .signal-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .lane {
     grid-template-columns: 170px minmax(0, 1fr);
   }
@@ -813,7 +887,8 @@ main {
     grid-column: 1;
   }
   .fact-grid,
-  .metric-grid {
+  .metric-grid,
+  .signal-grid {
     grid-template-columns: 1fr;
   }
   .data-table {

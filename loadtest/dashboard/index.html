@@ -212,7 +212,7 @@
           <div class="chart-box chart-tall">
             <canvas id="incident-timeline"></canvas>
           </div>
-          <div class="two-col">
+          <div class="two-col incident-phase-grid">
             <div class="table-wrap">
               <table class="data-table compact" id="incident-phases">
                 <thead>
@@ -227,6 +227,9 @@
               <p class="fix-line" id="incident-fix"></p>
             </div>
           </div>
+          <h4 class="signals-title">Cause signals: healthy vs collapse</h4>
+          <p class="panel-sub">Phase aggregates from the failed execution, not aligned samples. Each bar is scaled within its own signal.</p>
+          <div class="signal-grid" id="incident-signals"></div>
         </article>
 
         <article class="panel panel-amber incident-card">
@@ -294,6 +297,8 @@
               <tbody></tbody>
             </table>
           </div>
+          <p class="panel-sub chart-caption">Drain time by cohort (seconds)</p>
+          <div class="chart-box chart-small"><canvas id="holds-drain"></canvas></div>
         </div>
 
         <div class="panel">
