@@ -1,5 +1,8 @@
 # Load-test reports
 
+**Start here:** [`../RESULTS.md`](../RESULTS.md) — the one-page answer, with the
+eight facts that matter, what we can and cannot say, and the evidence map.
+
 Raw runs are gitignored (`loadtest/results/`). Curated reports are committed here
 so a number has provenance: who ran it, against what, and which run IDs back it.
 

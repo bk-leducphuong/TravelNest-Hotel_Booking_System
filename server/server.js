@@ -34,11 +34,24 @@ createApp()
 async function shutdown(signal) {
   logger.info(`Received ${signal}, shutting down server...`);
 
+  // Disconnect Socket.IO clients before closing HTTP. The Socket.IO server
+  // closes the underlying HTTP server itself, which drains in-flight requests;
+  // without this, open WebSocket connections keep `httpServer.close()` pending
+  // until Kubernetes SIGKILLs the process at the end of the grace period.
+  try {
+    const { closeRealtime } = require('./platform/realtime');
+    await closeRealtime();
+  } catch (error) {
+    logger.error({ error: error.message }, 'Failed to close Socket.IO server');
+  }
+
   if (metricsServer) {
     await new Promise((resolve) => metricsServer.close(resolve));
   }
 
-  if (httpServer) {
+  // `closeRealtime()` closes the HTTP server when Socket.IO was initialized.
+  // The guard covers shutdown paths where `initSocket()` never ran.
+  if (httpServer && httpServer.listening) {
     await new Promise((resolve) => httpServer.close(resolve));
   }
 

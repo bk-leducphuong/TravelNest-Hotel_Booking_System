@@ -77,26 +77,36 @@ Each module owns its own queues and worker definitions; the worker process compo
   `jobs` API, e.g. `@modules/booking` → `jobs.holdExpiry.{queue,schedule,createWorker}`.
 - **Workers** are factories (`createWorker()`), not module-level singletons — a BullMQ
   `Worker` opens a Redis connection on construction, so only the worker process builds them.
-- `workers/index.js` is the worker-process **composition root** (builds workers, registers
-  transports, schedules repeat jobs, serves health). Started via `npm run start:bullmq-worker`
-  (prod) or `npm run dev:bullmq-worker` (dev).
+- `workers/index.js` is the worker-process **composition root** (builds workers, configures
+  the realtime publisher, schedules repeat jobs, serves health). Started via
+  `npm run start:bullmq-worker` (prod) or `npm run dev:bullmq-worker` (dev).
 
-## Events (in-process + Redis pub/sub)
+## Events (in-process)
 
 `platform/events/` is the in-process **EventPublisher port** (bus + producers + consumers).
-`platform/events/transports/redis-pubsub.js` carries the only cross-process events — realtime
-socket hints and hold expiry — on Redis channels `notification-realtime` and `hold-events`.
-Modules publish and subscribe under `modules/<module>/events/` via `@platform/events`.
-There is no NATS adapter.
+Domain events stay inside the process that published them and may have many subscribers;
+they are not used to drive Socket.IO fanout. Modules publish and subscribe under
+`modules/<module>/events/` via `@platform/events`. There is no NATS adapter.
 
 ## Real-time (Socket.IO)
 
-Socket.IO is cross-cutting realtime transport under `platform/realtime/`:
+Realtime delivery is a separate concern under `platform/realtime/`:
 
-- `platform/realtime/server.js` — server initialization and namespace wiring
+- `platform/realtime/server.js` — API server initialization, namespace wiring, and the Redis adapter
+- `platform/realtime/publisher.js` — transport-agnostic publish port used by business modules
+- `platform/realtime/targets.js` — namespace and room naming conventions
+- `platform/realtime/transports/socket-io.js` — API transport (the adapter fans out to every pod)
+- `platform/realtime/transports/redis-emitter.js` — worker transport (no Socket.IO server needed)
 - `platform/realtime/auth.js` — socket authentication
 - `platform/realtime/namespaces/` — per-audience event handlers (`/public`, `/user`, `/property`, `/support`, `/admin`)
-- `platform/realtime/index.js` — public API (`initSocket`, `getIO`, `getNamespace`, `emitToUser`, …)
+
+`platform/realtime/index.js` is the API-only bootstrap (`initSocket`, `closeRealtime`, `getIO`,
+`getSocketStats`). Business modules import `@platform/realtime/publisher`, so the worker can
+publish without loading socket.io. The API and worker must use the same
+`REALTIME_REDIS_KEY` (`travelnest:socket.io` by default).
+
+See [`docs/diagrams/realtime/`](../docs/diagrams/realtime/README.md) for the component,
+runtime architecture and delivery-sequence diagrams.
 
 ## Testing
 

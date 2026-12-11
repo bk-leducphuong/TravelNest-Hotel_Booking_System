@@ -86,15 +86,17 @@ All live inputs use `recordDomainEvent(eventKey, eventType, payload, { transacti
 
 `events/domain-handlers.js` is the single live handler registry. The worker polls inbound records every five seconds; failures retain their retry state in MySQL. All local money payloads use major currency units. Stripe adapters convert payment/payout minor units at the boundary.
 
-The worker uses only MySQL inbound events for notification ingestion. Redis pub/sub carries realtime fanout; there are no Go services or NATS. No notification JetStream consumers, envelope decoders, legacy drain command, or standalone email-event handlers are shipped.
+The worker uses only MySQL inbound events for notification ingestion. Realtime hint delivery uses the unified realtime publisher (Redis emitter in the worker, Socket.IO Redis adapter in the API); there are no Go services or NATS. No notification JetStream consumers, envelope decoders, legacy drain command, or standalone email-event handlers are shipped.
 
 Receipt/inbox/delivery uniqueness remains active because it protects retries and concurrent processing. Existing notification, delivery, receipt, and historical quarantine data is not deleted by this code cleanup. Old broker work is not consumed automatically; deployment must reconcile any existing pending events externally before cutover. The preference-key migration changes settings keys only, not rendered deliveries or inbox history.
 
 ## Delivery
 
+See the [realtime delivery diagrams](../diagrams/realtime/README.md) for the component view, runtime topology, and notification/chat sequences.
+
 `application/deliverPending.js` claims due rows with `FOR UPDATE SKIP LOCKED`, then:
 
-- `in_app`: publishes a realtime dispatch on `notification.realtime.dispatch.v1`. The Redis pub/sub transport owns that subject for publishing and the API subscribes to channel `notification-realtime`; a no-op/broker-unavailable publish throws so the row stays retryable. Targets are personal rooms (`user_<id>`, `property_user_<id>`, `admin_<id>`), never hotel-wide broadcasts.
+- `in_app`: publishes `notification:new` and `notifications:unreadCountUpdate` through `@platform/realtime/publisher` to the recipient's personal rooms (`user_<id>`, `property_user_<id>`, `admin_<id>`), never hotel-wide broadcasts. The worker uses the Redis emitter and API pods receive the event through the Socket.IO Redis adapter; a failed publish leaves the row retryable.
 - `email`: sends through SMTP with a stable Message-ID and plain-text alternative. SMTP being absent/unreachable leaves the row pending/retrying rather than acknowledging and discarding mail.
 
 What “sent” means: `accepted_at` / “accepted by SMTP” means the provider accepted the message. It does **not** prove inbox delivery, open, or that the address belongs to the recipient. Bounces are provider-side and are not currently fed back into the outbox.
@@ -198,7 +200,7 @@ Existing live databases may still contain the `travelnest_notification` MySQL us
 
 ## NATS retirement
 
-Realtime fanout moved from NATS JetStream to Redis pub/sub (`server/platform/events/transports/redis-pubsub.js`) after analytics and media were migrated back into Node. There is no NATS dependency, workload, stream, consumer, or env var. A missed realtime hint is recovered by the client refetching after reconnect; the MySQL inbox stays authoritative.
+Realtime fanout moved from NATS JetStream to the unified `RealtimePublisher` (`server/platform/realtime/`) after analytics and media were migrated back into Node. API handlers publish through the Socket.IO server (with the Redis adapter); background workers publish through the Redis emitter on the same adapter channels. There is no NATS dependency, workload, stream, consumer, or env var. A missed realtime hint is recovered by the client refetching after reconnect; the MySQL inbox stays authoritative.
 
 ## Verification
 

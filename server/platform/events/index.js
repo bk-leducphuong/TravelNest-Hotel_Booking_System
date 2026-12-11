@@ -6,12 +6,12 @@ const {
   getTransports,
   resetTransports,
 } = require('./publisher');
-const { INBOUND_EVENTS, HOLD_EVENTS } = require('./topics');
 
 /**
- * In-process domain event names. These are delivered locally only; cross-process
- * events live in `INBOUND_EVENTS` / `HOLD_EVENTS` and go through a transport
- * adapter.
+ * In-process domain event names. These are delivered locally only. Realtime
+ * socket delivery is a separate concern, handled by
+ * `@platform/realtime/publisher` (Socket.IO in the API, Redis emitter in the
+ * worker), so a domain event is never re-emitted once per API pod.
  */
 const DOMAIN_EVENTS = {
   REVIEW_CREATED: 'review.created',
@@ -47,7 +47,4 @@ module.exports = {
   registerTransport,
   getTransports,
   resetTransports,
-  // Cross-process event catalog.
-  INBOUND_EVENTS,
-  HOLD_EVENTS,
 };

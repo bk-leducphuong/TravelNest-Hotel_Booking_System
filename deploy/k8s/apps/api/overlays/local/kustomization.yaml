@@ -21,3 +21,12 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: Always
+  # Keep the local k3d environment light; prod runs two API replicas to
+  # exercise the Redis adapter and sticky-session setup.
+  - target:
+      kind: Deployment
+      name: api
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1

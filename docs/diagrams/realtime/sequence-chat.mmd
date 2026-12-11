@@ -1,0 +1,34 @@
+---
+config:
+  theme: redux-color
+  look: neo
+  themeVariables:
+    fontSize: 14px
+---
+sequenceDiagram
+  autonumber
+  participant Guest as Guest SPA
+  participant PodA as API pod A
+  participant DB as MySQL
+  participant Pub as RealtimePublisher<br/>(Socket.IO transport)
+  participant Redis as Redis pub/sub
+  participant PodB as API pod B
+  participant Admin as Property admin
+
+  Guest->>PodA: POST /api/v1/conversations/{id}/messages
+  PodA->>DB: transaction: lock conversation, allocate seq, insert message
+  DB-->>PodA: committed message
+
+  PodA->>Pub: publish /user room conversation_{id}
+  Pub->>PodA: adapter broadcast
+  PodA->>Redis: PUBLISH /user channel
+  PodA-->>Guest: chat:message to local socket
+
+  PodA->>Pub: publish /property room conversation_{id}
+  Pub->>PodA: adapter broadcast
+  PodA->>Redis: PUBLISH /property channel
+  Redis-->>PodB: adapter receives /property packet
+  PodB-->>Admin: chat:message to local room
+
+  Note over PodA,Redis: One publish per target namespace/room.<br/>The adapter fans out once — no per-pod re-publish.
+  Note over Guest,Admin: Persisted history is authoritative — socket delivery is best-effort.<br/>Typing and support events use the same adapter path.

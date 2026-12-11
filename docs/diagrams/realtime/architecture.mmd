@@ -1,0 +1,49 @@
+---
+config:
+  theme: redux-color
+  look: neo
+  themeVariables:
+    fontSize: 14px
+---
+flowchart TB
+  classDef client fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef edge fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef pod fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef worker fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef store fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef note fill:#fef7e0,stroke:#f9ab00,color:#202124
+
+  Clients["Browsers<br/>guest · property admin · superadmin · support"]:::client
+  CF["Cloudflare<br/>TLS · WAF · Tunnel"]:::edge
+  Tunnel["cloudflared<br/>2 connectors"]:::edge
+  Ingress["Traefik Ingress<br/>sticky cookie<br/>travelnest_api_affinity"]:::edge
+  Service["api Service<br/>round-robin"]:::edge
+
+  subgraph API["API Deployment — 2 replicas"]
+    PodA["API pod A<br/>Express · Socket.IO · publisher<br/>Redis adapter"]:::pod
+    PodB["API pod B<br/>Express · Socket.IO · publisher<br/>Redis adapter"]:::pod
+    PDB["PodDisruptionBudget<br/>minAvailable: 1"]:::note
+  end
+
+  subgraph Worker["Worker Deployment — 1 replica"]
+    W["BullMQ jobs<br/>notification delivery · hold expiry<br/>messaging system messages<br/>publisher: Redis emitter"]:::worker
+  end
+
+  Redis[("Redis<br/>adapter pub/sub<br/>BullMQ · sessions · cache<br/>key: travelnest:socket.io")]:::store
+  MySQL[("MySQL<br/>notification inbox<br/>delivery rows · messages · holds")]:::store
+
+  Clients --> CF --> Tunnel --> Ingress
+  Ingress -->|"sticky Engine.IO session"| Service
+  Service --> PodA
+  Service --> PodB
+
+  PodA <-->|"pub/sub"| Redis
+  PodB <-->|"pub/sub"| Redis
+  W -->|"publish"| Redis
+  Redis -->|"fanout"| PodA
+  Redis -->|"fanout"| PodB
+  W -->|"claim/update"| MySQL
+  PodA -->|"SQL"| MySQL
+  PodB -->|"SQL"| MySQL
+
+  Note["Rollout: maxUnavailable 0 · maxSurge 1<br/>new pod Ready + minReadySeconds 10<br/>before the old pod is removed<br/>preStop 10s drains endpoints"]:::note

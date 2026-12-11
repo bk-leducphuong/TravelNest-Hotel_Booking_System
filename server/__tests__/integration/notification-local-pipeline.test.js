@@ -1,16 +1,15 @@
 /** Real MySQL handoff/creation/outbox and SMTP to disposable Mailpit.
  * Only realtime broker publishing and the BullMQ wake-up are stubbed.
  */
-jest.mock('@platform/events', () => ({
+jest.mock('@platform/realtime/publisher', () => ({
   publish: jest.fn(),
-  INBOUND_EVENTS: { REALTIME_DISPATCH: 'notification.realtime.dispatch.v1' },
 }));
 jest.mock('@modules/notification/jobs', () => ({ wakeDelivery: jest.fn() }));
 
 const { GenericContainer } = require('testcontainers');
 const { uuidv7 } = require('uuidv7');
 const db = require('@platform/database');
-const { publish } = require('@platform/events');
+const { publish } = require('@platform/realtime/publisher');
 const inbound = require('@modules/notification/infrastructure/inbound-event.repository');
 const { processInboundEvents } = require('@modules/notification/application/processInboundEvents');
 const { deliverPending } = require('@modules/notification/application/deliverPending');
@@ -35,7 +34,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  publish.mockResolvedValue({ responses: [{ result: { accepted: true } }] });
+  publish.mockResolvedValue({ published: true, transport: 'test' });
   recipient = await db.users.create({
     email: `${uuidv7()}@example.test`,
     first_name: 'Mail',

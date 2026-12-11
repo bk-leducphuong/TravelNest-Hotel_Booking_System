@@ -61,6 +61,8 @@ spec:
       kind: Job
     - group: batch
       kind: CronJob
+    - group: policy
+      kind: PodDisruptionBudget
     - group: networking.k8s.io
       kind: Ingress
     - group: ""

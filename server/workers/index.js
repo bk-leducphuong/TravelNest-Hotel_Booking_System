@@ -2,8 +2,9 @@ require('../register-aliases');
 
 const http = require('http');
 const logger = require('@config/logger.config');
-const { registerTransport } = require('@platform/events');
-const redisPubsubTransport = require('@platform/events/transports/redis-pubsub');
+const redisClient = require('@config/redis.config');
+const { configureRealtimePublisher } = require('@platform/realtime/publisher');
+const { createRedisEmitterTransport } = require('@platform/realtime/transports/redis-emitter');
 const { jobs } = require('@modules/booking');
 const paymentModule = require('@modules/payment');
 const promotionModule = require('@modules/promotion');
@@ -98,7 +99,9 @@ function startHealthServer() {
 
 async function startWorkers() {
   try {
-    registerTransport(redisPubsubTransport);
+    // Workers publish realtime events through the Redis emitter; API pods pick
+    // them up with the Socket.IO Redis adapter.
+    configureRealtimePublisher(createRedisEmitterTransport({ redisClient }));
 
     await jobs.holdExpiry.schedule();
     await jobs.bookingExpiry.schedule();

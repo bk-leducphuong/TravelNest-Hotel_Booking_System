@@ -1,0 +1,46 @@
+---
+config:
+  theme: redux-color
+  look: neo
+  themeVariables:
+    fontSize: 14px
+---
+sequenceDiagram
+  autonumber
+  participant Job as Notification delivery job<br/>(worker)
+  participant DB as MySQL
+  participant Pub as RealtimePublisher<br/>(Redis emitter)
+  participant Redis as Redis pub/sub
+  participant PodA as API pod A<br/>adapter + Socket.IO
+  participant PodB as API pod B<br/>adapter + Socket.IO
+  participant Guest as Guest socket<br/>connected to A
+  participant Admin as Property admin socket<br/>connected to B
+
+  Job->>DB: claim in_app row (FOR UPDATE SKIP LOCKED)
+  DB-->>Job: notification + recipient
+  Job->>DB: resolve socket targets + unread count
+  DB-->>Job: targets + count
+
+  Job->>Pub: publish notification:new
+  Pub->>Redis: PUBLISH adapter channel per target
+  Pub-->>Job: accepted after Redis PUBLISH resolves
+  Redis-->>PodA: adapter receives packet
+  Redis-->>PodB: adapter receives packet
+  PodA-->>Guest: notification:new to local user room
+  PodB-->>Admin: notification:new to local property room
+
+  Job->>Pub: publish notifications:unreadCountUpdate
+  Pub->>Redis: PUBLISH adapter channel per target
+  Pub-->>Job: accepted after Redis PUBLISH resolves
+  Redis-->>PodA: adapter receives packet
+  Redis-->>PodB: adapter receives packet
+  PodA-->>Guest: unread count update
+  PodB-->>Admin: unread count update
+
+  alt both publishes accepted
+    Job->>DB: mark notification sent, complete delivery row
+  else any publish failed or timed out
+    Job->>DB: leave row pending, retry with backoff
+  end
+
+  Note over Job,Redis: One publisher per target. The worker never calls an API pod,<br/>and API pods never re-publish the event.

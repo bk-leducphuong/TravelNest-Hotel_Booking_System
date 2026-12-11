@@ -2,6 +2,14 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: api
+  annotations:
+    # Socket.IO HTTP long-polling needs affinity for the life of an Engine.IO
+    # session. WebSocket upgrades carry the same cookie. Traefik sets the
+    # cookie, so it keeps working behind Cloudflare (do not use ClientIP
+    # affinity here: every request arrives from the tunnel).
+    traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.name: travelnest_api_affinity
+    traefik.ingress.kubernetes.io/service.sticky.cookie.secure: "true"
 spec:
   ingressClassName: traefik
   rules:

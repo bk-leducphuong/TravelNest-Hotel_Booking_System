@@ -1,5 +1,7 @@
 # Load-testing program completion — 2026-12-11
 
+**One-page summary:** [`../../RESULTS.md`](../../RESULTS.md)
+
 **Status** all 12 checklist items in
 `.local/load-testing-program-improvement-plan.md` now have executed evidence.
 Production capacity execution is still **outside this pass** and blocked on the

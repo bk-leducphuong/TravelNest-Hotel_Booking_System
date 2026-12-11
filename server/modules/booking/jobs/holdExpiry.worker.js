@@ -1,7 +1,7 @@
 const { Worker } = require('bullmq');
 const config = require('@config/bullmq.config');
 const logger = require('@config/logger.config');
-const { publish, HOLD_EVENTS } = require('@platform/events');
+const { toUser } = require('@platform/realtime/publisher');
 const holdService = require('../application/hold.service');
 
 const queueName = 'holdExpiry';
@@ -15,16 +15,24 @@ async function processHoldExpiryJob(job) {
   const result = await holdService.releaseExpiredHolds({ limit });
 
   await Promise.all(
-    result.expiredHolds.map((hold) =>
-      publish(HOLD_EVENTS.HOLD_EXPIRED, {
-        holdId: hold.holdId,
-        userId: hold.userId,
-        hotelId: hold.hotelId,
-        checkInDate: hold.checkInDate,
-        checkOutDate: hold.checkOutDate,
-        expiredAt: hold.expiredAt,
-      })
-    )
+    result.expiredHolds
+      .filter((hold) => hold.userId)
+      .map((hold) =>
+        toUser(
+          hold.userId,
+          'hold:expired',
+          {
+            type: 'hold:expired',
+            holdId: hold.holdId,
+            userId: hold.userId,
+            hotelId: hold.hotelId,
+            checkInDate: hold.checkInDate,
+            checkOutDate: hold.checkOutDate,
+            expiredAt: hold.expiredAt,
+          },
+          { eventId: `hold-expired-${hold.holdId}` }
+        )
+      )
   );
 
   return result;
