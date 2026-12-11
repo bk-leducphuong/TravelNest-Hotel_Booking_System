@@ -206,6 +206,22 @@ status.
 | Local API/worker/MySQL/Redis     | `scripts/local-telemetry-collector.sh` for a lab process on this machine   |
 | Generator                        | `LOADTEST_GENERATOR_SAMPLE=1`, sampled by `run.sh` into `generator.jsonl` |
 
+### VM capacity runs with worker telemetry
+
+`lab/run-soak.sh` runs on the KVM host, starts **both** in-guest collectors
+(API pods and worker/MySQL/Redis/node), runs one soak, copies the files into the
+run directory, and re-runs `attach-telemetry` and `run-verdict` over the run
+window:
+
+```bash
+TN_VM_SSH="ssh -n -p 2222 ubuntu@127.0.0.1" TN_REPO="$HOME/travelnest-loadtest" \
+  ./loadtest/lab/run-soak.sh 120 10m p1-vm-telemetry 4 1
+```
+
+It refuses to start when the API shape (replicas/CPU) does not match or the
+worker is not ready. A source that the collector could not reach appears as
+`unavailable` with a reason in `telemetry/summary.json`, never as zero.
+
 For a local fault/recovery experiment, sample the local processes every 2 s:
 
 ```bash
@@ -535,6 +551,36 @@ hold or leftover `held_rooms`. Start `yarn dev:bullmq-worker` first. The worker'
 scan limit (`HOLD_EXPIRY_SCAN_LIMIT`, default 100) and interval
 (`HOLD_EXPIRY_SCAN_INTERVAL_MS`, default 30 s) bound the drain rate.
 
+A worker restart is an explicit lab fault. It starts after the due cohort
+exists, and the run fails if the command itself fails (an unexercised restart is
+not a pass):
+
+```bash
+LOADTEST_ALLOW_FAULTS=1 make loadtest-hold-expiry FIXTURE=... COUNT=500 \
+  ARGS="--fault-command '/path/restart-worker.sh' \
+        --fault-action 'restart the only worker during drain' \
+        --fault-target deployment/worker"
+```
+
+Competing scans use the real queue job, not a direct handler call:
+
+```bash
+make loadtest-hold-scan COUNT=3 ENV_FILE=/tmp/isolated.env
+```
+
+`run-mixed.mjs` can pass the hold fixture, MySQL env file, deadline and fault
+flags through to the child. For a mixed browsing + hold run:
+
+```bash
+BASE_URL=http://localhost:3200 node loadtest/scripts/run-mixed.mjs \
+  --target local --browsing-rate 40 --browsing-duration 3m \
+  --hold-expiry-fixture ... --count 500 --base-url http://localhost:3200 \
+  --mysql-env-file /tmp/isolated.env --parent-id p4-mixed-500
+```
+
+At 1,000 holds the scan batch size dominates: limit 100 drained in 272 s, limit
+250 in 97 s on the same worker (2026-12-11 P4 report).
+
 ### Paid cancellation/refund (`run-refund.sh`)
 
 ```bash
@@ -609,6 +655,43 @@ Re-verify an already paid payout without generating or transferring again:
 ```bash
 make loadtest-payout FIXTURE=... ARGS="--mode verify --payout-id <payout-id>"
 ```
+
+### Payout concurrency/reconciliation cases (P6)
+
+Prepare several hotels and connected accounts in the lab simulator, then run the
+cases against an isolated schema:
+
+```bash
+make loadtest-payout-batch-fixtures RUN_ID=p6-cases OUT_DIR=loadtest/fixtures/generated/p6-cases \
+  PROVIDER_URL=http://127.0.0.1:4250 PROVIDER_JOURNAL=/tmp/tn-p6-provider/journal.jsonl \
+  HOTELS=9 BOOKINGS_PER_HOTEL=4 MYSQL_ENV_FILE=/tmp/isolated.env
+
+NODE_ENV=development DB_NAME=travelnest_p6 REDIS_DATABASE=5 \
+STRIPE_API_BASE=http://127.0.0.1:4250 STRIPE_SIMULATOR_ALLOW=1 \
+STRIPE_SECRET_KEY=sk_test_simulator \
+make loadtest-payout-cases FIXTURES="$(ls loadtest/fixtures/generated/p6-cases/payout-*.json | sort -V | paste -sd,)" \
+  CASE=all PROVIDER_URL=http://127.0.0.1:4250 \
+  OUT_DIR=loadtest/results/p6-cases MYSQL_ENV_FILE=/tmp/isolated.env
+```
+
+Cases: `batch`, `overlap-generation`, `same-payout-race`, `lost-response`,
+`restart-after-claim` (spawns a fresh process for the resume phase),
+`duplicate-event`, `contention`, `refund-race`. The suite is a component
+benchmark: it calls the payout services directly, not the admin HTTP API or the
+BullMQ scheduler. `verification.json` is the result; a pending payout is
+unresolved unless the case declares it as an expected reserve.
+
+### Real Stripe test-mode check (P3)
+
+```bash
+LOADTEST_STRIPE_TEST_MODE=1 make loadtest-stripe-check \
+  ARGS="--out-dir loadtest/results/stripe-test-mode"
+```
+
+This creates one $1.00 test PaymentIntent, replays it with the same idempotency
+key, refunds it, replays the refund, retrieves both and checks the webhook
+signature/tamper contract. It refuses a non-`sk_test_` key, `STRIPE_API_BASE`
+(the simulator) and `NODE_ENV=production`.
 
 ### Booking funnel (`k6/booking-funnel.js`)
 

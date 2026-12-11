@@ -980,7 +980,8 @@ export function createProviderSimulator({
         ...context,
         operation: "transfer.create",
         outcome:
-          selection.fault === "accept-lost-response"
+          selection.fault === "accept-lost-response" ||
+          selection.fault === "accept-then-error"
             ? "accepted-lost-response"
             : "created",
         objectType: "transfer",
@@ -996,6 +997,19 @@ export function createProviderSimulator({
         context.remember(200, transfer);
         context.res.destroy();
         return null;
+      }
+      if (selection.fault === "accept-then-error") {
+        // The effect exists and is retrievable, but the caller sees a 500.
+        // Unlike a socket drop this is not retried by the Stripe SDK, so it
+        // deterministically exercises the application's recovery path.
+        context.remember(200, transfer);
+        return stripeError(
+          context.res,
+          500,
+          "api_error",
+          "simulated_lost_response",
+          "Transfer accepted; response simulated as lost.",
+        );
       }
       return context.json(200, transfer);
     }

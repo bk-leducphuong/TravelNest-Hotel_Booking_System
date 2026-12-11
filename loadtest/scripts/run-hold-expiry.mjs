@@ -18,7 +18,7 @@
  * in `analysis.json`/`verification.json`; the run exits non-zero if any remain.
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import {
@@ -26,12 +26,19 @@ import {
   parseRows,
   printAndExit,
   readJson,
+  REPO_ROOT,
   requireFlag,
   runMysql,
   writeJson,
 } from "../lib/runtime.mjs";
 import { validateFixture } from "../lib/fixture.mjs";
 import { utcStamp } from "../lib/dates.mjs";
+import {
+  emptyFaults,
+  finishFault,
+  startFault,
+  validateFaults,
+} from "../lib/faults.mjs";
 import {
   summarizeHoldReleases,
   verifyHoldExpiry,
@@ -47,6 +54,11 @@ function usage() {
       "usage: run-hold-expiry.mjs --fixture FILE [--rate N --duration 60s | --count N]",
       "       [--base-url URL] [--token TOKEN] [--deadline-seconds 300] [--poll-seconds 2]",
       "       [--mysql-env-file FILE] [--out-dir DIR] [--dry-run] [--no-force-expiry]",
+      "",
+      "lab fault (requires LOADTEST_ALLOW_FAULTS=1 and an explicit command):",
+      "       [--fault-command SHELL] [--fault-action TEXT] [--fault-target TEXT]",
+      "       [--fault-expected-impact TEXT] [--fault-envelope JSON]",
+      "       [--fault-timeout-seconds 300]",
     ].join("\n"),
   );
 }
@@ -225,6 +237,38 @@ async function main(argv) {
       path.resolve(import.meta.dirname, "..", "results", runId),
   );
   const bypassToken = process.env.BYPASS_TOKEN ?? "";
+  const faultCommand = flags["fault-command"] ?? null;
+  const faultTimeoutSeconds = Number(flags["fault-timeout-seconds"] ?? 300);
+  let faultEnvelope = null;
+  if (flags["fault-envelope"]) {
+    try {
+      faultEnvelope = JSON.parse(flags["fault-envelope"]);
+    } catch (error) {
+      return printAndExit(
+        [`error: --fault-envelope is not valid JSON: ${error.message}`],
+        2,
+      );
+    }
+  }
+
+  if (faultCommand && process.env.LOADTEST_ALLOW_FAULTS !== "1") {
+    return printAndExit(
+      [
+        "error: --fault-command is a lab-only fault action.",
+        "set LOADTEST_ALLOW_FAULTS=1 to acknowledge that this will act on the target cluster.",
+      ],
+      2,
+    );
+  }
+  if (
+    faultCommand &&
+    (!Number.isFinite(faultTimeoutSeconds) || faultTimeoutSeconds <= 0)
+  ) {
+    return printAndExit(
+      ["error: --fault-timeout-seconds must be positive"],
+      2,
+    );
+  }
 
   if (flags["dry-run"]) {
     const tokenKnown = Boolean(
@@ -240,6 +284,9 @@ async function main(argv) {
         : `  shape        ${rate}/s for ${durationSeconds}s (${planned} total)`,
       `  expiry       ${flags["no-force-expiry"] ? "natural (wait for the real 15m TTL)" : "forced into the past after creation (lab acceleration)"}`,
       `  deadline     ${deadlineSeconds}s after expiry`,
+      faultCommand
+        ? `  fault        ${flags["fault-action"] ?? "run --fault-command"} (${faultTimeoutSeconds}s timeout)`
+        : "  fault        none",
       `  artifacts    ${outDir}/`,
       `  token        ${tokenKnown ? "available" : "MISSING (set AUTH_TOKEN or LOADTEST_USERNAME/PASSWORD)"}`,
     ]);
@@ -310,6 +357,43 @@ async function main(argv) {
   const dueAt = new Date();
   if (flags["no-force-expiry"] !== true) forceExpiry(created, envFile);
 
+  // A fault is an explicit lab action, not part of the workload. It starts
+  // after the due cohort exists, so the measured drain includes the outage.
+  let faults = null;
+  if (faultCommand) {
+    faults = startFault(emptyFaults(runId), {
+      action: flags["fault-action"] ?? "restart worker during hold-expiry drain",
+      target: flags["fault-target"] ?? "deployment/worker",
+      expectedImpact:
+        flags["fault-expected-impact"] ??
+        "hold releases pause while the worker is unavailable, then drain",
+      envelope: faultEnvelope,
+    });
+    const fault = faults.faults.at(-1);
+    const faultStarted = new Date();
+    const result = spawnSync("bash", ["-lc", faultCommand], {
+      cwd: REPO_ROOT,
+      timeout: faultTimeoutSeconds * 1000,
+      encoding: "utf8",
+    });
+    const faultEnded = new Date();
+    faults = finishFault(faults, {
+      id: fault.id,
+      endedAt: faultEnded,
+      outcome:
+        result.status === 0
+          ? "observed"
+          : result.error?.code === "ETIMEDOUT"
+            ? "timeout"
+            : "command-failed",
+      detail:
+        result.status === 0
+          ? `command completed in ${((faultEnded - faultStarted) / 1000).toFixed(1)}s`
+          : `exit ${result.status ?? "n/a"}${result.signal ? ` signal ${result.signal}` : ""}`,
+    });
+    writeJson(path.join(outDir, "faults.json"), faults);
+  }
+
   const rows = readHolds(created, envFile);
   const records = rows.map((row) => ({
     holdId: row.id,
@@ -352,6 +436,17 @@ async function main(argv) {
         : `created ${created.length} holds but read back ${latest.length}; unresolved rows are not a pass`,
   };
   const checks = [observableCheck, ...verification.checks];
+  if (faults) {
+    const fault = faults.faults.at(-1);
+    checks.push({
+      id: "fault-command-completed",
+      ok: fault.outcome === "observed",
+      message:
+        fault.outcome === "observed"
+          ? null
+          : `fault command outcome: ${fault.outcome} (${fault.detail ?? "no detail"})`,
+    });
+  }
   const verified = checks.every((check) => check.ok === true);
   const completedAt = new Date();
 
@@ -400,7 +495,11 @@ async function main(argv) {
           .map((check) => check.message ?? check.id),
       ],
     },
-    artifacts: { analysis: "analysis.json", verification: "verification.json" },
+    artifacts: {
+      analysis: "analysis.json",
+      verification: "verification.json",
+      ...(faults ? { faults: "faults.json" } : {}),
+    },
   });
   writeJson(path.join(outDir, "verification.json"), {
     schemaVersion: 1,

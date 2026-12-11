@@ -127,3 +127,39 @@ test("a pending payout is unresolved, never a pass", () => {
   assert.equal(result.unresolved.length, 1);
   assert.equal(result.unresolved[0].payoutId, "p1");
 });
+
+test("a declared reserve keeps a pending payout expected, not unresolved", () => {
+  const result = verifyPayoutRun({
+    expectedBookings,
+    payouts: [{ ...payout, status: "pending", provider_transfer_id: null }],
+    payoutItems: items,
+    journal: [],
+    ledgerEntries: [],
+    expectedPending: ["p1"],
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.unresolved.length, 0);
+  assert.equal(result.expectedPending.length, 1);
+  assert.equal(result.expectedPending[0].payoutId, "p1");
+});
+
+test("an expected net amount that differs from the payout item fails", () => {
+  const result = verifyPayoutRun({
+    expectedBookings: [
+      { id: "b1", netAmount: 100 },
+      { id: "b2", netAmount: 70 },
+    ],
+    payouts: [payout],
+    payoutItems: [{ ...items[1], net_amount: 60 }],
+    journal,
+    ledgerEntries: ledger,
+  });
+
+  assert.equal(result.ok, false);
+  assert.ok(
+    result.checks.some(
+      (check) => check.id === "booking-net-amount-b2" && !check.ok,
+    ),
+  );
+});

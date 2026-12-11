@@ -13,6 +13,7 @@ export const FAULTS = Object.freeze([
   "slow",
   "fail-before-accept",
   "accept-lost-response",
+  "accept-then-error",
 ]);
 
 const KNOWN = new Set(FAULTS);

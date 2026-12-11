@@ -60,6 +60,7 @@ the same object.
 | `slow` | Accept after `slowMs` |
 | `fail-before-accept` | `500 api_error`, no effect |
 | `accept-lost-response` | Persist the effect, then destroy the connection so the caller sees a network error |
+| `accept-then-error` | Persist the effect, then return `500 api_error`; the effect is retrievable but the caller sees a failed response (no SDK network retry) |
 
 A `sequence` array forces deterministic mixed outcomes without relying on
 metadata. Sequences persist in `state.json` across restarts.
