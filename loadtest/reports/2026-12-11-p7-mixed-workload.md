@@ -24,9 +24,8 @@ load move browsing latency and recovery time?
 | Expiry/cutoff | holds forced due after creation; bookings activated behind the payout/refund cutoff (documented lab acceleration) |
 
 The hold and financial workloads use **different guest identities and
-different hotels**. The first attempt used one guest for both and produced
-per-user request contention unrelated to cross-workload interference; that
-attempt is preserved as an incident, not used as the result.
+different hotels**. Earlier attempts shared a guest and/or a fixture hotel;
+those attempts are preserved as incidents, not used as the result.
 
 ## Results
 
@@ -41,18 +40,27 @@ exited 0 (`mixed.json` status PASS).
 | Refund batch | 8 cancellations | 8/8 cancelled | 0 failed checks | — | financial pass |
 
 The combined run moved browsing p95 by **+0.4 ms** against the browsing-only
-control at the same rate. The 200-hold cohort drained in 38 s, within the range
-seen for the same cohort without browsing (32–54 s). The refund batch settled
-8/8 obligations with one provider effect and one balanced ledger group each,
-released the inventory, and left no unresolved refunds.
+control at the same rate. The 200-hold cohort drained in 38 s, consistent with
+the default two-scan bound (limit 100, 30 s interval) and within the 32–54 s
+range seen in the preceding mixed attempts; a separate no-browsing 200-hold
+baseline was not run. The refund batch settled 8/8 obligations with one provider
+effect and one balanced ledger group each, released the inventory, and left no
+unresolved refunds.
 
 ### Incident exposed by the mixed run
 
-The first mixed attempts exposed a real concurrency defect: 8 concurrent
-cancellations belonging to one hotel deadlocked in MySQL. Five requests returned
-`500 INTERNAL_ERROR`; only 3/8 bookings were cancelled. The API log showed
-`Deadlock found when trying to get lock` inside the refund-obligation creation
-path.
+The first mixed attempts exposed fixture/provider gaps and then a real
+concurrency defect:
+
+1. the initial refund child used a stale shared guest credential and could not
+   mint a token;
+2. the finance hotel had no cancellation-policy snapshot, so quotes returned
+   `manual_review` and created no refunds;
+3. after those were fixed, 8 concurrent cancellations belonging to one hotel
+   deadlocked in MySQL. Five requests returned `500 INTERNAL_ERROR`; only 3/8
+   bookings were cancelled. The API log showed
+   `Deadlock found when trying to get lock` inside the refund-obligation
+   creation path.
 
 The fix is a bounded retry of the cancellation transaction on MySQL
 `ER_LOCK_DEADLOCK` / `ER_LOCK_WAIT_TIMEOUT` (max 3 attempts). A deadlock rolls

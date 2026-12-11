@@ -1118,3 +1118,24 @@ reused by later runs.
 | `deploy/k8s/monitoring/dashboards/`               | the three dashboard JSONs                            |
 | `deploy/k8s/monitoring/alerts/README.md`          | rule definitions and threshold provenance            |
 | `server/platform/metrics/`                        | what the API actually measures                       |
+
+## Regression schedule
+
+- **Every harness/provider change:** `node --test loadtest/tests/*.test.mjs`
+  and the affected backend unit suite. Do not put hardware-sensitive capacity
+  assertions in shared CI.
+- **Before a measured experiment:** smoke, settings preflight, fixture
+  reconciliation and a telemetry-collector check. Refuse a run when the observed
+  shape does not match the declaration.
+- **On demand:** short correctness suites (refund cases, payout cases, hold
+  bursts) and a moderate mixed workload. These are the routine regression
+  checks because they are fast and invariant-based.
+- **Dedicated experiment window:** capacity sweeps, repeated boundaries, the
+  two-hour soak and explicit fault runs. Preserve failed-run artifacts; exclude
+  an incident run from a clean steady-state comparison only with a recorded
+  reason.
+
+The 2026-12-11 completion report maps the 12 program checklist items to the
+committed reports and run IDs. Production capacity execution remains outside the
+plan's scope until the approval block in
+`reports/2026-12-10-production-capacity-plan.md` is signed.

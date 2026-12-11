@@ -37,7 +37,6 @@ import {
   emptyFaults,
   finishFault,
   startFault,
-  validateFaults,
 } from "../lib/faults.mjs";
 import {
   summarizeHoldReleases,
