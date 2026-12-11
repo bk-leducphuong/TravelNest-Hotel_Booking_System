@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TravelNest load-test evidence</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312263a'/%3E%3Cpath d='M8 22V10h3l5 7 5-7h3v12h-3v-7l-5 6-5-6v7z' fill='%238fd3e8'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./vendor/chart.umd.min.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">TravelNest · load-testing program</p>
+        <h1 id="title">Load-test evidence</h1>
+        <p class="lede" id="summary">Loading the curated evidence dataset…</p>
+        <div class="hero-meta" id="hero-meta"></div>
+      </div>
+      <aside class="scope-card" aria-label="Scope">
+        <p class="scope-kicker">Read this first</p>
+        <p class="scope-title">Lab evidence, not production.</p>
+        <p class="scope-body" id="scope"></p>
+        <div class="scope-actions">
+          <button type="button" class="button" id="print-button">Print / PDF</button>
+          <a class="button button-ghost" href="./data/dashboard.json">Dataset JSON</a>
+        </div>
+      </aside>
+    </header>
+
+    <nav class="tabs" id="tabs" aria-label="Result views">
+      <button type="button" data-view="overview" class="tab is-active">Overview</button>
+      <button type="button" data-view="capacity" class="tab">Capacity &amp; latency</button>
+      <button type="button" data-view="incidents" class="tab">Incidents &amp; recovery</button>
+      <button type="button" data-view="correctness" class="tab">Correctness</button>
+    </nav>
+
+    <main id="main">
+      <section id="view-overview" class="view is-active" aria-labelledby="overview-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">The short version</p>
+            <h2 id="overview-title">What the lab can and cannot say</h2>
+          </div>
+          <div class="section-meta" id="overview-meta"></div>
+        </div>
+
+        <div class="fact-grid" id="facts"></div>
+
+        <div class="two-col">
+          <article class="panel panel-green">
+            <h3>What we can say</h3>
+            <ul class="claim-list" id="can-say"></ul>
+          </article>
+          <article class="panel panel-amber">
+            <h3>What we cannot say</h3>
+            <ul class="claim-list" id="cannot-say"></ul>
+          </article>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Run index</h3>
+              <p class="panel-sub">Every result is a run, a component suite or a curated report entry. Failed and incident runs are kept visible.</p>
+            </div>
+            <label class="filter">
+              <span>Phase</span>
+              <select id="run-filter">
+                <option value="all">All phases</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="runs-table">
+              <thead>
+                <tr>
+                  <th>Phase</th>
+                  <th>Run / suite</th>
+                  <th>Environment</th>
+                  <th>Result</th>
+                  <th>Verdict</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <article class="panel">
+            <h3>Program phases</h3>
+            <div class="table-wrap">
+              <table class="data-table compact" id="phases-table">
+                <thead>
+                  <tr><th>Phase</th><th>Implementation</th><th>Evidence</th><th>Residual</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="panel">
+            <h3>Completion checklist</h3>
+            <div class="table-wrap">
+              <table class="data-table compact" id="checklist-table">
+                <thead>
+                  <tr><th>Item</th><th>Evidence</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-capacity" class="view" aria-labelledby="capacity-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">P2 · controlled scaling</p>
+            <h2 id="capacity-title">Where the boundary is</h2>
+            <p class="section-sub">Only 10-minute confirmation blocks count. Green = confirmed passing, red = confirmed non-passing, amber = mixed. The rate axis is requests per second.</p>
+          </div>
+          <div class="section-meta" id="capacity-meta"></div>
+        </div>
+
+        <div class="legend" aria-label="Legend">
+          <span class="legend-item"><span class="dot pass"></span> confirmed pass</span>
+          <span class="legend-item"><span class="dot mixed"></span> mixed</span>
+          <span class="legend-item"><span class="dot fail"></span> confirmed non-pass</span>
+          <span class="legend-item"><span class="dot untested"></span> not tested</span>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Capacity lanes</h3>
+              <p class="panel-sub">Each row is one API shape. The dot position is the tested offered rate; the label is the result.</p>
+            </div>
+          </div>
+          <div class="lanes" id="capacity-lanes"></div>
+          <p class="panel-sub" id="capacity-note"></p>
+        </div>
+
+        <div class="two-col">
+          <article class="panel">
+            <h3>Confirmed boundaries</h3>
+            <div class="table-wrap">
+              <table class="data-table compact" id="capacity-table">
+                <thead>
+                  <tr><th>Shape</th><th>Pass</th><th>Mixed</th><th>Fail</th><th>Limiting factor</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+          <article class="panel panel-green" id="capacity-fix">
+            <h3>What changed the result</h3>
+            <p id="capacity-fix-text"></p>
+          </article>
+        </div>
+
+        <div class="two-col">
+          <article class="panel">
+            <h3>p95 latency vs offered rate</h3>
+            <p class="panel-sub">Log scale. The 2 s search threshold is dashed. Points are tested rates, not a fitted curve.</p>
+            <div class="chart-box chart-tall"><canvas id="capacity-p95"></canvas></div>
+          </article>
+          <article class="panel">
+            <h3>Achieved rate vs offered rate</h3>
+            <p class="panel-sub">The grey line is the ideal 1:1. Falling below it means the run could not sustain the offered rate.</p>
+            <div class="chart-box chart-tall"><canvas id="capacity-achieved"></canvas></div>
+          </article>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Connection pool matrix at 120/s</h3>
+              <p class="panel-sub">Same fixed image and shared rate. Pool size is not the lever; the single API process is.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="pool-table">
+              <thead>
+                <tr><th>Cell</th><th>Result</th><th>Achieved</th><th>Dropped</th><th>p95</th><th>Note</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-incidents" class="view" aria-labelledby="incidents-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Overload &amp; recovery</p>
+            <h2 id="incidents-title">What happens when it breaks</h2>
+            <p class="section-sub">A failing run is a finding. The P1 VM capture is evidence pass / performance fail; it is not a capacity result.</p>
+          </div>
+        </div>
+
+        <article class="panel panel-red incident-card">
+          <div class="incident-head">
+            <div>
+              <p class="eyebrow">P2 · D at 160/s</p>
+              <h3 id="incident-title"></h3>
+              <p id="incident-summary" class="panel-sub"></p>
+            </div>
+            <div class="incident-badges" id="incident-badges"></div>
+          </div>
+          <div class="chart-box chart-tall">
+            <canvas id="incident-timeline"></canvas>
+          </div>
+          <div class="two-col incident-phase-grid">
+            <div class="table-wrap">
+              <table class="data-table compact" id="incident-phases">
+                <thead>
+                  <tr><th>Phase</th><th>Window</th><th>p95</th><th>MySQL threads</th><th>MySQL qps</th><th>API CPU</th><th>Pool waiters</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="cause-box">
+              <h4>Cause and fix</h4>
+              <p id="incident-cause"></p>
+              <p class="fix-line" id="incident-fix"></p>
+            </div>
+          </div>
+          <h4 class="signals-title">Cause signals: healthy vs collapse</h4>
+          <p class="panel-sub">Phase aggregates from the failed execution, not aligned samples. Each bar is scaled within its own signal.</p>
+          <div class="signal-grid" id="incident-signals"></div>
+        </article>
+
+        <article class="panel panel-amber incident-card">
+          <div class="incident-head">
+            <div>
+              <p class="eyebrow">P1 · VM telemetry capture</p>
+              <h3>120/s with worker + database telemetry</h3>
+              <p class="panel-sub" id="vm-note"></p>
+            </div>
+            <div class="incident-badges" id="vm-badges"></div>
+          </div>
+          <div class="metric-grid" id="vm-metrics"></div>
+          <div class="two-col">
+            <div>
+              <h4>Source coverage</h4>
+              <div class="source-grid" id="vm-sources"></div>
+            </div>
+            <div>
+              <h4>What the run showed</h4>
+              <ul class="claim-list" id="vm-points"></ul>
+            </div>
+          </div>
+        </article>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Recovery evidence</h3>
+              <p class="panel-sub">Readiness, latency, backlog and settlement are separate clocks. A fault is an explicit experiment, not a side effect.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="recovery-table">
+              <thead>
+                <tr><th>Experiment</th><th>Shape</th><th>Fault</th><th>Impact</th><th>Recovery</th><th>Verdict</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-correctness" class="view" aria-labelledby="correctness-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Business invariants</p>
+            <h2 id="correctness-title">Did the work stay correct?</h2>
+            <p class="section-sub">Performance is separate from correctness. A run can be slow and still correct, or fast and wrong. The tables below are the independent verifiers.</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Hold expiry</h3>
+              <p class="panel-sub">Completion is a released hold, not a completed scan.</p>
+            </div>
+            <div id="hold-callout" class="callout-inline"></div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="holds-table">
+              <thead>
+                <tr><th>Run</th><th>Offered</th><th>Released</th><th>Unresolved</th><th>p95 due→release</th><th>Drain</th><th>Verified</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="panel-sub chart-caption">Drain time by cohort (seconds)</p>
+          <div class="chart-box chart-small"><canvas id="holds-drain"></canvas></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Payout cases</h3>
+              <p class="panel-sub" id="payout-scope"></p>
+            </div>
+            <div class="callout-inline" id="payout-summary"></div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="payouts-table">
+              <thead>
+                <tr><th>Case</th><th>Result</th><th>Observed</th><th>Checks</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Mixed browsing + holds + refunds</h3>
+              <p class="panel-sub">One parent run, three cooperating children, independent verification for each.</p>
+            </div>
+            <div id="mixed-badges" class="badge-row"></div>
+          </div>
+          <div class="metric-grid" id="mixed-metrics"></div>
+          <div class="children-row" id="mixed-children"></div>
+        </div>
+
+        <div class="two-col">
+          <article class="panel">
+            <h3>Refund reconciliation</h3>
+            <div id="refund-box"></div>
+          </article>
+          <article class="panel">
+            <h3>Stripe test-mode contract</h3>
+            <div class="table-wrap">
+              <table class="data-table compact" id="stripe-table">
+                <thead><tr><th>Check</th><th>Result</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </article>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>Telemetry source coverage</h3>
+              <p class="panel-sub">Observed means samples exist; unavailable means the source could not be sampled, not zero.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="telemetry-table">
+              <thead><tr><th>Source</th><th>Local pipeline</th><th>VM capacity run</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div>
+        <p class="footer-title">TravelNest load-test evidence</p>
+        <p class="footer-note" id="footer-note"></p>
+      </div>
+      <div class="footer-links" id="report-links"></div>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

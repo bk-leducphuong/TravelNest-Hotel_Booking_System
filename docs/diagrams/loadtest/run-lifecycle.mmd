@@ -1,0 +1,31 @@
+sequenceDiagram
+  autonumber
+  actor Op as Operator
+  participant Resolve as resolve-experiment.mjs
+  participant Fixture as fixtures + provider
+  participant Collector as collectors
+  participant Load as k6 / Node driver
+  participant SUT as API + worker + MySQL
+  participant Verify as independent verifier
+  participant Verdict as analysis + verdict
+  participant Artifacts as run artifacts / reports
+
+  Op->>Resolve: flags + environment + experiment
+  Resolve-->>Op: resolved target, load shape,<br/>fixture and validation errors
+  Op->>Fixture: prepare and reconcile fixtures
+  Fixture->>SUT: create hotels, bookings, holds,<br/>refund/payout obligations
+  Fixture-->>Op: fixture manifest + expected balances
+
+  Op->>Collector: start sampling
+  Op->>Load: start workload
+  Load->>SUT: HTTP reads, writes, cancellations
+  SUT-->>Load: responses, latency, status
+  Load-->>Artifacts: summary, console, phases
+  Collector-->>Artifacts: telemetry JSONL + source status
+
+  Op->>Verify: read SQL + provider journal
+  Verify-->>Artifacts: verification.json<br/>(invariants, unresolved IDs)
+  Artifacts->>Verdict: performance + correctness +<br/>environment + evidence
+  Verdict-->>Artifacts: verdict.json + caveats
+  Artifacts-->>Op: run directory
+  Op->>Artifacts: curate report / RESULTS.md

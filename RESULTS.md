@@ -57,6 +57,8 @@ traffic above ~100/s when analytics writes share the same MySQL instance**.
 | Does real Stripe accept the shapes? | `2026-12-11-p3-stripe-test-mode.md` | `stripe-test-mode-20261211` |
 | What remains open? | `2026-12-11-program-completion.md` | 12/12 checklist + residual risks |
 
+Architecture and component diagrams: [`docs/diagrams/loadtest/`](docs/diagrams/loadtest/README.md).
+
 ## Verify a number
 
 ```bash
@@ -82,3 +84,18 @@ host at `~/tn-loadtest-d0aa/loadtest/results/p1-vm-telemetry-20261211/`.
    sustained >100/s with writes.
 3. Optional refinements: fresh-overlay P2 rotation, an increasing-rate P5 sweep,
    deeper P4 concurrency profiling, and a real Stripe test-mode Connect transfer.
+
+## Interactive view
+
+The same evidence is available as a read-only static dashboard:
+
+```bash
+make loadtest-dashboard
+# http://127.0.0.1:4173/
+```
+
+The served dataset is committed. After new runs, refresh it with
+`make loadtest-dashboard-build`; the builder reads the local run artifacts and
+the curated P2/P1 VM report data. It does not run tests. See
+`loadtest/dashboard/README.md` for the data sources, refresh steps and design
+rules.

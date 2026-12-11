@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "runId": "p1-vm-telemetry-20261211",
+  "sourceReport": "loadtest/reports/2026-12-11-p1-vm-telemetry.md",
+  "environment": "KVM/k3s lab; API 4 × 1 CPU, digest 59571a; worker analytics-queue-20261210; MySQL 2 CPU / 512 MiB / 5 s probes",
+  "offeredRate": 120,
+  "achievedRate": 84.901,
+  "requests": 51112,
+  "droppedIterations": 20890,
+  "failureRate": 0.01825,
+  "searchP95Ms": 5660,
+  "api": {
+    "pods": 4,
+    "requests": 50115,
+    "errors": 0,
+    "p95Ms": 5953,
+    "p99Ms": 10000,
+    "eventloopP99Ms": 116,
+    "poolLimit": 10,
+    "poolWaitingMax": 1018,
+    "poolWaitingFraction": 0.259,
+    "poolAcquisitionP95Ms": 1994,
+    "poolAcquisitionErrors": 1411
+  },
+  "mysql": {
+    "samples": 100,
+    "threadsRunningMax": 34,
+    "threadsConnectedMax": 52,
+    "slowQueries": 76,
+    "qps": 550.7,
+    "bufferPoolHitRatio": 0.999999939694015,
+    "restarts": 0
+  },
+  "worker": {
+    "samples": 100,
+    "instances": 1,
+    "cpuCores": 0.03228265978580118,
+    "eventloopP99MaxMs": 13.737983,
+    "poolWaitingMax": 0,
+    "queuesObserved": true,
+    "queuesMax": { "waiting": 1, "active": 3, "delayed": 12, "failed": 576, "completed": 0 },
+    "jobWaitP95Ms": 3411.999999999989,
+    "jobOutcomes": { "completed": 5348 }
+  },
+  "containers": { "pods": 13, "worstCpuMillicores": 2006 },
+  "pods": { "observed": 13, "restartedInWindow": 0, "notReady": 0, "worstRestarts": 10 },
+  "generator": { "samples": 198, "cpuPercentMax": 45.1, "rssMb": 437.6, "load1Max": 13.09 },
+  "sources": {
+    "api": "observed",
+    "worker": "observed",
+    "mysql": "observed",
+    "redis": "observed",
+    "containers": "observed",
+    "node": "unavailable",
+    "pods": "observed",
+    "generator": "observed"
+  },
+  "sourceDetail": {
+    "node": "no node samples (recorded as unavailable, not zero)"
+  },
+  "verdicts": {
+    "performance": "fail",
+    "correctness": "not-applicable",
+    "environment": "inconclusive",
+    "evidence": "pass"
+  },
+  "restarts": 0,
+  "note": "Incident-contaminated by the known analytics-write/MySQL contention. Evidence pass; performance fail. Not a capacity result. Raw timeline exists on the lab host.",
+  "artifacts": "~/tn-loadtest-d0aa/loadtest/results/p1-vm-telemetry-20261211/"
+}

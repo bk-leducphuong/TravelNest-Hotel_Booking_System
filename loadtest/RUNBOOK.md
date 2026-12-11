@@ -1119,6 +1119,20 @@ reused by later runs.
 | `deploy/k8s/monitoring/alerts/README.md`          | rule definitions and threshold provenance            |
 | `server/platform/metrics/`                        | what the API actually measures                       |
 
+## Results dashboard
+
+The read-only evidence viewer is static and does not start tests:
+
+```bash
+make loadtest-dashboard-build   # rebuild loadtest/dashboard/data/dashboard.json
+make loadtest-dashboard         # serve the committed dataset at http://127.0.0.1:4173/
+```
+
+It reads local runs from `loadtest/results/` plus curated P2/P1 VM data from
+`loadtest/dashboard/data/curated/`. Raw telemetry is not committed. A fresh
+clone renders the curated capacity/VM views; local-run tables show `missing`
+until those runs exist. See `loadtest/dashboard/README.md`.
+
 ## Regression schedule
 
 - **Every harness/provider change:** `node --test loadtest/tests/*.test.mjs`
