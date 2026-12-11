@@ -1,0 +1,55 @@
+flowchart TB
+  subgraph ENTRY["1. Entry points"]
+    direction LR
+    RUN["run.sh / run-matrix.sh"]
+    MIX["run-mixed.mjs"]
+    HOLD["run-hold-expiry.mjs"]
+    SCAN["trigger-hold-scan.mjs"]
+    PAY["run-payout-cases.mjs"]
+    STRIPE["check-stripe-test-mode.mjs"]
+    SOAK["lab/run-soak.sh"]
+  end
+
+  subgraph CONTROL["2. Orchestration and contracts"]
+    direction LR
+    RESOLVE["resolve-experiment.mjs<br/>precedence + validation"]
+    SCHEMA["experiments/*.json<br/>rates, shapes, thresholds"]
+    RECORD["run-record.mjs + manifest.mjs<br/>run ID, commit, windows"]
+  end
+
+  subgraph WORKLOAD["3. Workloads"]
+    direction LR
+    K6["k6 profiles<br/>read path, booking funnel,<br/>contention, cancellation/refund"]
+    DRIVER["Node drivers<br/>holds, scans, payouts"]
+    MIXK6["mixed parent/child<br/>browsing + holds + refunds"]
+  end
+
+  subgraph TARGET["4. Targets"]
+    direction LR
+    LOCAL["local isolated stack<br/>API + worker + MySQL + Redis + simulator"]
+    VM["VM k3s lab<br/>API + worker + MySQL + Redis"]
+    STRIPEAPI["Stripe test API<br/>$1 contract check"]
+  end
+
+  PROD["production<br/>explicit approval only<br/>not run"]:::blocked
+
+  subgraph EVIDENCE["5. Evidence and review"]
+    direction LR
+    COLLECT["collectors<br/>VM + local + generator"]
+    VERIFY["independent verifiers<br/>inventory, refund, payout, journal"]
+    ART["artifacts<br/>manifest, summary, environment,<br/>faults, analysis, verification"]
+    VERDICT["verdict + compare"]
+    REPORT["reports + RESULTS.md"]
+  end
+
+  ENTRY --> CONTROL
+  CONTROL --> WORKLOAD
+  WORKLOAD --> TARGET
+  TARGET --> EVIDENCE
+  COLLECT --> ART
+  VERIFY --> ART
+  ART --> VERDICT
+  VERDICT --> REPORT
+  WORKLOAD -. "approval required; not run" .-> PROD
+
+  classDef blocked fill:#fff3cd,stroke:#b8860b,stroke-dasharray:5 5,color:#5c4300;

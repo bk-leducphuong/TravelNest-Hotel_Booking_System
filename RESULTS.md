@@ -57,6 +57,8 @@ traffic above ~100/s when analytics writes share the same MySQL instance**.
 | Does real Stripe accept the shapes? | `2026-12-11-p3-stripe-test-mode.md` | `stripe-test-mode-20261211` |
 | What remains open? | `2026-12-11-program-completion.md` | 12/12 checklist + residual risks |
 
+Architecture and component diagrams: [`docs/diagrams/loadtest/`](docs/diagrams/loadtest/README.md).
+
 ## Verify a number
 
 ```bash

@@ -1,0 +1,62 @@
+flowchart LR
+  subgraph HARNESS["Operator host / harness"]
+    ORCH["resolve + run + mixed<br/>orchestration"]
+    LOAD["k6 + Node drivers<br/>browsing, holds, refunds, payouts"]
+    DATA["fixtures + provider prep<br/>hotels, bookings, obligations"]
+    EVID["collectors + verifiers + analysis<br/>performance, correctness, evidence"]
+  end
+
+  subgraph LOCAL["Isolated local lab"]
+    LAPI["API + BullMQ worker"]
+    LDB[("MySQL schemas<br/>p4 / p6 / p7")]
+    LREDIS[("Redis DBs<br/>4 / 5 / 6")]
+    LSIM["Provider simulator<br/>journal + signed webhooks"]
+  end
+
+  subgraph VM["KVM / k3s capacity lab"]
+    ING["Traefik ingress"]
+    VAPI["API pods"]
+    VWORK["Worker"]
+    VDB[("MySQL<br/>2 CPU, 512 MiB, 5 s")]
+    VREDIS[("Redis")]
+    VMAIL["Mailpit"]
+  end
+
+  subgraph EXT["External provider"]
+    STRIPE["Stripe test mode<br/>$1 contract check"]
+  end
+
+  PROD["Production<br/>approval required; not run"]:::blocked
+
+  subgraph ART["Evidence and review"]
+    RAW["Raw run artifacts<br/>loadtest/results (gitignored)"]
+    REPORTS["Curated reports<br/>reports/ + RESULTS.md"]
+  end
+
+  ORCH --> LOAD
+  ORCH --> DATA
+  DATA --> LAPI
+  LOAD -->|"HTTP"| LAPI
+  LOAD -->|"HTTP, Host alias"| ING
+  LOAD -->|"contract check"| STRIPE
+
+  LAPI --> LDB
+  LAPI --> LREDIS
+  LAPI --> LSIM
+  LSIM -->|"signed webhooks"| LAPI
+
+  ING --> VAPI
+  VAPI --> VDB
+  VAPI --> VREDIS
+  VAPI --> VMAIL
+  VWORK --> VDB
+  VWORK --> VREDIS
+
+  LOCAL --> EVID
+  VM --> EVID
+  EXT --> EVID
+  EVID --> RAW
+  RAW --> REPORTS
+  LOAD -. "approval required; not run" .-> PROD
+
+  classDef blocked fill:#fff3cd,stroke:#b8860b,stroke-dasharray:5 5,color:#5c4300;

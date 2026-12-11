@@ -4,6 +4,9 @@
 > It covers the bypass token, the three ways to run, a panel-by-panel dashboard
 > guide, the PromQL cookbook, all 17 alert rules and a troubleshooting table.
 > This file explains why the suites exist and how they are built.
+>
+> **Architecture and components:** [`docs/diagrams/loadtest/`](../docs/diagrams/loadtest/README.md)
+> has the lab architecture, harness components and one run lifecycle.
 
 [k6](https://k6.io) suites that generate the traffic this environment otherwise
 never sees. There are no real users on this deployment, so a load test is the
