@@ -8,6 +8,7 @@ const {
   users,
   UserRoles,
 } = require('@platform/database');
+const { NAMESPACES, rooms } = require('@platform/realtime/targets');
 
 const { DEFAULT_NOTIFICATION_LOCALE, isSupportedLocale } = require('@constants/notifications');
 
@@ -155,24 +156,24 @@ async function resolveSocketTargets(userId) {
 
   if (roleNames.has('admin') || roleNames.has('user') || roleNames.size === 0) {
     targets.push({
-      namespace: '/user',
-      room: `user_${userId}`,
+      namespace: NAMESPACES.USER,
+      room: rooms.user(userId),
       event: 'notification:new',
     });
   }
 
   if (hotelMembershipCount > 0) {
     targets.push({
-      namespace: '/property',
-      room: `property_user_${userId}`,
+      namespace: NAMESPACES.PROPERTY,
+      room: rooms.propertyUser(userId),
       event: 'notification:new',
     });
   }
 
   if (roleNames.has('admin')) {
     targets.push({
-      namespace: '/admin',
-      room: `admin_${userId}`,
+      namespace: NAMESPACES.ADMIN,
+      room: rooms.admin(userId),
       event: 'notification:new',
     });
   }

@@ -1,4 +1,5 @@
 const logger = require('@config/logger.config');
+const { publish } = require('@platform/realtime/publisher');
 
 const { toMessageDto } = require('../application/serializers');
 const { withAttachmentUrls } = require('../application/attachmentUrls');
@@ -7,31 +8,26 @@ const { withAttachmentUrls } = require('../application/attachmentUrls');
  * Best-effort realtime fanout for messaging.
  *
  * Persistence happens before this is called, so a failure here only means the
- * recipient sees the message on their next fetch - it never loses data.
- * `@platform/realtime` is required lazily to avoid a load-time cycle with the
- * namespace controllers that call back into this module.
+ * recipient sees the message on their next fetch - it never loses data. The
+ * publisher uses the process's configured transport (Socket.IO in the API,
+ * Redis emitter in the worker), so this module does not need to know whether
+ * a Socket.IO server exists in the current process.
  */
-function realtime() {
-  return require('@platform/realtime');
-}
 
 function messageRoom(conversationId) {
   return `conversation_${conversationId}`;
 }
 
 function deliver(event, room, payload, namespace) {
-  try {
-    const { getIO } = realtime();
-    const io = getIO();
-
-    if (!io) {
-      return;
-    }
-
-    io.of(namespace).to(room).emit(event, payload);
-  } catch (error) {
-    logger.warn({ error: error.message, event, room, namespace }, 'Chat socket emit failed');
-  }
+  publish({ targets: [{ namespace, room }], event, payload })
+    .then((result) => {
+      if (!result.published) {
+        logger.warn({ event, room, namespace, reason: result.reason }, 'Chat socket emit dropped');
+      }
+    })
+    .catch((error) => {
+      logger.warn({ error: error.message, event, room, namespace }, 'Chat socket emit failed');
+    });
 }
 
 /**

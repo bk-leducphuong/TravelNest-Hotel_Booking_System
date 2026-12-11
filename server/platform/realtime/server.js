@@ -1,6 +1,9 @@
 const { Server } = require('socket.io');
+const { createAdapter } = require('@socket.io/redis-adapter');
 const logger = require('@config/logger.config');
+const redisClient = require('@config/redis.config');
 const { ROLES } = require('@constants/roles');
+const { REDIS_KEY } = require('./config');
 
 const {
   socketAuthentication,
@@ -16,6 +19,74 @@ const supportController = require('./namespaces/support');
 const adminController = require('./namespaces/admin');
 
 let io;
+let adapterPubClient;
+let adapterSubClient;
+
+/**
+ * The adapter calls `publish`/`pSubscribe`/`subscribe` without awaiting them.
+ * With node-redis v5 those return promises, so a Redis failure would otherwise
+ * become an unhandled rejection and can terminate the API. Attach a catch to
+ * every adapter command while keeping the client API (including `quit`) intact.
+ */
+function guardRedisClient(client, label) {
+  const guardedMethods = new Set(['publish', 'pSubscribe', 'subscribe']);
+
+  return new Proxy(client, {
+    get(target, property) {
+      const value = Reflect.get(target, property, target);
+      if (typeof value !== 'function') {
+        return value;
+      }
+      if (!guardedMethods.has(property)) {
+        return value.bind(target);
+      }
+
+      return (...args) => {
+        try {
+          const result = value.apply(target, args);
+          if (result && typeof result.catch === 'function') {
+            result.catch((error) => {
+              logger.error(
+                { error: error.message, client: label, command: property },
+                'Socket.IO Redis adapter command failed'
+              );
+            });
+          }
+          return result;
+        } catch (error) {
+          logger.error(
+            { error: error.message, client: label, command: property },
+            'Socket.IO Redis adapter command failed'
+          );
+          return Promise.resolve();
+        }
+      };
+    },
+  });
+}
+
+/**
+ * Attach the Redis adapter so a publish on any API pod reaches clients
+ * connected to every API pod. The duplicated clients connect in the background
+ * (node-redis queues commands issued while the socket is opening), so a Redis
+ * blip cannot block API startup; `/health/ready` already gates traffic on Redis.
+ */
+function attachRedisAdapter(socketServer) {
+  adapterPubClient = guardRedisClient(redisClient.duplicate(), 'pub');
+  adapterSubClient = guardRedisClient(redisClient.duplicate(), 'sub');
+
+  const onClientError = (error) => {
+    logger.error({ error: error.message }, 'Socket.IO Redis adapter client error');
+  };
+  adapterPubClient.on('error', onClientError);
+  adapterSubClient.on('error', onClientError);
+
+  adapterPubClient.connect().catch(onClientError);
+  adapterSubClient.connect().catch(onClientError);
+
+  socketServer.adapter(createAdapter(adapterPubClient, adapterSubClient, { key: REDIS_KEY }));
+  logger.info({ key: REDIS_KEY }, 'Socket.IO Redis adapter configured');
+}
 
 function normalizeOrigin(value) {
   return String(value || '')
@@ -71,6 +142,8 @@ const initSocket = (server) => {
   });
 
   logger.info('Socket.IO server initialized');
+
+  attachRedisAdapter(io);
 
   // ==================== /public Namespace ====================
   // For unauthenticated users (guests browsing the site)
@@ -177,67 +250,6 @@ const getIO = () => {
 };
 
 /**
- * Get specific namespace
- * @param {string} namespaceName - Namespace name (e.g., '/user', '/property')
- * @returns {Namespace} Socket.IO namespace
- */
-const getNamespace = (namespaceName) => {
-  const io = getIO();
-  return io.of(namespaceName);
-};
-
-/**
- * Emit event to all sockets in a namespace
- * @param {string} namespaceName - Namespace name
- * @param {string} event - Event name
- * @param {*} data - Event data
- */
-const emitToNamespace = (namespaceName, event, data) => {
-  try {
-    const namespace = getNamespace(namespaceName);
-    namespace.emit(event, data);
-    logger.info(`Emitted ${event} to namespace ${namespaceName}`);
-  } catch (error) {
-    logger.error(`Failed to emit to namespace ${namespaceName}:`, error);
-  }
-};
-
-/**
- * Emit event to specific user across all their socket connections
- * @param {string} userId - User ID
- * @param {string} namespaceName - Namespace name
- * @param {string} event - Event name
- * @param {*} data - Event data
- */
-const emitToUser = (userId, namespaceName, event, data) => {
-  try {
-    const namespace = getNamespace(namespaceName);
-    const room = `user_${userId}`;
-    namespace.to(room).emit(event, data);
-    logger.info(`Emitted ${event} to user ${userId} in namespace ${namespaceName}`);
-  } catch (error) {
-    logger.error(`Failed to emit to user ${userId}:`, error);
-  }
-};
-
-/**
- * Emit event to specific hotel room
- * @param {string} hotelId - Hotel ID
- * @param {string} event - Event name
- * @param {*} data - Event data
- */
-const emitToHotel = (hotelId, event, data) => {
-  try {
-    const propertyNamespace = getNamespace('/property');
-    const room = `hotel_${hotelId}`;
-    propertyNamespace.to(room).emit(event, data);
-    logger.info(`Emitted ${event} to hotel ${hotelId}`);
-  } catch (error) {
-    logger.error(`Failed to emit to hotel ${hotelId}:`, error);
-  }
-};
-
-/**
  * Get all connected sockets count
  * @returns {Object} Socket counts by namespace
  */
@@ -269,24 +281,32 @@ const getSocketStats = async () => {
  * and safe to call when `initSocket()` never ran (e.g. an early boot failure).
  */
 const closeRealtime = async () => {
-  if (!io) {
-    return;
-  }
-
   const server = io;
   io = null;
 
-  await new Promise((resolve) => server.close(resolve));
-  logger.info('Socket.IO server closed');
+  if (server) {
+    await new Promise((resolve) => server.close(resolve));
+    logger.info('Socket.IO server closed');
+  }
+
+  const clients = [adapterPubClient, adapterSubClient].filter(Boolean);
+  adapterPubClient = null;
+  adapterSubClient = null;
+
+  await Promise.allSettled(
+    clients.map(async (client) => {
+      try {
+        await client.quit();
+      } catch (error) {
+        client.disconnect();
+      }
+    })
+  );
 };
 
 module.exports = {
   initSocket,
   closeRealtime,
   getIO,
-  getNamespace,
-  emitToNamespace,
-  emitToUser,
-  emitToHotel,
   getSocketStats,
 };

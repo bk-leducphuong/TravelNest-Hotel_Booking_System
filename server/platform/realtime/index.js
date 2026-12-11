@@ -1,37 +1,17 @@
-const {
-  initSocket,
-  closeRealtime,
-  getIO,
-  getNamespace,
-  emitToNamespace,
-  emitToUser,
-  emitToHotel,
-  getSocketStats,
-} = require('./server');
-const userNamespace = require('./namespaces/user');
+const { initSocket, closeRealtime, getIO, getSocketStats } = require('./server');
 
 /**
- * Realtime platform component - public interface.
+ * Realtime platform component - API server bootstrap.
  *
- * Cross-cutting Socket.IO transport for the API. Owns the server bootstrap, the
- * namespace auth, and the per-audience namespaces (/public, /user, /property,
- * /support, /admin). Domain modules emit through this API rather than importing
- * namespaces directly.
+ * Business modules publish through `@platform/realtime/publisher`; this module
+ * only owns the Socket.IO server, the Redis adapter, and namespace auth.
+ * Keeping the two entry points separate lets the worker import the publisher
+ * without loading socket.io or any namespace handlers.
  */
-
-/** Emit a hold-expired event to a user's room (used by the hold expiry flow). */
-function sendHoldExpired(userId, payload) {
-  userNamespace.sendHoldExpired(getNamespace('/user'), userId, payload);
-}
 
 module.exports = {
   initSocket,
   closeRealtime,
   getIO,
-  getNamespace,
-  emitToNamespace,
-  emitToUser,
-  emitToHotel,
   getSocketStats,
-  sendHoldExpired,
 };

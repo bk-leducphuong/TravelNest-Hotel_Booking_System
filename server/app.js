@@ -13,12 +13,10 @@ const helmet = require('helmet');
 const logger = require('@config/logger.config');
 const db = require('@models');
 const { initSocket } = require('@platform/realtime');
+const { configureRealtimePublisher } = require('@platform/realtime/publisher');
+const { createSocketIoTransport } = require('@platform/realtime/transports/socket-io');
 const { initBucket } = require('@config/minio.config');
 const { setupSwagger } = require('@config/swagger.config');
-const { registerTransport, INBOUND_EVENTS, HOLD_EVENTS } = require('@platform/events');
-const redisPubsubTransport = require('@platform/events/transports/redis-pubsub');
-const { handleRealtimeNotification } = require('@platform/events/consumers/realtimeNotification');
-const { handleHoldExpired } = require('@platform/events/consumers/holdExpiry');
 
 /** ********************* Middlewares ************************ */
 const errorMiddleware = require('@middlewares/error.middleware.js');
@@ -66,8 +64,6 @@ const createApp = async () => {
   require('@models/index.js');
   logger.info('Database connected successfully');
 
-  registerTransport(redisPubsubTransport);
-
   const app = express();
 
   // Express 5 defaults to the `simple` query parser (querystring). Keep the
@@ -96,15 +92,9 @@ const createApp = async () => {
 
   // Socket io
   const server = http.createServer(app);
-  initSocket(server);
+  const io = initSocket(server);
+  configureRealtimePublisher(createSocketIoTransport(io));
   app.set('httpServer', server);
-
-  // Inbound events: Redis pub/sub delivers to the socket consumers.
-  await redisPubsubTransport.subscribe(
-    INBOUND_EVENTS.REALTIME_DISPATCH,
-    handleRealtimeNotification
-  );
-  await redisPubsubTransport.subscribe(HOLD_EVENTS.HOLD_EXPIRED, handleHoldExpired);
 
   const normalizeOrigin = (origin) => origin && origin.replace(/\/$/, '');
   const allowedOrigins = [

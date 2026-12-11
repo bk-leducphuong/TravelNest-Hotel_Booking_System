@@ -1,0 +1,66 @@
+---
+config:
+  theme: redux-color
+  look: neo
+  themeVariables:
+    fontSize: 14px
+---
+flowchart TB
+  classDef client fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef api fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef worker fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef store fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef removed fill:#fce8e6,stroke:#d93025,color:#202124,stroke-dasharray: 5 5
+
+  subgraph Clients["Clients"]
+    Guest["Guest SPA<br/>/public and /user"]:::client
+    Admin["Property admin<br/>/property"]:::client
+    Super["Superadmin console<br/>/admin"]:::client
+    Support["Support agent<br/>/support"]:::client
+  end
+
+  subgraph API["API process — each of 2 replicas"]
+    Http["Express HTTP API<br/>chat writes · reads · admin actions"]:::api
+    Modules["Business modules<br/>messaging · support · admin · inventory"]:::api
+    Publisher["RealtimePublisher<br/>Socket.IO transport"]:::api
+    Socket["Socket.IO server<br/>/public /user /property /support /admin"]:::api
+    Adapter["Redis adapter<br/>local delivery + cross-pod fanout"]:::api
+    Bus["@platform/events<br/>in-process domain bus"]:::api
+  end
+
+  subgraph Worker["BullMQ worker process — 1 replica"]
+    Jobs["Jobs<br/>notification delivery · hold expiry<br/>messaging system messages"]:::worker
+    WorkerPublisher["RealtimePublisher<br/>Redis emitter transport"]:::worker
+    WorkerBus["@platform/events<br/>in-process domain bus"]:::worker
+  end
+
+  subgraph Data["Data and state"]
+    Redis[("Redis<br/>BullMQ · sessions · cache<br/>Socket.IO pub/sub<br/>key: travelnest:socket.io")]:::store
+    MySQL[("MySQL<br/>notifications · deliveries<br/>messages · holds")]:::store
+    Storage[("R2 / MinIO<br/>media objects")]:::store
+  end
+
+  Guest <-->|"WebSocket / polling"| Socket
+  Admin <-->|"WebSocket / polling"| Socket
+  Super <-->|"WebSocket / polling"| Socket
+  Support <-->|"WebSocket / polling"| Socket
+
+  Http --> Modules
+  Modules -->|"publishRealtime()"| Publisher
+  Publisher -->|"local emit"| Socket
+  Socket --> Adapter
+  Adapter <-->|"pub/sub"| Redis
+
+  Jobs --> WorkerPublisher
+  WorkerPublisher -->|"PUBLISH"| Redis
+  Jobs -->|"claim/update"| MySQL
+  Modules -->|"SQL"| MySQL
+  Modules -->|"media"| Storage
+
+  Redis -->|"fanout"| Adapter
+  Adapter -->|"deliver to local sockets"| Socket
+
+  Bus -.->|"in-process only"| Modules
+  WorkerBus -.->|"in-process only"| Jobs
+
+  Removed["Removed path<br/>per-pod Redis pub/sub consumers<br/>notification-realtime · hold-events<br/>direct getIO() emits from modules"]:::removed

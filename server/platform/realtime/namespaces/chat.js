@@ -8,8 +8,8 @@ const logger = require('@config/logger.config');
  * disconnects; this layer just lets a participant subscribe to a thread and
  * broadcast typing state.
  *
- * `@modules/messaging` is required lazily: the module's socket emitter reaches
- * back into `@platform/realtime`, so a top-level require would create a cycle.
+ * `@modules/messaging` is required lazily so the socket bootstrap does not pull
+ * in the messaging module's database/model graph until a chat event is handled.
  */
 function messagingModule() {
   return require('@modules/messaging');

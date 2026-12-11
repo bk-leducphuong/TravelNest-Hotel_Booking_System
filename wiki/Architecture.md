@@ -42,7 +42,7 @@ The whole stack runs on a single-node **k3s** cluster on a Hetzner VPS (ARM64), 
                             └───────────┘
 ```
 
-Realtime fanout: worker → Redis channel `notification-realtime` → API → Socket.IO. Hold expiry uses channel `hold-events`.
+Realtime fanout: API handlers and BullMQ workers publish through `RealtimePublisher` — Socket.IO + Redis adapter in the API, Redis emitter in the worker — so each event is published once and delivered to every API pod over Redis. Domain events stay in-process and are not used for socket fanout. See [`docs/diagrams/realtime/`](../docs/diagrams/realtime/README.md) for the component and sequence diagrams.
 
 ## Component Breakdown
 

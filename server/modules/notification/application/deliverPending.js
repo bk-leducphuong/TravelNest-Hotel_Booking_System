@@ -1,5 +1,5 @@
 const logger = require('@config/logger.config');
-const { publish, INBOUND_EVENTS } = require('@platform/events');
+const { publish: publishRealtime } = require('@platform/realtime/publisher');
 
 const { NOTIFICATION_CHANNELS } = require('@constants/notifications');
 
@@ -30,26 +30,35 @@ async function dispatchRealtime(row) {
     ? await notificationRepository.countUnreadByUserId(row.recipient_id)
     : 0;
 
-  const outcome = await publish(
-    INBOUND_EVENTS.REALTIME_DISPATCH,
-    {
-      notification: publicFields(notification),
-      targets,
-      unreadCount,
-      receiverId: row.recipient_id,
-    },
-    {
-      eventId: `notification-dispatch-${row.id}`,
-      correlationId: row.notification_id,
-      idempotencyKey: row.id,
-    }
-  );
+  const notificationPayload = publicFields(notification);
+  const meta = {
+    eventId: `notification-dispatch-${row.id}`,
+    correlationId: row.notification_id,
+    idempotencyKey: row.id,
+  };
 
-  const accepted = outcome.responses.some((response) => !response.error && response.result);
-  if (!accepted) {
-    // Broker acceptance is the completion boundary. A no-op publish must never
-    // mark the row completed; the inbox is durable, the socket hint is not.
-    throw new Error('Realtime dispatch was not accepted by any transport');
+  const notificationResult = await publishRealtime({
+    targets,
+    event: 'notification:new',
+    payload: notificationPayload,
+    meta,
+  });
+
+  // Broker acceptance is the completion boundary. A no-op publish must never
+  // mark the row completed; the inbox is durable, the socket hint is not.
+  if (!notificationResult.published) {
+    throw new Error('Realtime notification dispatch was not accepted by the publisher');
+  }
+
+  const unreadResult = await publishRealtime({
+    targets,
+    event: 'notifications:unreadCountUpdate',
+    payload: { count: unreadCount },
+    meta: { ...meta, eventId: `notification-unread-${row.id}` },
+  });
+
+  if (!unreadResult.published) {
+    throw new Error('Realtime unread-count dispatch was not accepted by the publisher');
   }
 
   await notificationRepository.markAsSentById(row.notification_id);

@@ -1,0 +1,13 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api
+spec:
+  # Keep at least one API replica serving during a voluntary disruption (node
+  # drain, cluster maintenance). Rolling updates use maxUnavailable: 0 and are
+  # not governed by this budget.
+  minAvailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api

@@ -1,6 +1,5 @@
-jest.mock('@platform/events', () => ({
+jest.mock('@platform/realtime/publisher', () => ({
   publish: jest.fn(),
-  INBOUND_EVENTS: { REALTIME_DISPATCH: 'rt' },
 }));
 jest.mock('@modules/notification/infrastructure/delivery.repository', () => ({
   claimBatch: jest.fn(),
@@ -18,7 +17,7 @@ jest.mock('@modules/notification/infrastructure/recipient-lookups', () => ({
   resolveSocketTargets: jest.fn(),
 }));
 
-const { publish } = require('@platform/events');
+const { publish } = require('@platform/realtime/publisher');
 const deliveryRepository = require('@modules/notification/infrastructure/delivery.repository');
 const notificationRepository = require('@modules/notification/infrastructure/notification.repository');
 const { sendEmail } = require('@modules/notification/infrastructure/email-adapter');
@@ -57,7 +56,7 @@ describe('notification/application/deliverPending', () => {
     resolveSocketTargets.mockResolvedValue([
       { namespace: '/user', room: 'user_u1', event: 'notification:new' },
     ]);
-    publish.mockResolvedValue({ responses: [{ transport: 'redis-pubsub', result: { seq: 1 } }] });
+    publish.mockResolvedValue({ published: true, transport: 'test' });
     sendEmail.mockResolvedValue({ messageId: 'm1' });
   });
 
@@ -67,9 +66,18 @@ describe('notification/application/deliverPending', () => {
     const result = await deliverPending({ workerId: 'w1' });
 
     expect(publish).toHaveBeenCalledWith(
-      'rt',
-      expect.objectContaining({ receiverId: 'u1', unreadCount: 2 }),
-      expect.objectContaining({ eventId: 'notification-dispatch-d1' })
+      expect.objectContaining({
+        targets: [{ namespace: '/user', room: 'user_u1', event: 'notification:new' }],
+        event: 'notification:new',
+        payload: { id: 'n1' },
+        meta: expect.objectContaining({ eventId: 'notification-dispatch-d1' }),
+      })
+    );
+    expect(publish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: 'notifications:unreadCountUpdate',
+        payload: { count: 2 },
+      })
     );
     expect(deliveryRepository.complete).toHaveBeenCalledWith('d1', { workerId: 'w1' });
     expect(result).toMatchObject({ claimed: 1, completed: 1 });
@@ -77,7 +85,7 @@ describe('notification/application/deliverPending', () => {
 
   it('keeps the row retryable when no transport accepted the dispatch', async () => {
     deliveryRepository.claimBatch.mockResolvedValue([inAppRow]);
-    publish.mockResolvedValue({ responses: [{ transport: 'redis-pubsub', result: null }] });
+    publish.mockResolvedValue({ published: false, reason: 'not_configured' });
 
     await deliverPending({ workerId: 'w1' });
 

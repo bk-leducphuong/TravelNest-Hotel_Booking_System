@@ -2,6 +2,10 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: api
+  annotations:
+    # Local ingress is plain HTTP, so the affinity cookie must not be Secure.
+    traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.name: travelnest_api_affinity
 spec:
   ingressClassName: traefik
   rules:

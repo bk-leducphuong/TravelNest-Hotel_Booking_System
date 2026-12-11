@@ -7,7 +7,16 @@ metadata:
     # not hot-reload. See deploy/k8s/infra/reloader.
     reloader.stakater.com/auto: "true"
 spec:
-  replicas: 1
+  # Two replicas so a pod/process failure and a rolling update take one API
+  # instance out at a time. maxUnavailable: 0 keeps the old pods serving until
+  # the new ones have been Ready for minReadySeconds.
+  replicas: 2
+  minReadySeconds: 10
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app.kubernetes.io/name: api
