@@ -24,10 +24,20 @@ spec:
         k8s.grafana.com/metrics.portName: metrics
         k8s.grafana.com/metrics.path: /metrics
     spec:
+      # Keep the process alive long enough for the preStop hook plus in-flight
+      # HTTP requests to finish before the kubelet sends SIGKILL.
+      terminationGracePeriodSeconds: 60
       containers:
         - name: api
           image: travelnest-api:latest
           imagePullPolicy: IfNotPresent
+          lifecycle:
+            preStop:
+              exec:
+                # Endpoint removal is asynchronous. Sleep long enough for
+                # Traefik/kube-proxy to stop routing new requests here, then let
+                # SIGTERM trigger the app's graceful shutdown.
+                command: ["/bin/sh", "-c", "sleep 10"]
           envFrom:
             - configMapRef:
                 name: api-config

@@ -12,10 +12,16 @@ spec:
       labels:
         app.kubernetes.io/name: frontend
     spec:
+      terminationGracePeriodSeconds: 30
       containers:
         - name: frontend
           image: travelnest-frontend:latest
           imagePullPolicy: IfNotPresent
+          lifecycle:
+            preStop:
+              exec:
+                # Let endpoint removal propagate before nginx stops accepting.
+                command: ["/bin/sh", "-c", "sleep 5"]
           ports:
             - containerPort: 80
               name: http

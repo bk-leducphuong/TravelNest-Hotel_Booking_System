@@ -261,8 +261,28 @@ const getSocketStats = async () => {
   }
 };
 
+/**
+ * Close the Socket.IO server and disconnect all clients.
+ *
+ * `io.close()` also closes the underlying HTTP server, so callers must not
+ * assume `httpServer.listening` is still true afterwards. This is idempotent
+ * and safe to call when `initSocket()` never ran (e.g. an early boot failure).
+ */
+const closeRealtime = async () => {
+  if (!io) {
+    return;
+  }
+
+  const server = io;
+  io = null;
+
+  await new Promise((resolve) => server.close(resolve));
+  logger.info('Socket.IO server closed');
+};
+
 module.exports = {
   initSocket,
+  closeRealtime,
   getIO,
   getNamespace,
   emitToNamespace,

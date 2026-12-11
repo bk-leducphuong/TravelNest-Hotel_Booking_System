@@ -23,6 +23,10 @@ spec:
         k8s.grafana.com/metrics.portName: health
         k8s.grafana.com/metrics.path: /metrics
     spec:
+      # `shutdownWorkers()` waits for active BullMQ jobs (`worker.close()`);
+      # the old 30s default SIGKILLed long media jobs and left them to the
+      # stalled-job retry instead of finishing them.
+      terminationGracePeriodSeconds: 120
       containers:
         - name: worker
           image: travelnest-api:latest

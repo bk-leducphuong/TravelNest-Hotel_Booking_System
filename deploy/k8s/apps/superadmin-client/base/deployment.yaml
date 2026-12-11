@@ -12,10 +12,16 @@ spec:
       labels:
         app.kubernetes.io/name: superadmin-client
     spec:
+      terminationGracePeriodSeconds: 30
       containers:
         - name: superadmin-client
           image: travelnest-superadmin:latest
           imagePullPolicy: IfNotPresent
+          lifecycle:
+            preStop:
+              exec:
+                # Let endpoint removal propagate before Nitro stops accepting.
+                command: ["/bin/sh", "-c", "sleep 5"]
           ports:
             # The superadmin image is the Nuxt node server (NITRO_PORT=3000),
             # unlike the nginx-served frontend. Keep this aligned with the

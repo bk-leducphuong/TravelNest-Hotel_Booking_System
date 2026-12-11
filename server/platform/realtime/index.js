@@ -1,5 +1,6 @@
 const {
   initSocket,
+  closeRealtime,
   getIO,
   getNamespace,
   emitToNamespace,
@@ -25,6 +26,7 @@ function sendHoldExpired(userId, payload) {
 
 module.exports = {
   initSocket,
+  closeRealtime,
   getIO,
   getNamespace,
   emitToNamespace,
