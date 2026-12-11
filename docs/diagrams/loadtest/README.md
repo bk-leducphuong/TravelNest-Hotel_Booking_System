@@ -10,9 +10,9 @@ are not a production deployment claim. Production capacity has not been run.
 | Harness components | [components.mmd](components.mmd) | [SVG](components.svg) · [PNG](components.png) |
 | One run lifecycle | [run-lifecycle.mmd](run-lifecycle.mmd) | [SVG](run-lifecycle.svg) · [PNG](run-lifecycle.png) |
 
-The one-page results are in [`../../RESULTS.md`](../../RESULTS.md); detailed
-evidence is under [`../reports/`](../reports/). Commands and caveats are in
-[`../RUNBOOK.md`](../RUNBOOK.md).
+The one-page results are in [`../../../RESULTS.md`](../../../RESULTS.md);
+detailed evidence is under [`../../../loadtest/reports/`](../../../loadtest/reports/).
+Commands and caveats are in [`../../../loadtest/RUNBOOK.md`](../../../loadtest/RUNBOOK.md).
 
 ## Architecture
 
