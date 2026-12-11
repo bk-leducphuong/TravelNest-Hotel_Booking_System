@@ -12,6 +12,7 @@ ARGS ?=
 	loadtest-soak loadtest-spike loadtest-recovery \
 	loadtest-hold-expiry loadtest-financial-fixtures loadtest-refund \
 	loadtest-refund-case loadtest-payout-fixtures loadtest-payout loadtest-provider \
+	loadtest-hold-scan loadtest-payout-batch-fixtures loadtest-payout-cases loadtest-stripe-check \
 	loadtest-observe-deployment loadtest-traffic-spread \
 	load-test-read load-test-booking
 
@@ -238,6 +239,32 @@ loadtest-payout:
 	@node ./loadtest/scripts/run-payout.mjs --fixture "$(FIXTURE)" \
 		$(if $(MODE),--mode "$(MODE)") $(if $(CONCURRENCY),--concurrency "$(CONCURRENCY)") \
 		$(if $(LIMIT),--limit "$(LIMIT)") $(ARGS)
+
+# Competing scans: add real scan-expired-holds jobs to the worker queue.
+loadtest-hold-scan:
+	@node ./loadtest/scripts/trigger-hold-scan.mjs \
+		$(if $(COUNT),--count "$(COUNT)") $(if $(ENV_FILE),--env-file "$(ENV_FILE)") $(ARGS)
+
+# Multi-hotel payout fixtures and the P6 concurrency/reconciliation cases.
+loadtest-payout-batch-fixtures:
+	@node ./loadtest/scripts/prepare-payout-batch-fixtures.mjs \
+		--run-id "$(RUN_ID)" --out-dir "$(OUT_DIR)" \
+		--provider-url "$(PROVIDER_URL)" --provider-journal "$(PROVIDER_JOURNAL)" \
+		$(if $(HOTELS),--hotels "$(HOTELS)") \
+		$(if $(BOOKINGS_PER_HOTEL),--bookings-per-hotel "$(BOOKINGS_PER_HOTEL)") \
+		$(if $(MYSQL_ENV_FILE),--mysql-env-file "$(MYSQL_ENV_FILE)") $(ARGS)
+
+loadtest-payout-cases:
+	@node ./loadtest/scripts/run-payout-cases.mjs \
+		--fixtures "$(FIXTURES)" --case "$(or $(CASE),all)" \
+		$(if $(OUT_DIR),--out-dir "$(OUT_DIR)") \
+		$(if $(PROVIDER_URL),--provider-url "$(PROVIDER_URL)") \
+		$(if $(CONCURRENCY),--concurrency "$(CONCURRENCY)") \
+		$(if $(MYSQL_ENV_FILE),--mysql-env-file "$(MYSQL_ENV_FILE)") $(ARGS)
+
+# Real Stripe test mode, explicit opt-in, $1 maximum.
+loadtest-stripe-check:
+	@LOADTEST_STRIPE_TEST_MODE=1 node ./loadtest/scripts/check-stripe-test-mode.mjs $(ARGS)
 
 # Lab provider simulator. It refuses to start without the explicit opt-in below.
 loadtest-provider:

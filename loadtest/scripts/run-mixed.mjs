@@ -32,6 +32,8 @@ function usage(message) {
   process.stderr.write(
     "usage: run-mixed.mjs --target local [--browsing-rate 20] [--browsing-duration 10m]\n" +
       "         [--hold-expiry-fixture FILE --count N | --rate N --duration 60s]\n" +
+      "         [--mysql-env-file FILE] [--token TOKEN] [--deadline-seconds 300]\n" +
+      "         [--fault-command SHELL] [--fault-action TEXT] [--fault-target TEXT]\n" +
       "         [--refund-fixture FILE] [--parent-id ID] [--dry-run]\n",
   );
   process.exitCode = 2;
@@ -124,6 +126,22 @@ if (holdFixture && flags["no-hold-expiry"] !== true) {
       ...(flags.rate ? ["--rate", String(flags.rate)] : []),
       ...(flags.duration ? ["--duration", String(flags.duration)] : []),
       ...(flags["base-url"] ? ["--base-url", flags["base-url"]] : []),
+      ...(flags["mysql-env-file"]
+        ? ["--mysql-env-file", flags["mysql-env-file"]]
+        : []),
+      ...(flags.token ? ["--token", flags.token] : []),
+      ...(flags["deadline-seconds"]
+        ? ["--deadline-seconds", String(flags["deadline-seconds"])]
+        : []),
+      ...(flags["fault-command"]
+        ? ["--fault-command", flags["fault-command"]]
+        : []),
+      ...(flags["fault-action"]
+        ? ["--fault-action", flags["fault-action"]]
+        : []),
+      ...(flags["fault-target"]
+        ? ["--fault-target", flags["fault-target"]]
+        : []),
     ],
   });
 }

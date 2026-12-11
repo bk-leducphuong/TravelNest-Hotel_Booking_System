@@ -74,5 +74,6 @@ DELETE ik FROM idempotency_keys ik
 DROP TEMPORARY TABLE IF EXISTS tmp_fixture_bookings;
 
 DELETE FROM room_inventory WHERE room_id = '__ROOM_ID__';
+DELETE FROM hotel_cancellation_rules WHERE hotel_id = '__HOTEL_ID__';
 DELETE FROM rooms WHERE id = '__ROOM_ID__' AND hotel_id = '__HOTEL_ID__';
 DELETE FROM hotels WHERE id = '__HOTEL_ID__' AND name = '__MARKER__';

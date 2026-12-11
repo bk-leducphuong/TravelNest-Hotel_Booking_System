@@ -68,6 +68,12 @@ export function validatePayoutFixture(value) {
       bad(`bookings[${index}].amount must be positive`);
     }
     if (
+      booking?.netAmount !== undefined &&
+      (typeof booking.netAmount !== "number" || !(booking.netAmount > 0))
+    ) {
+      bad(`bookings[${index}].netAmount must be positive when present`);
+    }
+    if (
       typeof booking?.currency !== "string" ||
       booking.currency.length !== 3
     ) {
@@ -91,6 +97,9 @@ export function validatePayoutFixture(value) {
       bookings: bookings.map((booking) => ({
         id: booking.id,
         amount: booking.amount,
+        ...(booking.netAmount !== undefined
+          ? { netAmount: booking.netAmount }
+          : {}),
         currency: booking.currency.toUpperCase(),
       })),
       createdAt: value.createdAt ?? null,

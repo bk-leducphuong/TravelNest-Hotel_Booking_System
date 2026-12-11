@@ -33,9 +33,12 @@ export function verifyPayoutRun({
   payoutItems = [],
   journal = [],
   ledgerEntries = [],
+  expectedPending = [],
 } = {}) {
   const checks = [];
   const unresolved = [];
+  const pendingExpected = [];
+  const expectedPendingIds = new Set(expectedPending);
   const itemsByBooking = new Map();
   for (const item of payoutItems) {
     if (!itemsByBooking.has(item.booking_id))
@@ -70,6 +73,23 @@ export function verifyPayoutRun({
             .map(([bookingId, items]) => `${bookingId} (${items.length})`)
             .join(", ")}`,
   });
+
+  for (const booking of expectedBookings) {
+    if (booking.netAmount === undefined) continue;
+    const items = itemsByBooking.get(booking.id) ?? [];
+    checks.push({
+      id: `booking-net-amount-${booking.id}`,
+      ok:
+        items.length === 1 &&
+        moneyEqual(items[0].net_amount, booking.netAmount),
+      message:
+        items.length === 1 && moneyEqual(items[0].net_amount, booking.netAmount)
+          ? null
+          : `booking ${booking.id} expected net ${booking.netAmount}, observed ${
+              items.length === 1 ? items[0].net_amount : `${items.length} items`
+            }`,
+    });
+  }
 
   for (const payout of payouts) {
     const items = payoutItems.filter((item) => item.payout_id === payout.id);
@@ -153,11 +173,19 @@ export function verifyPayoutRun({
         });
       }
     } else if (["pending", "processing"].includes(payout.status)) {
-      unresolved.push({
-        payoutId: payout.id,
-        status: payout.status,
-        reason: "payout has not settled",
-      });
+      if (expectedPendingIds.has(payout.id)) {
+        pendingExpected.push({
+          payoutId: payout.id,
+          status: payout.status,
+          reason: "payout is expected to remain reserved",
+        });
+      } else {
+        unresolved.push({
+          payoutId: payout.id,
+          status: payout.status,
+          reason: "payout has not settled",
+        });
+      }
     } else if (payout.status === "failed") {
       checks.push({
         id: `payout-failure-attributed-${payout.id}`,
@@ -206,6 +234,7 @@ export function verifyPayoutRun({
     ok: failed.length === 0 && unresolved.length === 0,
     checks,
     unresolved,
+    expectedPending: pendingExpected,
     summary: {
       expectedBookings: expectedBookings.length,
       payouts: payouts.length,

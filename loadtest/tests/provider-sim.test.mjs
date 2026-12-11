@@ -170,6 +170,45 @@ test("a lost acceptance remains durable and retrievable after a retry or restart
   await restarted.close();
 });
 
+test("accept-then-error persists the effect and returns a non-retryable 500", async () => {
+  const { simulator, base } = await start({
+    scenario: {
+      transfers: { byScenario: { lost: "accept-then-error" } },
+    },
+  });
+
+  const account = await (
+    await post(base, "/v1/accounts", { type: "express", country: "US" })
+  ).json();
+  const form = {
+    amount: "100",
+    currency: "usd",
+    destination: account.id,
+    "metadata[payout_id]": "payout-1",
+    "metadata[sim_scenario]": "lost",
+  };
+
+  const first = await post(base, "/v1/transfers", form, { key: "payout-key" });
+  assert.equal(first.status, 500);
+  assert.equal((await first.json()).error.code, "simulated_lost_response");
+  assert.equal(simulator.store.list("transfers").length, 1);
+
+  const retry = await post(base, "/v1/transfers", form, { key: "payout-key" });
+  assert.equal(retry.status, 200);
+  assert.equal(
+    (await retry.json()).id,
+    simulator.store.list("transfers")[0].id,
+  );
+
+  const journal = await (await fetch(`${base}/__journal`)).json();
+  const effect = journal.data.find(
+    (entry) => entry.kind === "effect" && entry.objectType === "transfer",
+  );
+  assert.equal(effect.outcome, "accepted-lost-response");
+
+  await simulator.close();
+});
+
 test("deterministic faults fail before acceptance without creating an effect", async () => {
   const { simulator, base } = await start({
     scenario: {

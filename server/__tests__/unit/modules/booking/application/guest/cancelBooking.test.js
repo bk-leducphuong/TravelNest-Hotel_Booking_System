@@ -161,3 +161,22 @@ it('records unpaid cancellations without a provider obligation', async () => {
   );
   expect(payment.createCancellationRefund).not.toHaveBeenCalled();
 });
+it('retries a deadlocked cancellation transaction once and records the attempt', async () => {
+  const issued = await quote();
+  const success = sequelize.transaction.getMockImplementation();
+  let calls = 0;
+  sequelize.transaction.mockImplementation(async (callback) => {
+    calls += 1;
+    if (calls === 1) {
+      const error = new Error('Deadlock found when trying to get lock');
+      error.original = { code: 'ER_LOCK_DEADLOCK', errno: 1213 };
+      throw error;
+    }
+    return success(callback);
+  });
+
+  const result = await cancelBooking('b1', 'u1', { quoteId: issued.quoteId });
+  expect(result).toMatchObject({ status: 'cancelled', transactionAttempts: 2 });
+  expect(calls).toBe(2);
+  sequelize.transaction.mockImplementation(success);
+});

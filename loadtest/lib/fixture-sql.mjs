@@ -75,6 +75,7 @@ export function renderPrepareFixtureSql(fixture, totalRooms, template) {
     .replaceAll('__MARKER__', marker)
     .replaceAll('__HOTEL_ID__', hotelId)
     .replaceAll('__ROOM_ID__', roomId)
+    .replaceAll('__RULE_ID__', roomId)
     .replaceAll('__CHECK_IN__', checkIn)
     .replaceAll('__CHECK_OUT__', checkOut)
     .replaceAll('__TOTAL_ROOMS__', String(rooms))

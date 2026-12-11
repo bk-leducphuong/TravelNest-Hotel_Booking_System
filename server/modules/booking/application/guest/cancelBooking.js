@@ -8,31 +8,68 @@ const { assertTransition, requiresInventoryRelease } = require('../../domain/boo
 const { cancellationContext, calculateQuote } = require('./cancellationQuote');
 
 /** Booking lock serializes guest/admin cancellation with payment confirmation and expiry. */
-async function cancelBooking(
+const DEADLOCK_RETRY_LIMIT = 3;
+
+function isRetryableTransactionError(error) {
+  const code = error?.original?.code;
+  return (
+    code === 'ER_LOCK_DEADLOCK' ||
+    code === 'ER_LOCK_WAIT_TIMEOUT' ||
+    error?.original?.errno === 1213 ||
+    error?.original?.errno === 1205
+  );
+}
+
+function retryDelayMs() {
+  return 50 + Math.floor(Math.random() * 150);
+}
+
+async function cancelBooking(bookingId, userId, options = {}) {
+  let attempt = 0;
+  for (;;) {
+    attempt += 1;
+    try {
+      const result = await sequelize.transaction((transaction) =>
+        cancelBookingInTransaction(bookingId, userId, options, transaction)
+      );
+      return { ...result, transactionAttempts: attempt };
+    } catch (error) {
+      // A deadlock/lock-wait rolls the transaction back completely. Retrying is
+      // safe and keeps one intended cancellation from surfacing as a 500 under
+      // concurrent cancellations that share a hotel balance.
+      if (attempt >= DEADLOCK_RETRY_LIMIT || !isRetryableTransactionError(error)) {
+        throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs()));
+    }
+  }
+}
+
+async function cancelBookingInTransaction(
   bookingId,
   userId,
-  { quoteId, admin = false, reason, refundAmount, actorUserId = userId, requestId } = {}
+  { quoteId, admin = false, reason, refundAmount, actorUserId = userId, requestId } = {},
+  transaction
 ) {
-  return sequelize.transaction(async (transaction) => {
-    const booking = await cancellationContext(bookingId, userId, transaction);
-    if (booking.status === 'cancelled') {
-      if (!booking.cancellation_decision)
-        throw new ApiError(409, 'BOOKING_ALREADY_CANCELLED', 'Booking is already cancelled');
-      const decision = booking.cancellation_decision;
-      const refund = decision.refundId
-        ? await paymentModule().getCancellationRefund(decision.refundId, { transaction })
-        : null;
-      return {
-        bookingId,
-        bookingCode: booking.booking_code,
-        status: 'cancelled',
-        refundProcessed: false,
-        refund,
-        cancellationPolicy: decision.quote,
-        decision,
-        idempotentReplay: true,
-      };
-    }
+  const booking = await cancellationContext(bookingId, userId, transaction);
+  if (booking.status === 'cancelled') {
+    if (!booking.cancellation_decision)
+      throw new ApiError(409, 'BOOKING_ALREADY_CANCELLED', 'Booking is already cancelled');
+    const decision = booking.cancellation_decision;
+    const refund = decision.refundId
+      ? await paymentModule().getCancellationRefund(decision.refundId, { transaction })
+      : null;
+    return {
+      bookingId,
+      bookingCode: booking.booking_code,
+      status: 'cancelled',
+      refundProcessed: false,
+      refund,
+      cancellationPolicy: decision.quote,
+      decision,
+      idempotentReplay: true,
+    };
+  }
     assertTransition(booking.status, 'cancelled');
     const { quote, policy, payment, remaining } = await calculateQuote(booking, transaction);
     const issued = booking.cancellation_quote;
@@ -153,7 +190,6 @@ async function cancelBooking(
       decision,
       message: 'Booking cancelled; any eligible refund is queued',
     };
-  });
 }
 
 module.exports = { cancelBooking };
