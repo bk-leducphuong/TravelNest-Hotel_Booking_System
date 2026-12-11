@@ -1125,7 +1125,7 @@ The read-only evidence viewer is static and does not start tests:
 
 ```bash
 make loadtest-dashboard-build   # rebuild loadtest/dashboard/data/dashboard.json
-make loadtest-dashboard         # rebuild + serve http://127.0.0.1:4173/
+make loadtest-dashboard         # serve the committed dataset at http://127.0.0.1:4173/
 ```
 
 It reads local runs from `loadtest/results/` plus curated P2/P1 VM data from

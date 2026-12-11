@@ -92,7 +92,8 @@ make loadtest-dashboard
 # http://127.0.0.1:4173/
 ```
 
-It builds `loadtest/dashboard/data/dashboard.json` from the local run artifacts
-and the curated P2/P1 VM report data. It does not run tests. See
+The served dataset is committed. After new runs, refresh it with
+`make loadtest-dashboard-build`; the builder reads the local run artifacts and
+the curated P2/P1 VM report data. It does not run tests. See
 `loadtest/dashboard/README.md` for the data sources, refresh steps and design
 rules.

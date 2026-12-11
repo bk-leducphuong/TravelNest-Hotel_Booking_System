@@ -272,7 +272,6 @@ loadtest-dashboard-build:
 	@node ./loadtest/dashboard/build-dashboard.mjs $(ARGS)
 
 loadtest-dashboard:
-	@node ./loadtest/dashboard/build-dashboard.mjs
 	@node ./loadtest/dashboard/serve.mjs
 
 # Lab provider simulator. It refuses to start without the explicit opt-in below.

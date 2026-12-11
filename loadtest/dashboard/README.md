@@ -10,14 +10,16 @@ from committed reports and local run artifacts.
 # from the repository root
 make loadtest-dashboard
 # or:
-node loadtest/dashboard/build-dashboard.mjs
 node loadtest/dashboard/serve.mjs
 ```
 
 Open <http://127.0.0.1:4173/>.
 
-`make loadtest-dashboard-build` only rebuilds `data/dashboard.json`.
-`make loadtest-dashboard-serve` rebuilds and serves.
+`make loadtest-dashboard` serves the committed `data/dashboard.json`.
+`make loadtest-dashboard-build` refreshes it from the local runs and curated
+inputs. The served dataset is committed so a fresh clone works immediately; do
+not rebuild on a clone that does not have the raw runs unless you intend to
+replace the local-run tables with `missing`.
 
 Do not open `index.html` with `file://`; browsers block the `fetch` of
 `data/dashboard.json`. The tiny `serve.mjs` exists so no extra dependency is
