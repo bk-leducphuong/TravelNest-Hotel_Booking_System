@@ -6,8 +6,7 @@ Production capacity execution is still **outside this pass** and blocked on the
 approval block in
 [`2026-12-10-production-capacity-plan.md`](./2026-12-10-production-capacity-plan.md).
 
-**Branches** `master` `d0aa6f99`, `develop` `e8661f76` (plus the documentation
-follow-up commit listed at the end).
+**Branches** `master` `67612ee2`, `develop` `a6ba3a2e`.
 
 ## What this pass added
 
@@ -79,8 +78,9 @@ follow-up commit listed at the end).
 
 ## Commits and artifacts
 
-- `master` `d0aa6f99` — P3–P7 suites, worker telemetry capture, deadlock retry.
-- `develop` `e8661f76` — merge of the same work.
+- `master` `67612ee2` — P3–P7 suites, worker telemetry capture, deadlock retry,
+  P1 VM telemetry and the final completion report.
+- `develop` `a6ba3a2e` — merge of the same work.
 - Reports: `2026-12-11-p3-stripe-test-mode.md`, `-p4-worker-recovery.md`,
   `-p6-payout-suite.md`, `-p7-mixed-workload.md`.
 - Raw runs are gitignored under `loadtest/results/`; the committed reports cite
