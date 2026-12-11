@@ -1,5 +1,14 @@
 # Load-test program audit and coverage (P0)
 
+> **Post-implementation update (2026-12-11):** the gaps recorded below are
+> closed. See
+> [`2026-12-11-program-completion.md`](./2026-12-11-program-completion.md) for
+> the final checklist and evidence: real Stripe test mode, hold cohorts with
+> restart/competing scans, payout concurrency/reconciliation, mixed
+> browsing+hold+refund verification, worker telemetry in capacity runs, and the
+> cancellation deadlock fix. This file remains the historical start-of-program
+> audit and is not rewritten.
+
 > This audit records the state **at the start of the P1–P7 implementation**.
 > Later code slices (telemetry completion, analysis artifacts, provider
 > simulator, hold-expiry and refund suites) are recorded in

@@ -40,7 +40,7 @@ so cases in one schema cannot consume another case's balance.
 | `contention` | 2 payouts from one hotel processed concurrently, then an extra manual payout | both settled; the extra payout was rejected `PAYOUT_BALANCE_RESERVED` | pass |
 | `refund-race` | 2 payouts generated, then a $100 pending refund obligation | 0 paid; both claims rejected `PAYOUT_BALANCE_RESERVED`; refund retained; no transfer/ledger effects | pass |
 
-Batch generation processed 2 payouts / 8 bookings in 95 ms (component timing;
+Batch processing settled 2 payouts / 8 bookings in 95 ms (component timing;
 this is not a capacity or admin-latency result). Across the suite the verifier
 saw **9 paid payouts and exactly 9 transfer effects**, with one idempotency key
 per effect and no unmatched, duplicate or mispriced effects.

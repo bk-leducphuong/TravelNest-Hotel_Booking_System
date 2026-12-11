@@ -36,3 +36,17 @@ A report is written when a question is answered, not after every run. Use
 
 `summary.json` embeds the raw k6 data under `raw`, so a threshold can be
 re-derived later without re-running anything.
+
+## Current program reports
+
+| Report | Question |
+| --- | --- |
+| [`2026-12-11-program-completion.md`](./2026-12-11-program-completion.md) | Final 12-item checklist and evidence map |
+| [`2026-12-11-p1-vm-telemetry.md`](./2026-12-11-p1-vm-telemetry.md) | VM capacity run with API, worker, MySQL and generator telemetry |
+| [`2026-12-11-p3-stripe-test-mode.md`](./2026-12-11-p3-stripe-test-mode.md) | Real Stripe test-mode request shapes and idempotency |
+| [`2026-12-11-p4-worker-recovery.md`](./2026-12-11-p4-worker-recovery.md) | Hold cohorts, drain, restart, competing scans, mixed browsing |
+| [`2026-12-11-p6-payout-suite.md`](./2026-12-11-p6-payout-suite.md) | Payout batches, races, lost response, restart, refund contention |
+| [`2026-12-11-p7-mixed-workload.md`](./2026-12-11-p7-mixed-workload.md) | Browsing + holds + refunds under one parent run |
+| [`2026-12-10-p7-endurance-soak.md`](./2026-12-10-p7-endurance-soak.md) | Two-hour soaks and MySQL analytics contention |
+| [`2026-12-10-production-capacity-plan.md`](./2026-12-10-production-capacity-plan.md) | Production run plan; approval block unsigned |
+| [`2026-12-08-p2-vm-discovery.md`](./2026-12-08-p2-vm-discovery.md) | A–D boundaries, MySQL tuning and the 120/s pool matrix |

@@ -105,7 +105,9 @@ attached=()
 if [[ ${#attached[@]} -gt 0 ]]; then
   node "$REPO/loadtest/scripts/attach-telemetry.mjs" --run-dir "$out" "${attached[@]}" || true
   node "$REPO/loadtest/scripts/run-verdict.mjs" --run-dir "$out" >/dev/null 2>&1 || true
-  node "$REPO/loadtest/scripts/summarize-telemetry.mjs" --run-dir "$out" "${attached[@]}" \
+  summary_inputs=("${attached[@]}")
+  [[ -f "$out/generator.jsonl" ]] && summary_inputs+=("$out/generator.jsonl")
+  node "$REPO/loadtest/scripts/summarize-telemetry.mjs" --run-dir "$out" "${summary_inputs[@]}" \
     > "$out/telemetry-summary.md" 2>/dev/null || true
 fi
 
