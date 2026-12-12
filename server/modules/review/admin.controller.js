@@ -1,0 +1,78 @@
+const { listReviews, getReview, getReviewSummary } = require('./services/admin-reviews.service');
+
+const { setReviewStatus } = require('./services/setReviewStatus');
+const { replyToReview, updateReply, deleteReply } = require('./services/replyToReview');
+
+const listReviewsHandler = async (req, res) => {
+  const result = await listReviews({
+    ...req.query,
+    hotelId: req.hotelContext?.hotelId || req.query.hotelId,
+  });
+
+  res.status(200).json({
+    data: result.reviews,
+    meta: { page: result.page, limit: result.limit, total: result.total },
+  });
+};
+
+const getReviewHandler = async (req, res) => {
+  const review = await getReview(req.params.reviewId);
+
+  res.status(200).json({ data: review });
+};
+
+const getReviewSummaryHandler = async (req, res) => {
+  const summary = await getReviewSummary(req.query.hotelId);
+
+  res.status(200).json({ data: summary });
+};
+
+const setReviewStatusHandler = async (req, res) => {
+  const result = await setReviewStatus(req.params.reviewId, {
+    status: req.body.status,
+    reason: req.body.reason,
+    actorUserId: req.user.id,
+    requestId: req.id,
+  });
+
+  res.status(200).json({ data: result });
+};
+
+const replyToReviewHandler = async (req, res) => {
+  const result = await replyToReview(req.params.reviewId, {
+    reply: req.body.reply,
+    actorUserId: req.user.id,
+    requestId: req.id,
+  });
+
+  res.status(201).json({ data: result });
+};
+
+const updateReplyHandler = async (req, res) => {
+  const result = await updateReply(req.params.reviewId, {
+    reply: req.body.reply,
+    actorUserId: req.user.id,
+    requestId: req.id,
+  });
+
+  res.status(200).json({ data: result });
+};
+
+const deleteReplyHandler = async (req, res) => {
+  const result = await deleteReply(req.params.reviewId, {
+    actorUserId: req.user.id,
+    requestId: req.id,
+  });
+
+  res.status(200).json({ data: result });
+};
+
+module.exports = {
+  listReviewsHandler,
+  getReviewHandler,
+  getReviewSummaryHandler,
+  setReviewStatusHandler,
+  replyToReviewHandler,
+  updateReplyHandler,
+  deleteReplyHandler,
+};

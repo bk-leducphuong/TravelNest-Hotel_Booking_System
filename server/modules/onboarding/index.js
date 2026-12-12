@@ -1,5 +1,5 @@
-const joinService = require('./application/join.service');
-const joinRoutes = require('./api/join.routes');
+const joinService = require('./services/join.service');
+const joinRoutes = require('./join.routes');
 
 /**
  * Onboarding module - public interface.
@@ -8,7 +8,7 @@ const joinRoutes = require('./api/join.routes');
  * the hotel/room/inventory through the catalog and inventory public APIs.
  */
 module.exports = {
-  // HTTP edge (mounted by routes/v1/index.js).
+  // HTTP edge (mounted by routes/index.js).
   joinRoutes,
 
   // Join use-cases (join.service.js).

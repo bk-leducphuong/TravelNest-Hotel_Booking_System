@@ -9,8 +9,8 @@ require('dotenv').config({
 });
 
 const { v4: uuidv4 } = require('uuid');
-const db = require('@models');
-const hotelViewEventRepository = require('./repositories/hotel_view_event.repository');
+const db = require('@platform/database');
+const hotelViewEventRepository = require('./hotel_view_event.repository');
 
 function getArg(name, fallback) {
   const match = process.argv.find((arg) => arg.startsWith(`--${name}=`));

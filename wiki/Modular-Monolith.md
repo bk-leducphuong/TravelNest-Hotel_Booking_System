@@ -25,55 +25,65 @@ every other service's database. Instead:
 
 ## Layers
 
+All feature modules use the layout below. Routes, controllers and schemas are
+at the module root. Related small operations share a subject service; complex
+workflows keep separate files. Create subfolders only when needed. Tests mirror
+these paths under `server/__tests__/unit/modules/<name>/`, and other modules use
+the public `index.js` boundary.
+
 ```
 server/
-  bff/                     # edge layer (thin) - no domain business rules
-    admin/                 # admin channel -> /api/v1/admin/*
+  routes/                  # API mounts, admin mounts, admin session endpoint
   modules/                 # bounded contexts
     <module>/
-      domain/              # pure rules/state machines
-      application/         # use-cases (application/admin/* for back-office)
-      infrastructure/      # models + repositories + adapters
-      api/                 # routers/controllers/schemas
+      *.routes.js          # routers (guest/admin/webhook as needed)
+      *.controller.js      # thin HTTP handlers
+      *.schema.js          # Joi request validation
+      services/            # business operations, grouped by subject
+      rules/               # pure rules/state machines
+      repositories/        # database queries
+      models/              # Sequelize definitions
+      adapters/            # external integrations
       events/              # publishers/subscribers
       jobs/                # BullMQ queues + worker factories (only where needed)
       index.js             # PUBLIC interface - the only cross-module surface
-  platform/                # cross-cutting: events, audit, realtime, health, internal, validation
+  platform/                # auth, HTTP, database, logging, storage, events, realtime, health, metrics
   workers/                 # worker-process entrypoint (composition root)
-  models/                  # central registry that scans module/platform model dirs
-  shared utils: config, middlewares, utils, constants
+  shared/                  # pure code used across features
 ```
 
-Dependency direction (enforced by lint):
+Dependency direction:
 
 ```
-bff → module.application → module.domain → module.infrastructure
+routes → controllers → services → repositories → models
+                         ↓
+                       rules
 ```
 
-Cross-module access is **only** through `<module>/index.js` (or via events). The ESLint
-`no-restricted-imports` rule for `modules/**` blocks deep imports such as
-`@modules/booking/infrastructure/...`.
+Cross-module access is **only** through `<module>/index.js` (or via events).
+`yarn workspace @travelnest/server arch:check` is the authoritative CommonJS
+boundary check; ESLint also provides editor guidance. Do not import another
+module's internals, such as `@modules/booking/repositories/...`.
 
 ---
 
 ## Model registry
 
-`server/models/index.js` loads Sequelize models from:
+`server/platform/database/index.js` loads Sequelize models from:
 
-1. `server/models/*.model.js` (legacy/core), and
-2. `server/modules/*/infrastructure/models/*.model.js`,
-3. `server/platform/*/models/*.model.js`.
+1. `server/modules/*/models/*.model.js`, and
+2. `server/platform/*/models/*.model.js`.
 
 All models register on the same `db` object, so `db.reviews`, `db.<PascalCase>` and
 associations keep working. Modules can therefore own their tables without a central
 model file. Model files use **relative requires** (not `@` aliases) because the registry
-is also loaded by scripts that don't register aliases (`scripts/dump-schema.js`,
-`scripts/check-schema-drift.js`).
+is also loaded by scripts that don't register aliases (`scripts/database/dump-schema.js`,
+`scripts/checks/schema.js`).
 
-Module repositories reach this registry through the **`platform/database` seam**
-(`@platform/database`). Importing the legacy `@models` path from a module is a blocking
-architecture violation (`npm run arch:check`); `@models` remains the registry's own path,
-used by platform code, scripts and tests.
+Module repositories, scripts, and tests import the registry directly through
+`@platform/database` (or a relative path when aliases are not registered).
+Connection and CLI options live in the same folder. Retired aliases such as
+`@models` and `@config` are rejected by the architecture check.
 
 > Schema note: the schema is owned by **migrations**, not `sequelize.sync()`.
 > `infra/database/schema/baseline.sql` is the canonical DDL snapshot; the
@@ -114,9 +124,9 @@ loudly on failure. Every admin mutation in the modules writes an audit entry.
 
 ---
 
-## Admin BFF
+## Admin routing
 
-`bff/admin/index.js` mounts each module's admin router:
+`routes/admin.routes.js` mounts each module's admin router:
 
 ```js
 router.use('/reviews', reviewModule.adminRoutes);
@@ -127,8 +137,7 @@ router.use('/payouts', payoutModule.adminRoutes);
 ```
 
 Mounted at `/api/v1/admin`. Auth is Keycloak bearer (`authenticate`) plus per-route
-`requirePermission(...)` using the catalog in `constants/permissions.js`. The BFF must
-stay thin — it composes, it does not own rules.
+`requirePermission(...)` using the catalog in `platform/auth/permissions.js`. This router stays thin: it mounts feature routes and owns no business rules.
 
 ### Admin session & hotel context
 
@@ -140,19 +149,19 @@ Hotel-scoped routes use `requirePermission(perm, { requireHotelContext: true })`
 active hotel comes from the `X-Hotel-Id` header (or `hotelId` param/query/body); platform
 staff (`admin`/`support_agent`) may act globally, while owners/managers/staff are
 authorised from the **union of their global and hotel-role permissions**
-(`helpers/permission.helper.js`).
+(`platform/auth/permissions.js`).
 
 ---
 
 ## How to add a module
 
-1. Create `modules/<name>/` with `domain/ application/ infrastructure/ api/ events/ index.js`.
-2. Put tables/models under `infrastructure/models/` (registry picks them up).
+1. Create `modules/<name>/index.js`; add `services/`, `rules/`, `repositories/`, `models/`, `adapters/`, `events/`, and `jobs/` only as needed.
+2. Put model definitions under `models/` (registry picks them up).
 3. Expose only use-cases from `index.js`.
-4. Add `api/admin.routes.js` guarded by `requirePermission`.
-5. Mount it in `bff/admin/index.js`.
+4. Add `admin.routes.js` guarded by `requirePermission`.
+5. Mount it in `routes/admin.routes.js`.
 6. Emit/consume domain events; write audit entries for mutations.
-7. Add pure unit tests under `__tests__/unit/modules/<name>/domain/`.
+7. Add unit tests under `__tests__/unit/modules/<name>/`, mirroring the feature's folders.
 
 ---
 

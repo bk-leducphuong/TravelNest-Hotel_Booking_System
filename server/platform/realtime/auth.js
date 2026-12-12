@@ -1,6 +1,6 @@
-const logger = require('@config/logger.config');
-const ApiError = require('@utils/ApiError');
-const { ROLES } = require('@constants/roles');
+const logger = require('@platform/logging');
+const ApiError = require('@shared/ApiError');
+const { ROLES } = require('@platform/auth/roles');
 const {
   identity: identityService,
   extractUserRoles,
@@ -8,7 +8,7 @@ const {
   extractHotelRoles,
   hasHotelRole,
 } = require('@modules/identity');
-const { verifyJwt } = require('@utils/jwt.util');
+const { verifyJwt } = require('@platform/auth/jwt');
 
 function getSocketToken(socket) {
   const authToken = socket.handshake.auth?.token;

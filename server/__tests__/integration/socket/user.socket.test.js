@@ -4,7 +4,7 @@ const { Server } = require('socket.io');
 const Client = require('socket.io-client');
 
 // Mock dependencies
-jest.mock('@config/logger.config', () => ({
+jest.mock('@platform/logging', () => ({
   info: jest.fn(),
   warn: jest.fn(),
   error: jest.fn(),
@@ -12,7 +12,7 @@ jest.mock('@config/logger.config', () => ({
 }));
 
 // Mock models
-jest.mock('@models/index.js', () => ({
+jest.mock('@platform/database', () => ({
   Users: {
     findByPk: jest.fn(),
   },
@@ -23,7 +23,7 @@ jest.mock('@models/index.js', () => ({
   HotelUsers: {},
 }));
 
-const { Users } = require('@models/index.js');
+const { Users } = require('@platform/database');
 
 describe('User Socket Controller Integration Tests', () => {
   let httpServer;
@@ -487,3 +487,5 @@ describe('User Socket Controller Integration Tests', () => {
     });
   });
 });
+
+afterAll(require('../cleanup').closeAppResources);

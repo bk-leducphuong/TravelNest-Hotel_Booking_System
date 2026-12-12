@@ -1,0 +1,12 @@
+{
+  "$comment": "Architecture debt baseline for scripts/checks/architecture.js. Lower these numbers as debt is paid down; never raise them without review.",
+  "godFiles": {
+    "modules/identity/repositories/auth.repository.js": 404,
+    "modules/notification/rules/templates/en.js": 483,
+    "modules/notification/rules/templates/vi.js": 450,
+    "modules/notification/models/notification.model.js": 414,
+    "modules/payout/services/payout-transfer.service.js": 485,
+    "modules/payout/services/payout.service.js": 414,
+    "modules/payout/repositories/payout.repository.js": 416
+  }
+}

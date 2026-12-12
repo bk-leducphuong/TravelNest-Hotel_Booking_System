@@ -1,0 +1,39 @@
+flowchart LR
+  classDef root fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef view fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef group fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef node fill:#f8f9fa,stroke:#5f6368,color:#202124
+
+  App["app.vue<br/>ElConfigProvider · NuxtLayout<br/>NuxtPage · noindex meta"]:::root
+  Layout["layouts/default.vue<br/>sidebar · topbar<br/>quick search · language · account"]:::root
+
+  App --> Layout
+
+  Overview["Overview<br/>/"]:::view
+  Directory["Directory pages<br/>/hotels · /hotels/:hotelId<br/>/users · /users/:userId"]:::view
+  Finance["Finance pages<br/>/finance overview<br/>/finance/payments · refunds<br/>/finance/payouts · ledger"]:::view
+  Audit["Audit<br/>/audit"]:::view
+  AuthPages["Auth and fallback<br/>/login · /403<br/>/:slug(.*)*"]:::view
+
+  Layout --> Overview
+  Layout --> Directory
+  Layout --> Finance
+  Layout --> Audit
+  Layout --> AuthPages
+
+  Chrome["App chrome<br/>PlatformSidebar · QuickSearch<br/>LanguageSelect · account menu"]:::group
+  SharedUI["Shared UI<br/>PageHeader · SectionCard · StatCard<br/>StatusPill · ReadState<br/>ListFilters · ListPagination<br/>RecordDrawer · DetailFields"]:::group
+  Feature["Feature components<br/>DirectoryList<br/>FinanceRecords<br/>FinanceNav"]:::group
+  Composables["Composables<br/>usePlatformResource · usePagedList<br/>usePermissions · usePlatformNavigation<br/>useRequestVersion · usePlatformFormat"]:::group
+
+  Layout --> Chrome
+  Overview --> SharedUI
+  Overview --> Composables
+  Directory --> Feature
+  Directory --> SharedUI
+  Directory --> Composables
+  Finance --> Feature
+  Finance --> SharedUI
+  Finance --> Composables
+  Audit --> SharedUI
+  Audit --> Composables

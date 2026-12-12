@@ -2,7 +2,7 @@
 
 const {
   backfillConversations,
-} = require('../../../modules/messaging/application/backfillConversations');
+} = require('../../../modules/messaging/services/backfillConversations');
 
 /**
  * Create messaging threads for bookings that existed before the feature shipped.

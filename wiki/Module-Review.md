@@ -13,7 +13,7 @@ the [Modular Monolith](Modular-Monolith) pattern and the reference for the other
 | `review_helpful_votes` | Helpful votes (model present; API is a follow-up) |
 | `hotel_rating_summaries` | Rating projection owned by this module |
 
-Models live in `modules/review/infrastructure/models/` and are loaded by the
+Models live in `modules/review/models/` and are loaded by the
 [module-aware registry](Modular-Monolith#model-registry).
 
 ## Policy
@@ -26,7 +26,7 @@ published ⇄ hidden        (moderator)
 published | hidden ──► deleted   (terminal, soft delete)
 ```
 
-The state machine lives in `domain/review-status.js`; `assertTransition` rejects invalid
+The state machine lives in `rules/review-status.js`; `assertTransition` rejects invalid
 transitions with `409 INVALID_REVIEW_STATUS_TRANSITION`.
 
 Review eligibility is owned by the **Booking** module: the module calls
@@ -88,20 +88,21 @@ PATCH /api/v1/admin/reviews/:reviewId/status
 
 ```
 modules/review/
-  domain/review-status.js
-  domain/rating-summary.js
-  infrastructure/review.repository.js
-  infrastructure/rating-summary.repository.js
-  application/{createReview,listHotelReviews,listUserReviews,validateReviewEligibility,checkAlreadyReviewed,recomputeHotelRatingSummary}.js
-  application/admin/{listReviews,getReview,setReviewStatus,replyToReview,getReviewSummary}.js
-  api/{schemas,guest.controller,guest.routes,admin.controller,admin.routes}.js
+  admin.{schema,controller,routes}.js
+  guest.{controller,routes}.js
+  rules/{review-status,rating-summary}.js
+  repositories/{review.repository,rating-summary.repository}.js
+  services/admin-reviews.service.js
+  services/{createReview,listHotelReviews,listUserReviews,validateReviewEligibility,checkAlreadyReviewed,recomputeHotelRatingSummary}.js
+  services/{setReviewStatus,replyToReview}.js
+  models/
   events/subscribers.js
   index.js
 ```
 
 ## Tests
 
-`__tests__/unit/modules/review/domain/` — state machine and rating-projection math.
+`__tests__/unit/modules/review/rules/` — state machine and rating-projection math.
 
 ## Migrations
 

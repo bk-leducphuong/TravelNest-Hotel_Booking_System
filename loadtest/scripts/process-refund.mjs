@@ -40,8 +40,8 @@ process.env.NODE_ENV = process.env.NODE_ENV || "development";
 require(path.join(REPO_ROOT, "server/register-aliases"));
 const {
   processRefundAttempt,
-} = require("@modules/payment/application/admin/processRefundAttempt");
-const sequelize = require("@config/database.config");
+} = require("@modules/payment/services/processRefundAttempt");
+const sequelize = require("@platform/database/connection");
 
 try {
   const result = await processRefundAttempt({ refundId });

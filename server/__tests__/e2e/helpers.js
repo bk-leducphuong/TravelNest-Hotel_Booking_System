@@ -9,6 +9,40 @@
  */
 const axios = require('axios');
 
+/** Validate live-stack settings once, before starting any HTTP tests. */
+function assertE2EEnvironment(env = process.env) {
+  const required = [
+    'E2E_BASE_URL',
+    'E2E_KEYCLOAK_URL',
+    'E2E_KEYCLOAK_REALM',
+    'E2E_KEYCLOAK_CLIENT',
+    'E2E_USERNAME',
+    'E2E_PASSWORD',
+    'E2E_USERNAME_B',
+    'E2E_PASSWORD_B',
+  ];
+  const missing = required.filter((name) => !env[name]?.trim());
+  if (missing.length) {
+    throw new Error(
+      `Live E2E configuration is missing: ${missing.join(', ')}. ` +
+        'Configure server/.env.development or E2E_* environment variables. ' +
+        'Use test:integration for disposable Testcontainers tests.'
+    );
+  }
+
+  for (const name of ['E2E_BASE_URL', 'E2E_KEYCLOAK_URL']) {
+    let url;
+    try {
+      url = new URL(env[name]);
+    } catch {
+      throw new Error(`${name} must be an absolute HTTP(S) URL`);
+    }
+    if (!['http:', 'https:'].includes(url.protocol)) {
+      throw new Error(`${name} must be an absolute HTTP(S) URL`);
+    }
+  }
+}
+
 const BASE_URL = () => process.env.E2E_BASE_URL;
 const KC = () => ({
   url: process.env.E2E_KEYCLOAK_URL,
@@ -134,6 +168,7 @@ async function freshHold(token) {
       return {
         context,
         holdId: lastResponse.data.data.holdId,
+        hold: lastResponse.data.data,
         client: api(token),
       };
     }
@@ -176,10 +211,73 @@ async function confirmPaymentIntent(paymentIntentId, { paymentMethod = 'pm_card_
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       timeout: 20000,
+      // Never route the provider call through a developer HTTP(S) proxy: many
+      // local proxies reject CONNECT to api.stripe.com with an opaque 501.
+      proxy: false,
       validateStatus: () => true,
     }
   );
   return res;
+}
+
+/**
+ * Fetch the guest cancellation quote. The real client shows this quote and then
+ * cancels with its `quoteId`; the API rejects a cancellation without one.
+ */
+function getCancellationQuote(client, bookingId) {
+  return client.get(`/bookings/${bookingId}/cancellation-quote`);
+}
+
+/**
+ * Cancel through the quote contract and return both responses so callers can
+ * assert the quote and the cancellation independently.
+ */
+async function cancelBookingWithQuote(client, bookingId) {
+  const quote = await getCancellationQuote(client, bookingId);
+  const quoteId = quote.data && quote.data.data && quote.data.data.quoteId;
+  if (!quoteId) return { quote, cancel: null, quoteId: null };
+
+  const cancel = await client.delete(`/bookings/${bookingId}`, {
+    data: { quoteId },
+    headers: { 'Idempotency-Key': quoteId },
+  });
+  return { quote, cancel, quoteId };
+}
+
+/**
+ * Find an active hold the legacy `POST /payments` endpoint accepts: prepay and
+ * without an automatic promotion. Ineligible holds are released immediately so
+ * the endpoint's "first active hold" lookup cannot pick them.
+ */
+async function freshLegacyPayableHold(token) {
+  const client = api(token);
+
+  // POST /payments charges the user's first active hold, so clear any stale
+  // holds from earlier runs first. These are the test guest's own holds.
+  const active = await client.get('/hold');
+  const activeHolds = (active.data && active.data.data) || [];
+  await Promise.all(
+    activeHolds.map((hold) => client.delete(`/hold/${hold.id || hold.holdId}`))
+  );
+
+  let last;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const fresh = await freshHold(token);
+    const hold = await client.get(`/hold/${fresh.holdId}`);
+    const data = hold.data.data;
+    const breakdown =
+      typeof data.price_breakdown === 'string'
+        ? JSON.parse(data.price_breakdown)
+        : data.price_breakdown || {};
+    const payable =
+      breakdown.paymentPolicy?.mode !== 'pay_at_property' &&
+      !breakdown.promotion?.id &&
+      Number(data.discount_amount || 0) === 0;
+    if (payable) return fresh;
+    await client.delete(`/hold/${fresh.holdId}`);
+    last = { holdId: fresh.holdId, breakdown, discount: data.discount_amount };
+  }
+  throw new Error(`No legacy-payable hold found (last: ${JSON.stringify(last)})`);
 }
 
 /** Read `status` from a GET /bookings/:id response, tolerating a couple of shapes. */
@@ -204,6 +302,7 @@ async function waitForBookingStatus(client, bookingId, predicate, { timeoutMs = 
 }
 
 module.exports = {
+  assertE2EEnvironment,
   BASE_URL,
   KC,
   GUEST_A,
@@ -219,6 +318,9 @@ module.exports = {
   createBooking,
   paymentIntentIdFromSecret,
   confirmPaymentIntent,
+  getCancellationQuote,
+  cancelBookingWithQuote,
+  freshLegacyPayableHold,
   bookingStatusOf,
   waitForBookingStatus,
 };

@@ -1,0 +1,37 @@
+flowchart TB
+  classDef client fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef edge fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef runtime fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef external fill:#fce8e6,stroke:#d93025,color:#202124
+  classDef dev fill:#f8f9fa,stroke:#5f6368,color:#202124,stroke-dasharray: 5 5
+
+  subgraph Browser["Platform staff browser"]
+    SPA["Platform SPA<br/>Nuxt 4 · Vue 3 · Pinia<br/>Element Plus · Tailwind · i18n"]
+    Shell["Nitro SPA shell<br/>ssr:false · noindex"]
+  end
+
+  CF["Cloudflare<br/>DNS · TLS · WAF"]:::edge
+
+  subgraph Prod["Production — k3s"]
+    Ing["Traefik Ingress<br/>superadmin.trestay.com<br/>superadmin.deployserver.work"]:::runtime
+    Nitro["Nuxt/Nitro server pod<br/>node .output/server/index.mjs<br/>port 3000"]:::runtime
+    API["Express API<br/>/api/v1/superadmin/*<br/>read-only platform endpoints"]:::runtime
+  end
+
+  subgraph Dev["Local development"]
+    DevNuxt["nuxt dev<br/>localhost:8100"]:::dev
+    DevAPI["API<br/>localhost:3000"]:::dev
+  end
+
+  KC["Keycloak<br/>realm travelnest<br/>client travelnest-superadmin"]:::external
+
+  SPA --> CF
+  Shell --> CF
+  CF --> Ing --> Nitro
+  Nitro -->|"SPA shell + _nuxt assets"| SPA
+
+  DevNuxt -->|"dev bundle"| SPA
+  SPA -.->|"cross-origin calls"| DevAPI
+
+  SPA -->|"HTTPS API calls<br/>Bearer only · no X-Hotel-Id"| API
+  SPA -->|"OIDC auth code + PKCE"| KC

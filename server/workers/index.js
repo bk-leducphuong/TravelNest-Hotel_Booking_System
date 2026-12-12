@@ -1,8 +1,8 @@
 require('../register-aliases');
 
 const http = require('http');
-const logger = require('@config/logger.config');
-const redisClient = require('@config/redis.config');
+const logger = require('@platform/logging');
+const redisClient = require('@platform/redis');
 const { configureRealtimePublisher } = require('@platform/realtime/publisher');
 const { createRedisEmitterTransport } = require('@platform/realtime/transports/redis-emitter');
 const { jobs } = require('@modules/booking');

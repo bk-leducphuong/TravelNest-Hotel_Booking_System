@@ -9,7 +9,7 @@
 
 const db = require('@platform/database');
 const { uuidv7 } = require('uuidv7');
-const holdService = require('@modules/booking/application/hold.service');
+const holdService = require('@modules/booking/services/hold.service');
 
 const CHECK_IN = '2999-03-01';
 const CHECK_OUT = '2999-03-03';
@@ -74,9 +74,7 @@ async function inventoryRows() {
   return db.room_inventory.findAll({ where: { room_id: room.id }, order: [['date', 'ASC']] });
 }
 
-afterAll(async () => {
-  await db.sequelize.close();
-});
+afterAll(async () => {});
 
 it('ten concurrent guests cannot hold the last room', async () => {
   await seedInventory(1);
@@ -135,3 +133,5 @@ it('releasing a hold twice decrements held inventory exactly once', async () => 
   const stored = await db.holds.findByPk(created.holdId);
   expect(stored.status).toBe('released');
 });
+
+afterAll(require('./cleanup').closeAppResources);

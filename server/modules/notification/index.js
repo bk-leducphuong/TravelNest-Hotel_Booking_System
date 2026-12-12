@@ -1,17 +1,20 @@
-const { getNotifications } = require('./application/getNotifications');
-const { markNotificationAsRead } = require('./application/markNotificationAsRead');
-const { markAllNotificationsAsRead } = require('./application/markAllNotificationsAsRead');
-const { getUnreadCount } = require('./application/getUnreadCount');
-const { getStatistics } = require('./application/getStatistics');
-const { sendPayoutNotification } = require('./application/sendPayoutNotification');
-const { createFromEvent } = require('./application/createFromEvent');
-const { scheduleReminders } = require('./application/scheduleReminders');
-const { processInboundEvents } = require('./application/processInboundEvents');
-const { deliverPending } = require('./application/deliverPending');
-const inboundEventRepository = require('./infrastructure/inbound-event.repository');
+const {
+  getNotifications,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  getUnreadCount,
+  getStatistics,
+} = require('./services/inbox.service');
+
+const { sendPayoutNotification } = require('./services/sendPayoutNotification');
+const { createFromEvent } = require('./services/createFromEvent');
+const { scheduleReminders } = require('./services/scheduleReminders');
+const { processInboundEvents } = require('./services/processInboundEvents');
+const { deliverPending } = require('./services/deliverPending');
+const inboundEventRepository = require('./repositories/inbound-event.repository');
 const jobs = require('./jobs');
 const { registerNotificationSubscribers } = require('./events/subscribers');
-const notificationRoutes = require('./api/notification.routes');
+const notificationRoutes = require('./notification.routes');
 
 /**
  * Record a durable local domain event for notification processing.

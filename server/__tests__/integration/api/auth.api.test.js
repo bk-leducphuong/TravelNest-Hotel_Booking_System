@@ -6,15 +6,15 @@ jest.mock('@modules/identity', () => ({
   keycloak: { getUserInfo: jest.fn() },
 }));
 
-jest.mock('@utils/jwt.util', () => ({
+jest.mock('@platform/auth/jwt', () => ({
   verifyJwt: jest.fn(),
 }));
 
 const { identity: identityService } = require('@modules/identity');
-const { verifyJwt } = require('@utils/jwt.util');
+const { verifyJwt } = require('@platform/auth/jwt');
 
-const authRoutes = require('../../../modules/identity/api/auth.routes');
-const errorMiddleware = require('../../../middlewares/error.middleware');
+const authRoutes = require('../../../modules/identity/auth.routes');
+const errorMiddleware = require('../../../platform/http/error.middleware');
 
 describe('Auth API Integration Tests', () => {
   let app;
@@ -83,3 +83,5 @@ describe('Auth API Integration Tests', () => {
     });
   });
 });
+
+afterAll(require('../cleanup').closeAppResources);

@@ -1,17 +1,17 @@
-const adminRoutes = require('./api/admin.routes');
-const guestRoutes = require('./api/guest.routes');
+const adminRoutes = require('./admin.routes');
+const guestRoutes = require('./guest.routes');
 const jobs = require('./jobs');
-const { reconcilePromotionReservations } = require('./application/reconcilePromotionReservations');
-const { listDealCandidates } = require('./application/listDealCandidates');
+const { reconcilePromotionReservations } = require('./services/reconcilePromotionReservations');
+const { listDealCandidates } = require('./services/listDealCandidates');
 
-const { resolveQuotePromotion } = require('./application/resolveQuotePromotion');
-const { applyAutomaticOffersToHotelOffers } = require('./application/applyAutomaticOffers');
+const { resolveQuotePromotion } = require('./services/resolveQuotePromotion');
+const { applyAutomaticOffersToHotelOffers } = require('./services/applyAutomaticOffers');
 const {
   reservePromotion,
   redeemPromotion,
   releasePromotion,
   releasePromotionInTransaction,
-} = require('./application/lifecycle');
+} = require('./services/lifecycle');
 const {
   getPromotion,
   listPromotions,
@@ -21,10 +21,10 @@ const {
   pausePromotion,
   archivePromotion,
   listRedemptions,
-} = require('./application/admin/managePromotions');
-const { toMinor, fromMinor, allocateMinor } = require('./domain/money');
-const { hashPricing } = require('./domain/fingerprint');
-const { normalizeCode, toSummary, getHotelLocalDate } = require('./domain/promotion');
+} = require('./services/managePromotions');
+const { toMinor, fromMinor, allocateMinor } = require('./rules/money');
+const { hashPricing } = require('./rules/fingerprint');
+const { normalizeCode, toSummary, getHotelLocalDate } = require('./rules/promotion');
 
 /**
  * Promotion module - public interface.

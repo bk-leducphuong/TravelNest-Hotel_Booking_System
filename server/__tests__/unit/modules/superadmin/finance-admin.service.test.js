@@ -1,16 +1,16 @@
-jest.mock('@modules/superadmin/infrastructure/finance.repository', () => ({
+jest.mock('@modules/superadmin/repositories/finance.repository', () => ({
   listPayments: jest.fn(),
   listRefunds: jest.fn(),
   listPayouts: jest.fn(),
   listLedgerEntries: jest.fn(),
 }));
-jest.mock('@modules/superadmin/infrastructure/platform-stats.repository', () => ({
+jest.mock('@modules/superadmin/repositories/platform-stats.repository', () => ({
   getFinanceOverviewSnapshot: jest.fn(),
 }));
 
-const repository = require('@modules/superadmin/infrastructure/finance.repository');
-const statsRepository = require('@modules/superadmin/infrastructure/platform-stats.repository');
-const finance = require('@modules/superadmin/application/finance-admin.service');
+const repository = require('@modules/superadmin/repositories/finance.repository');
+const statsRepository = require('@modules/superadmin/repositories/platform-stats.repository');
+const finance = require('@modules/superadmin/services/finance-admin.service');
 
 function paymentRow() {
   return {

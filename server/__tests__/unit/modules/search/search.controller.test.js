@@ -3,33 +3,34 @@
  * destination ids, otherwise /search/recent can never render a city image.
  */
 
-jest.mock('@modules/search/application/searchHotels', () => ({ searchHotels: jest.fn() }));
-jest.mock('@modules/search/application/getHotelAvailability', () => ({
+jest.mock('@modules/search/services/searchHotels', () => ({ searchHotels: jest.fn() }));
+jest.mock('@modules/search/services/getHotelAvailability', () => ({
   getHotelAvailability: jest.fn(),
 }));
-jest.mock('@modules/search/application/recentSearches', () => ({
+jest.mock('@modules/search/services/getHotelDeals', () => ({ getHotelDeals: jest.fn() }));
+jest.mock('@modules/search/services/recentSearches', () => ({
   getRecentSearches: jest.fn(),
   recordRecentSearch: jest.fn().mockResolvedValue(undefined),
 }));
-jest.mock('@modules/search/application/getTrendingDestinations', () => ({
+jest.mock('@modules/search/services/getTrendingDestinations', () => ({
   getTrendingDestinations: jest.fn(),
 }));
-jest.mock('@modules/search/application/autocomplete', () => ({
+jest.mock('@modules/search/services/autocomplete', () => ({
   getAutocompleteSuggestions: jest.fn(),
   getDestinationAutocomplete: jest.fn(),
 }));
-jest.mock('@modules/search/application/saveSearchLog', () => ({
+jest.mock('@modules/search/services/saveSearchLog', () => ({
   saveSearchLog: jest.fn().mockResolvedValue({ eventId: 'e1' }),
 }));
-jest.mock('@modules/search/application/ipLocation', () => ({
+jest.mock('@modules/search/services/ipLocation', () => ({
   getIpLocation: jest.fn(),
 }));
 
-const { searchHotels, getIpLocation } = require('@modules/search/api/search.controller');
-const searchUseCases = require('@modules/search/application/searchHotels');
-const { recordRecentSearch } = require('@modules/search/application/recentSearches');
-const { saveSearchLog } = require('@modules/search/application/saveSearchLog');
-const { getIpLocation: getIpLocationUseCase } = require('@modules/search/application/ipLocation');
+const { searchHotels, getIpLocation } = require('@modules/search/search.controller');
+const searchUseCases = require('@modules/search/services/searchHotels');
+const { recordRecentSearch } = require('@modules/search/services/recentSearches');
+const { saveSearchLog } = require('@modules/search/services/saveSearchLog');
+const { getIpLocation: getIpLocationUseCase } = require('@modules/search/services/ipLocation');
 
 // `resetMocks: true` in jest.config.js wipes the implementations declared in the
 // `jest.mock` factories above before every test, so re-apply the ones the
@@ -172,7 +173,7 @@ describe('search.controller.searchMapHotels', () => {
       },
     };
     const res = mockRes();
-    await require('@modules/search/api/search.controller').searchMapHotels(req, res, jest.fn());
+    await require('@modules/search/search.controller').searchMapHotels(req, res, jest.fn());
     expect(searchUseCases.searchHotels).toHaveBeenCalledWith(
       expect.objectContaining({
         mapSearch: true,
@@ -212,7 +213,7 @@ describe('search.controller.searchMapHotels', () => {
     };
     const res = mockRes();
 
-    await require('@modules/search/api/search.controller').searchMapHotels(req, res, jest.fn());
+    await require('@modules/search/search.controller').searchMapHotels(req, res, jest.fn());
 
     const params = searchUseCases.searchHotels.mock.calls.at(-1)[0];
     expect(params).toEqual(

@@ -1,8 +1,8 @@
 /**
- * OpenAPI documentation extracted from bff/admin/me.routes.js.
+ * OpenAPI documentation extracted from routes/admin-session.routes.js.
  *
  * Kept separate from the router so route files read as routing. swagger-jsdoc
- * discovers this file through the `apis` glob in config/swagger.config.js.
+ * discovers this file through the `apis` glob in platform/http/openapi.js.
  *
  * The router is mounted at /api/v1/admin/me and requires `authenticate`.
  */

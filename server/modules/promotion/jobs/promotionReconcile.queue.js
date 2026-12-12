@@ -1,6 +1,6 @@
 const { Queue } = require('bullmq');
-const config = require('@config/bullmq.config');
-const logger = require('@config/logger.config');
+const config = require('@platform/queues');
+const logger = require('@platform/logging');
 
 const promotionReconcileQueue = new Queue('promotionReconcile', {
   connection: config.connection,

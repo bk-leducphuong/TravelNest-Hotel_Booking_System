@@ -1,0 +1,58 @@
+flowchart LR
+  classDef consumer fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef service fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef transport fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef target fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef external fill:#fce8e6,stroke:#d93025,color:#202124
+
+  subgraph Consumers["Feature consumers"]
+    Dash["Dashboard<br/>metrics/Overview<br/>charts · recent bookings"]:::consumer
+    BookingsUI["Bookings and reservations<br/>list · detail · board · calendar"]:::consumer
+    CatalogUI["Rooms and property<br/>room editor · photos<br/>inventory · policies · promotions"]:::consumer
+    MessagesUI["Messages<br/>thread list · composer<br/>NotificationBell"]:::consumer
+    FinanceUI["Finance<br/>payments · refunds · payouts<br/>connected accounts"]:::consumer
+    SettingsUI["Settings<br/>profile · email prefs · team"]:::consumer
+    SessionUI["Session<br/>middleware · Pinia auth"]:::consumer
+  end
+
+  subgraph ServiceLayer["services/*"]
+    CatalogSvc["Catalog and inventory<br/>catalog.ts · inventory.ts"]:::service
+    BookingSvc["Bookings<br/>bookings.ts"]:::service
+    FinanceSvc["Finance<br/>payments.ts · payouts.ts"]:::service
+    MessagingSvc["Messaging and notifications<br/>messages.ts · notifications.ts<br/>chatSocket.ts"]:::service
+    AccountSvc["Account and session<br/>me.ts · account.ts · staff.ts"]:::service
+  end
+
+  subgraph Transport["Transport"]
+    HTTP["services/http.ts<br/>apiFetch<br/>Bearer + X-Hotel-Id<br/>ApiError + 401 reset"]:::transport
+    KC["services/keycloak.ts<br/>OIDC PKCE · token refresh"]:::transport
+  end
+
+  subgraph Targets["Targets"]
+    AdminAPI["Admin BFF<br/>/api/v1/admin/*<br/>/admin/me · bookings · hotels<br/>rooms · inventory · payments<br/>payouts · reviews · conversations"]:::target
+    SharedAPI["Shared API<br/>/user · /notifications<br/>/images/*"]:::target
+    IdP["Keycloak<br/>client travelnest-admin"]:::external
+    Socket["Socket.IO /property<br/>chat · notifications"]:::external
+  end
+
+  Dash --> BookingSvc
+  Dash --> FinanceSvc
+  Dash --> CatalogSvc
+  BookingsUI --> BookingSvc
+  CatalogUI --> CatalogSvc
+  MessagesUI --> MessagingSvc
+  FinanceUI --> FinanceSvc
+  SettingsUI --> AccountSvc
+  SessionUI --> KC
+
+  CatalogSvc --> HTTP
+  BookingSvc --> HTTP
+  FinanceSvc --> HTTP
+  MessagingSvc --> HTTP
+  AccountSvc --> HTTP
+
+  HTTP --> AdminAPI
+  HTTP --> SharedAPI
+  HTTP --> KC
+  MessagingSvc --> Socket
+  Socket --> AdminAPI

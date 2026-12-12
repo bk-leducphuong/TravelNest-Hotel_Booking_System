@@ -1,8 +1,8 @@
 /**
- * OpenAPI documentation extracted from modules/onboarding/api/join.routes.js.
+ * OpenAPI documentation extracted from modules/onboarding/join.routes.js.
  *
  * Kept separate from the router so route files read as routing. swagger-jsdoc
- * discovers this file through the `apis` glob in config/swagger.config.js.
+ * discovers this file through the `apis` glob in platform/http/openapi.js.
  *
  * Both routes are mounted under /api/v1/join and require authentication
  * (the router applies `authenticate` to every route).

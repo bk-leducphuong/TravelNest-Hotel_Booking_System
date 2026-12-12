@@ -19,6 +19,7 @@
     "test:unit": "vitest --project unit",
     "test:nuxt": "vitest --project nuxt",
     "test:e2e": "playwright test",
+    "test:e2e:live": "playwright test --config playwright.live.config.ts",
     "test:e2e:ui": "playwright test --ui",
     "test:browser": "playwright test --config playwright.console.config.ts"
   },

@@ -14,6 +14,8 @@ const {
   uuid,
   paymentIntentIdFromSecret,
   confirmPaymentIntent,
+  cancelBookingWithQuote,
+  freshLegacyPayableHold,
   waitForBookingStatus,
 } = require('./helpers');
 
@@ -229,8 +231,13 @@ describe('F. Bookings', () => {
   });
 
   test('F8 (P0) cancel a pending booking', async () => {
-    const res = await api(guest).delete(`/bookings/${bookingId}`);
-    expect([200, 409]).toContain(res.status);
+    const { quote, cancel } = await cancelBookingWithQuote(api(guest), bookingId);
+    expect(quote.status).toBe(200);
+    expect(quote.data.data.quoteId).toBeTruthy();
+    expect([200, 204]).toContain(cancel.status);
+
+    const detail = await api(guest).get(`/bookings/${bookingId}`);
+    expect(detail.data.data.status).toBe('cancelled');
   });
 });
 
@@ -275,7 +282,10 @@ describe('G. Payments + webhook', () => {
   });
 
   test('G6 create a payment intent from the active hold', async () => {
-    await freshHold(guest);
+    // The legacy /payments path is prepay-only and must not bypass the
+    // promotion-aware canonical checkout. Pick a hold that satisfies those
+    // rules instead of assuming any random stay does.
+    await freshLegacyPayableHold(guest);
     const res = await api(guest).post('/payments', { paymentMethodId: 'pm_card_visa' });
     expect(res.status).toBe(201);
     expect(res.data.data.clientSecret).toBeTruthy();

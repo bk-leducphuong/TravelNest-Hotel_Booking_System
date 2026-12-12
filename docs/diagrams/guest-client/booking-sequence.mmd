@@ -1,0 +1,66 @@
+sequenceDiagram
+  autonumber
+  actor Guest
+  participant Search as SearchResults / SearchBar
+  participant Store as Vuex (search · book)
+  participant Hotel as HotelDetails
+  participant Hold as hold.service
+  participant Promo as promotion.service
+  participant Book as Book + CheckOut
+  participant Booking as booking.service
+  participant Stripe as Stripe.js
+  participant Socket as /user socket
+  participant API as Express API
+
+  Guest->>Search: destination · dates · guests · filters
+  Search->>Store: search/* setters (sessionStorage)
+  Search->>Store: saveSearchInformation()
+  Store-->>Store: recentSearches (localStorage, max 10)
+  Search->>API: GET /search/hotels
+  API-->>Search: hotel cards + pagination meta
+
+  Guest->>Hotel: open /hotels/:hotel_id
+  Hotel->>API: GET /hotels/:id · reviews · availability
+  API-->>Hotel: detail · policies · nearby · rooms
+  Guest->>Hotel: select rooms, press reserve
+
+  alt anonymous guest
+    Hotel->>Guest: redirect /login?redirect=/hotels/:id
+  else authenticated
+    Hotel->>Hold: createHold({ hotelId, dates, guests, rooms })
+    Hold->>API: POST /hold
+    API-->>Hold: holdId · totalPrice · priceBreakdown<br/>promotion · pricingFingerprint<br/>cancellationPolicy · paymentPolicy
+    Hotel->>Store: book/booking(...) (sessionStorage)
+    Hotel->>Guest: router.push('/book')
+  end
+
+  Guest->>Book: optional promo code
+  Book->>Promo: preview({ holdId, code })
+  Promo->>API: POST /promotions/preview
+  API-->>Book: updated quote + priceFingerprint
+  Book->>Store: book/booking(updated quote)
+
+  Book->>Socket: connect + on('hold:expired')
+  Guest->>Book: guest details, choose payment
+  Book->>Booking: createBooking(payload, Idempotency-Key)
+  Booking->>API: POST /bookings
+  API-->>Book: booking { bookingCode, bookingId<br/>requiresPayment, paymentPolicy }
+
+  alt pay at property / no prepayment
+    Book->>Guest: /book/complete?bookingCode=...
+  else card payment required
+    Book->>Booking: createBookingPaymentIntent(bookingId, method?)
+    Booking->>API: POST /bookings/:id/payment-intent
+    API-->>Book: clientSecret · status
+    alt status not succeeded / processing / paid
+      Book->>Stripe: confirmCardPayment(clientSecret, card)
+      Stripe-->>Book: paymentIntent status
+    end
+    Book->>Guest: /book/complete?bookingCode=...
+  end
+
+  opt guest abandons checkout
+    Book->>Hold: releaseHold(holdId)
+  end
+  API--)Socket: hold:expired { holdId }
+  Socket-->>Book: mark hold expired (local clock is the fallback)

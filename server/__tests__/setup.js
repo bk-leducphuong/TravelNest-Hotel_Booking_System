@@ -4,14 +4,13 @@ require('../register-aliases');
 // Mock environment variables for testing (can be overridden by Testcontainers)
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
 
-// Global test timeout (can be overridden in specific suites)
-jest.setTimeout(10000);
+// Each Jest config owns its timeout; suites can override it locally.
 
 // Mock logger to prevent noisy output during tests.
 // `withRequest` must be a plain function (not jest.fn): the Jest config sets
 // `resetMocks: true`, which would wipe a jest.fn implementation before each
 // test and make the error middleware throw while logging.
-jest.mock('@config/logger.config', () => ({
+jest.mock('@platform/logging', () => ({
   info: jest.fn(),
   error: jest.fn(),
   warn: jest.fn(),

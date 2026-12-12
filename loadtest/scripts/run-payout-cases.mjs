@@ -94,14 +94,14 @@ function sleep(ms) {
 function loadApplication() {
   process.env.NODE_ENV = process.env.NODE_ENV || "development";
   require(path.join(REPO_ROOT, "server/register-aliases"));
-  const payoutService = require("@modules/payout/application/payout.service");
-  const { processPayout } = require("@modules/payout/application/admin/processPayout");
+  const payoutService = require("@modules/payout/services/payout.service");
+  const { processPayout } = require("@modules/payout/services/processPayout");
   const {
     reconcileTransferFromStripe,
-  } = require("@modules/payout/application/reconcileTransfer");
-  const payoutRepository = require("@modules/payout/infrastructure/payout.repository");
-  const db = require("@models/index.js");
-  const sequelize = require("@config/database.config");
+  } = require("@modules/payout/services/reconcileTransfer");
+  const payoutRepository = require("@modules/payout/repositories/payout.repository");
+  const db = require("@platform/database");
+  const sequelize = require("@platform/database/connection");
   return {
     payoutService,
     processPayout,

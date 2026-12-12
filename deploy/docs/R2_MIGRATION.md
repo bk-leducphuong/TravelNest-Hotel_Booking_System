@@ -200,5 +200,5 @@ S3-compatible endpoint; the frontends no longer bake a MinIO URL.
 
 491,226 objects exist but only 245,615 are referenced by `images` — roughly
 half the `uploads` bucket is orphaned. Pruning before migration would halve
-both R2 cost and migration time; see `server/scripts/clear-seed-data.js` for the
+both R2 cost and migration time; see `server/scripts/database/clear-seed-data.js` for the
 known prefixes (`hotel/`, `room/`, `city/`, `country/`, `hotels/`).

@@ -13,9 +13,9 @@
  */
 require('../../register-aliases');
 
-const sequelize = require('@config/database.config');
-const logger = require('@config/logger.config');
-const deliveryRepository = require('@modules/notification/infrastructure/delivery.repository');
+const sequelize = require('@platform/database/connection');
+const logger = require('@platform/logging');
+const deliveryRepository = require('@modules/notification/repositories/delivery.repository');
 
 function parseArgs(argv) {
   const args = { statuses: ['dead'], dryRun: true };

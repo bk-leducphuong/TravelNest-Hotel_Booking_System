@@ -1,15 +1,15 @@
-const { searchHotels } = require('./application/searchHotels');
-const { getHotelAvailability } = require('./application/getHotelAvailability');
-const { getHotelDeals } = require('./application/getHotelDeals');
-const { recordRecentSearch, getRecentSearches } = require('./application/recentSearches');
-const { getTrendingDestinations } = require('./application/getTrendingDestinations');
+const { searchHotels } = require('./services/searchHotels');
+const { getHotelAvailability } = require('./services/getHotelAvailability');
+const { getHotelDeals } = require('./services/getHotelDeals');
+const { recordRecentSearch, getRecentSearches } = require('./services/recentSearches');
+const { getTrendingDestinations } = require('./services/getTrendingDestinations');
 const {
   getAutocompleteSuggestions,
   getDestinationAutocomplete,
-} = require('./application/autocomplete');
-const { saveSearchLog } = require('./application/saveSearchLog');
-const { getIpLocation } = require('./application/ipLocation');
-const guestRoutes = require('./api/guest.routes');
+} = require('./services/autocomplete');
+const { saveSearchLog } = require('./services/saveSearchLog');
+const { getIpLocation } = require('./services/ipLocation');
+const guestRoutes = require('./guest.routes');
 
 /**
  * Search module - public interface.

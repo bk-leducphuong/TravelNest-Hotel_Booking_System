@@ -51,11 +51,11 @@ function sqlList(ids) {
 async function loadApplication() {
   process.env.NODE_ENV = process.env.NODE_ENV || "development";
   require(path.join(REPO_ROOT, "server/register-aliases"));
-  const payoutService = require("@modules/payout/application/payout.service");
+  const payoutService = require("@modules/payout/services/payout.service");
   const {
     processPayout,
-  } = require("@modules/payout/application/admin/processPayout");
-  const sequelize = require("@config/database.config");
+  } = require("@modules/payout/services/processPayout");
+  const sequelize = require("@platform/database/connection");
   return { payoutService, processPayout, sequelize };
 }
 

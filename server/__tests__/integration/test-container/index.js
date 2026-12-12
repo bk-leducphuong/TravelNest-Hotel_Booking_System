@@ -38,11 +38,8 @@ async function startTestContainers() {
 
   console.log(`Redis started at ${process.env.REDIS_HOST}:${process.env.REDIS_PORT}`);
 
-  // Session secret for express-session
-  process.env.SESSION_SECRET_KEY = process.env.SESSION_SECRET_KEY || 'test-session-secret';
-
   // Initialize database schema using Sequelize models
-  const db = require('../../../models');
+  const db = require('../../../platform/database/index');
   console.log('Initializing database schema (sequelize.sync)...');
   await db.sequelize.sync({ alter: false, force: false });
   console.log('Database schema initialized');
@@ -59,10 +56,13 @@ async function stopTestContainers() {
   console.log('Stopping Testcontainers environment for integration tests...');
   const { mysql, redis } = startedContainers;
   const toStop = [mysql, redis].filter(Boolean);
-  await Promise.all(toStop.map((c) => c.stop()));
-  console.log('Testcontainers environment stopped');
-
-  startedContainers = null;
+  try {
+    await require('../../../platform/database').sequelize.close();
+  } finally {
+    await Promise.all(toStop.map((c) => c.stop()));
+    startedContainers = null;
+    console.log('Testcontainers environment stopped');
+  }
 }
 
 module.exports = {

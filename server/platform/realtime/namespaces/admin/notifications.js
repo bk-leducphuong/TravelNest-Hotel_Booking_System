@@ -1,4 +1,4 @@
-const logger = require('@config/logger.config');
+const logger = require('@platform/logging');
 
 /**
  * Outbound notifications to administrators (called from other modules).

@@ -1,6 +1,6 @@
-const { createFromEvent } = require('../application/createFromEvent');
-const lookups = require('../infrastructure/recipient-lookups');
-const { PermanentEventError } = require('../domain/errors');
+const { createFromEvent } = require('../services/createFromEvent');
+const lookups = require('../repositories/recipient-lookups');
+const { PermanentEventError } = require('../rules/errors');
 const {
   PAYABLE_BOOKING_STATUSES,
   hotelRecipients,

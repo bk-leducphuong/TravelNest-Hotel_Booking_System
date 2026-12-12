@@ -1,5 +1,5 @@
 const { subscribe, DOMAIN_EVENTS } = require('@platform/events');
-const logger = require('@config/logger.config');
+const logger = require('@platform/logging');
 
 let registered = false;
 

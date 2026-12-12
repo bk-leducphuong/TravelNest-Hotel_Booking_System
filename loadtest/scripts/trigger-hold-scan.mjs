@@ -48,7 +48,7 @@ if (error) {
   process.env.NODE_ENV = process.env.NODE_ENV || "development";
   require(path.join(REPO_ROOT, "server/register-aliases"));
   const { Queue } = require("bullmq");
-  const config = require("@config/bullmq.config");
+  const config = require("@platform/queues");
 
   const queue = new Queue("holdExpiry", { connection: config.connection });
   const stamp = Date.now();

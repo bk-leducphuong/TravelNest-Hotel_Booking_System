@@ -61,7 +61,7 @@ Blocking dates is just `status: "close"` (`"closed"` is accepted as an alias).
 ### Rules & guards
 
 - Statuses: `open | close | sold_out | maintenance`.
-- Currency is validated against the platform allow-list (`constants/common.js`).
+- Currency is validated against the platform allow-list (`shared/payment.js`).
 - **`totalRooms` cannot drop below already-booked rooms** → `409 INVENTORY_BELOW_BOOKED`.
 - When creating a missing date row, price is inherited from the room's latest row; if none
   exists, `pricePerNight` is required → `400 INVENTORY_PRICE_REQUIRED`. Allotment defaults
@@ -77,19 +77,22 @@ Blocking dates is just `status: "close"` (`"closed"` is accepted as an alias).
 ## Files
 
 ```
-modules/catalog/                     # room metadata seam
+modules/catalog/                         # room metadata seam
 modules/inventory/
-  domain/inventory-rules.js          # status/currency/date-range rules
-  infrastructure/inventory.repository.js
-  application/admin/{listRoomInventory,getRoomInventory,updateRoomInventory,getHotelOccupancy}.js
-  api/{schemas,admin.controller,admin.routes}.js
-  events/subscribers.js
+  admin.{schema,controller,routes}.js
+  rules/inventory-rules.js
+  repositories/inventory-admin.repository.js
+  repositories/room_inventory.repository.js
+  services/admin-inventory.service.js     # inventory and occupancy reads
+  services/updateRoomInventory.js
+  services/{holdRooms,releaseHoldRooms,reserveRooms,releaseRooms}.js
+  models/room_inventory.model.js
   index.js
 ```
 
 ## Tests
 
-`__tests__/unit/modules/inventory/domain/` — status/currency normalization, date
+`__tests__/unit/modules/inventory/rules/` — status/currency normalization, date
 enumeration and range limits, default range.
 
 ## Follow-ups

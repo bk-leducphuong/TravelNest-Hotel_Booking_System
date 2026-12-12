@@ -1,0 +1,27 @@
+flowchart LR
+  classDef guard fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef public fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef group fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef note fill:#f8f9fa,stroke:#5f6368,color:#202124
+
+  URL["Any admin URL"] --> MW{"middleware/auth.global.ts<br/>Keycloak init · /admin/me<br/>session required"}:::guard
+  MW -->|"no Keycloak session"| Login["/login<br/>Keycloak redirect"]:::public
+  Login -->|"OIDC callback"| MW
+  MW -->|"session loaded"| Ops
+  MW -->|"session loaded"| Catalog
+  MW -->|"session loaded"| Finance
+  MW -->|"session loaded"| Settings
+  MW -->|"signed in on /login"| Home["redirect to /"]:::note
+
+  Ops["Operations<br/>/ dashboard — widgets gated individually<br/>/reservations — booking.read · room.read<br/>/bookings — booking.read<br/>/bookings/:bookingId — booking.read<br/>/messages — chat.read · chat.respond"]:::group
+
+  Catalog["Rooms and property<br/>/rooms — room.read · room.delete<br/>/rooms/new — room.create<br/>/rooms/:roomId — room.read · room.update<br/>/availability — room.read<br/>/properties — hotel.read<br/>/properties/:hotelId — hotel.read · hotel.update<br/>/promotions — promotion.read · promotion.manage"]:::group
+
+  Finance["Finance and reviews<br/>/payments — payment.read<br/>/payments/refunds — payment.read · payment.refund<br/>/payments/transactions/:transactionId — payment.read · payment.refund<br/>/payouts — payment.read · payment.process<br/>/payouts/:payoutId — payment.read<br/>/payouts/connected-accounts — payment.read · payment.manage_connected_accounts<br/>/reviews · /reviews/:reviewId — review.read"]:::group
+
+  Settings["Settings<br/>/settings — any authenticated user<br/>/settings/team — hotel.manage_staff"]:::group
+
+  Missing["Unknown path<br/>Nuxt error page<br/>no catch-all route"]:::note
+  MW -.->|"no matching page"| Missing
+
+  Note["Middleware enforces the session.<br/>Navigation and pages hide or disable actions by permission.<br/>The API authorizes every request and applies X-Hotel-Id scoping."]:::note

@@ -1,4 +1,4 @@
-const { maskEmail, maskPhone, maskText, maskUser } = require('@modules/superadmin/application/pii');
+const { maskEmail, maskPhone, maskText, maskUser } = require('@modules/superadmin/services/pii');
 
 describe('PII masking', () => {
   describe('maskEmail', () => {

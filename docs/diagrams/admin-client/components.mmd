@@ -1,0 +1,37 @@
+flowchart LR
+  classDef root fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef view fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef group fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef node fill:#f8f9fa,stroke:#5f6368,color:#202124
+
+  App["app.vue<br/>ElConfigProvider · NuxtLayout<br/>NuxtPage · SEO title"]:::root
+  Layout["layouts/default.vue<br/>sidebar · topbar · hotel selector<br/>mobile drawer · change guard"]:::root
+
+  App --> Layout
+
+  Ops["Operations pages<br/>/ dashboard widgets<br/>/reservations board + calendar<br/>/bookings · /bookings/:bookingId<br/>/messages"]:::view
+  Catalog["Catalog pages<br/>/rooms · /rooms/new · /rooms/:roomId<br/>/availability inventory grid<br/>/properties · /properties/:hotelId<br/>/promotions"]:::view
+  Finance["Finance and admin pages<br/>/payments · /payments/refunds<br/>/payments/transactions/:id<br/>/payouts · /payouts/:id<br/>/payouts/connected-accounts<br/>/reviews · /reviews/:reviewId<br/>/settings · /settings/team"]:::view
+  AuthPages["Auth pages<br/>/login"]:::view
+
+  Layout --> Ops
+  Layout --> Catalog
+  Layout --> Finance
+  Layout --> AuthPages
+
+  Chrome["App chrome<br/>AppSidebar · AppTopbar · AppFooter<br/>NotificationBell · QuickSearch<br/>hotel selector · mobile nav"]:::group
+  SharedUI["Shared UI<br/>PageHeader · SectionCard · FilterBar<br/>StatusPill · EmptyState<br/>SegmentedControl · IconButton<br/>StatCard · MediaImage · Can"]:::group
+  Domain["Domain components<br/>BookingStatusTag<br/>rooms/RoomFields<br/>rooms/RoomMedia"]:::group
+  Charts["Metrics and charts<br/>metrics/Overview<br/>TrendChart · DonutChart<br/>StatCard"]:::group
+  Composables["Composables<br/>useAdminNavigation · usePermissions<br/>useHotelSummary · useRequestVersion<br/>useEditorGuard / useChangeGuard"]:::group
+
+  Layout --> Chrome
+  Ops --> SharedUI
+  Ops --> Domain
+  Ops --> Composables
+  Catalog --> SharedUI
+  Catalog --> Domain
+  Catalog --> Composables
+  Finance --> SharedUI
+  Finance --> Charts
+  Finance --> Composables

@@ -1,4 +1,4 @@
-const logger = require('@config/logger.config');
+const logger = require('@platform/logging');
 
 const eventBus = require('./event-bus');
 const { buildEnvelope } = require('./envelope');

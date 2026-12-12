@@ -14,7 +14,7 @@
  */
 
 const { Op } = require('sequelize');
-const sequelize = require('@config/database.config');
+const sequelize = require('@platform/database/connection');
 const {
   countries,
   cities,
@@ -27,9 +27,9 @@ const {
   hotel_amenities: hotelAmenities,
 } = require('@platform/database');
 
-const searchRepository = require('@modules/search/infrastructure/search.repository');
-const { normalizeOffer } = require('@modules/search/domain/offers');
-const { buildHotelResults } = require('@modules/search/application/search-pipeline');
+const searchRepository = require('@modules/search/repositories/search.repository');
+const { normalizeOffer } = require('@modules/search/rules/offers');
+const { buildHotelResults } = require('@modules/search/services/search-pipeline');
 
 const STAY = { checkIn: '2030-01-10', checkOut: '2030-01-13', nights: 3 };
 const NIGHTS = ['2030-01-10', '2030-01-11', '2030-01-12'];
@@ -337,3 +337,5 @@ describe('search eligibility (MySQL)', () => {
     expect(results[0].available_rooms).toHaveLength(2);
   });
 });
+
+afterAll(require('./cleanup').closeAppResources);

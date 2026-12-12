@@ -2,12 +2,12 @@ require('../../../register-aliases');
 
 const { Op } = require('sequelize');
 
-const db = require('../../../models');
+const db = require('../../../platform/database/index');
 
 const {
   MANAGED_GLOBAL_ROLES,
   normalizeEmail,
-} = require('../../../modules/identity/domain/keycloak-sync-rules');
+} = require('../../../modules/identity/rules/keycloak-sync-rules');
 
 const MANAGED_ROLE_NAMES = MANAGED_GLOBAL_ROLES;
 

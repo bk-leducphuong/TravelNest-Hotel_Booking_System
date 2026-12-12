@@ -1,8 +1,8 @@
 const { Worker } = require('bullmq');
-const config = require('@config/bullmq.config');
-const logger = require('@config/logger.config');
+const config = require('@platform/queues');
+const logger = require('@platform/logging');
 const { toUser } = require('@platform/realtime/publisher');
-const holdService = require('../application/hold.service');
+const holdService = require('../services/hold.service');
 
 const queueName = 'holdExpiry';
 

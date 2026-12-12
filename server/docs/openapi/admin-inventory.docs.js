@@ -1,8 +1,8 @@
 /**
- * OpenAPI documentation extracted from modules/inventory/api/admin.routes.js.
+ * OpenAPI documentation extracted from modules/inventory/admin.routes.js.
  *
  * Kept separate from the router so route files read as routing. swagger-jsdoc
- * discovers this file through the `apis` glob in config/swagger.config.js.
+ * discovers this file through the `apis` glob in platform/http/openapi.js.
  *
  * The router is mounted at /api/v1/admin/inventory. Every route requires a
  * bearer token and `requirePermission(..., { requireHotelContext: true })`.

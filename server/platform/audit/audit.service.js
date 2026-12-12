@@ -1,4 +1,4 @@
-const logger = require('@config/logger.config');
+const logger = require('@platform/logging');
 
 const auditRepository = require('./audit.repository');
 

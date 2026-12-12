@@ -71,7 +71,7 @@ All PRs require review before merging. Reviewers will check:
 
 ### Backend (server/)
 - **CommonJS** modules (`require`/`module.exports`)
-- Use module aliases: `@services`, `@repositories`, `@models`, `@config`
+- Use module aliases: `@modules`, `@platform`, `@routes`, and `@shared`
 - Keep controllers thin, services for business logic, repositories for DB access
 - Use Joi validators for request validation
 - Use `ApiError` + `asyncHandler` patterns

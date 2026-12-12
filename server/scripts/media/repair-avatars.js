@@ -13,10 +13,10 @@ require('../../register-aliases');
 const sharp = require('sharp');
 const { Op } = require('sequelize');
 
-const sequelize = require('@config/database.config');
+const sequelize = require('@platform/database/connection');
 const { Users } = require('@platform/database');
-const mediaStorage = require('@modules/media/infrastructure/media.storage');
-const imageProcessing = require('@modules/media/application/image-processing.service');
+const mediaStorage = require('@modules/media/adapters/media.storage');
+const imageProcessing = require('@modules/media/services/image-processing.service');
 
 const APPLY = process.argv.includes('--apply');
 const PUBLIC_BASE = (process.env.PUBLIC_OBJECT_BASE_URL || '').replace(/\/$/, '');

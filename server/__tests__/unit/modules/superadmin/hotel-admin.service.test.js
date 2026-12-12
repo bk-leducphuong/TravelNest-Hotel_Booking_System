@@ -1,4 +1,4 @@
-jest.mock('@modules/superadmin/infrastructure/superadmin.repository', () => ({
+jest.mock('@modules/superadmin/repositories/superadmin.repository', () => ({
   listHotels: jest.fn(),
   findPrimaryOwnersByHotelIds: jest.fn(),
   findHotelById: jest.fn(),
@@ -7,9 +7,9 @@ jest.mock('@modules/superadmin/infrastructure/superadmin.repository', () => ({
   getHotelRating: jest.fn(),
 }));
 
-const repository = require('@modules/superadmin/infrastructure/superadmin.repository');
-const { listHotels, getHotel } = require('@modules/superadmin/application/hotel-admin.service');
-const ApiError = require('@utils/ApiError');
+const repository = require('@modules/superadmin/repositories/superadmin.repository');
+const { listHotels, getHotel } = require('@modules/superadmin/services/hotel-admin.service');
+const ApiError = require('@shared/ApiError');
 
 function hotelRow(overrides = {}) {
   return {

@@ -1,4 +1,4 @@
-const ApiError = require('@utils/ApiError');
+const ApiError = require('@shared/ApiError');
 
 /**
  * CLI argument builders for internal maintenance scripts. Pure functions: given

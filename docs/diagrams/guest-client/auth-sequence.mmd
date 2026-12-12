@@ -1,0 +1,76 @@
+sequenceDiagram
+  autonumber
+  actor Guest
+  participant Main as main.js
+  participant Store as Vuex auth
+  participant Auth as AuthService
+  participant KC as keycloak.service
+  participant IdP as Keycloak
+  participant HTTP as http.js
+  participant API as Express API
+  participant Router as Vue Router
+
+  Guest->>Main: open any guest URL
+  Main->>Store: dispatch('auth/initializeAuth')
+  Store->>Auth: initialize()
+  Auth->>KC: initializeKeycloak()
+  KC->>IdP: OIDC init — check-sso · PKCE S256
+  IdP-->>KC: silent SSO iframe result
+  KC-->>Auth: authenticated · claims
+  Auth-->>Store: { isAuthenticated, claims, redirectPath }
+
+  alt authenticated
+    Store->>Auth: checkSession()
+    Auth->>HTTP: GET /auth/session
+    HTTP->>KC: getAccessToken(30s)
+    KC->>IdP: updateToken(30)
+    IdP-->>KC: access token
+    HTTP->>API: GET /api/v1/auth/session<br/>Authorization: Bearer
+    API-->>HTTP: session { user, context }
+    HTTP-->>Store: unwrapped response body
+    Store->>Store: commit userId · role customer|partner<br/>email · tokenRoles · hotelContext
+    opt role = partner
+      Store->>Store: connectSocket() — default namespace
+    end
+    opt login stored a redirectPath
+      Store->>Router: replace(redirectPath)
+    end
+  else anonymous
+    Store->>Store: commit resetAuthState · authLoaded
+  else EMAIL_VERIFICATION_REQUIRED
+    Store->>Store: commit verificationRequired · authErrorCode
+  end
+
+  Main->>Router: isReady()
+  Main->>Main: app.mount('#app')
+
+  Note over Guest,API: Every later data call
+  Guest->>HTTP: view invokes a domain service
+  HTTP->>KC: getAccessToken()
+  KC->>IdP: updateToken if near expiry
+  HTTP->>API: request + Authorization Bearer
+  API-->>HTTP: response
+  alt 401
+    HTTP->>KC: getAccessToken(0)
+    HTTP->>API: retry original request once
+  end
+  HTTP-->>Guest: response body (interceptor unwraps data)
+
+  opt guest chooses sign in at /login
+    Guest->>Store: dispatch('auth/login')
+    Store->>Auth: login({ redirectPath })
+    Auth->>KC: login()
+    KC->>IdP: authorization request + PKCE
+    IdP-->>Guest: hosted login page
+    IdP-->>KC: redirect back with code
+    KC->>IdP: token exchange
+    KC-->>Store: authenticated session
+    Store->>HTTP: GET /auth/session
+  end
+
+  opt guest signs out
+    Store->>Store: closeUserSocket() · disconnectSocket()<br/>resetAuthState
+    Store->>Auth: logout()
+    Auth->>KC: logout()
+    KC->>IdP: end session + post-logout redirect
+  end

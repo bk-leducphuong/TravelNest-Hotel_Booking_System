@@ -1,7 +1,7 @@
-const { getHealthStatus } = require('./application/getHealthStatus');
-const { getLiveness } = require('./application/getLiveness');
-const { getReadiness } = require('./application/getReadiness');
-const healthRoutes = require('./api/health.routes');
+const { getHealthStatus } = require('./health.service');
+const { getLiveness } = require('./health.service');
+const { getReadiness } = require('./health.service');
+const healthRoutes = require('./health.routes');
 
 /**
  * Health platform component - public interface.

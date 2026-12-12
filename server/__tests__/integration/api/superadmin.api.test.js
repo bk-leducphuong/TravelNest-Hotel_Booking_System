@@ -7,22 +7,22 @@ jest.mock('@modules/identity', () => ({
   keycloak: { getUserInfo: jest.fn() },
 }));
 
-jest.mock('@utils/jwt.util', () => ({
+jest.mock('@platform/auth/jwt', () => ({
   verifyJwt: jest.fn(),
 }));
 
-jest.mock('@modules/superadmin/application/user-admin.service', () => ({
+jest.mock('@modules/superadmin/services/user-admin.service', () => ({
   listUsers: jest.fn(),
   getUser: jest.fn(),
 }));
-jest.mock('@modules/superadmin/application/hotel-admin.service', () => ({
+jest.mock('@modules/superadmin/services/hotel-admin.service', () => ({
   listHotels: jest.fn(),
   getHotel: jest.fn(),
 }));
-jest.mock('@modules/superadmin/application/overview.service', () => ({
+jest.mock('@modules/superadmin/services/overview.service', () => ({
   getOverview: jest.fn(),
 }));
-jest.mock('@modules/superadmin/application/finance-admin.service', () => ({
+jest.mock('@modules/superadmin/services/finance-admin.service', () => ({
   getFinanceOverview: jest.fn(),
   listPayments: jest.fn(),
   listRefunds: jest.fn(),
@@ -34,12 +34,12 @@ jest.mock('@platform/audit', () => ({
 }));
 
 const { identity: identityService } = require('@modules/identity');
-const { verifyJwt } = require('@utils/jwt.util');
-const { listUsers } = require('@modules/superadmin/application/user-admin.service');
+const { verifyJwt } = require('@platform/auth/jwt');
+const { listUsers } = require('@modules/superadmin/services/user-admin.service');
 const { auditService } = require('@platform/audit');
 
-const superadminRoutes = require('../../../modules/superadmin/api/superadmin.routes');
-const errorMiddleware = require('../../../middlewares/error.middleware');
+const superadminRoutes = require('../../../modules/superadmin/superadmin.routes');
+const errorMiddleware = require('../../../platform/http/error.middleware');
 
 /**
  * HTTP-level authorization tests for the superadmin API: the platform role and
@@ -130,3 +130,5 @@ describe('Superadmin API integration', () => {
     );
   });
 });
+
+afterAll(require('../cleanup').closeAppResources);

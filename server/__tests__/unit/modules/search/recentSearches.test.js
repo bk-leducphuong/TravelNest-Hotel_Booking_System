@@ -3,8 +3,8 @@
  * stays whose check-in has passed, and only attach images for the page shown.
  */
 
-jest.mock('@config/logger.config', () => ({ info: jest.fn(), error: jest.fn() }));
-jest.mock('@config/redis.config', () => ({
+jest.mock('@platform/logging', () => ({ info: jest.fn(), error: jest.fn() }));
+jest.mock('@platform/redis', () => ({
   zRange: jest.fn(),
   zRem: jest.fn().mockResolvedValue(1),
   zAdd: jest.fn().mockResolvedValue(1),
@@ -16,12 +16,12 @@ jest.mock('@modules/catalog', () => ({
   getCityImagesByCityIds: jest.fn(),
 }));
 
-const redisClient = require('@config/redis.config');
+const redisClient = require('@platform/redis');
 const catalog = require('@modules/catalog');
 const {
   recordRecentSearch,
   getRecentSearches,
-} = require('@modules/search/application/recentSearches');
+} = require('@modules/search/services/recentSearches');
 
 const DAY = 24 * 60 * 60 * 1000;
 

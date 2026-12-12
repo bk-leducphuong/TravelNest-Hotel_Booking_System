@@ -1,0 +1,49 @@
+flowchart TB
+  classDef client fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef edge fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef runtime fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef store fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef external fill:#fce8e6,stroke:#d93025,color:#202124
+  classDef dev fill:#f8f9fa,stroke:#5f6368,color:#202124,stroke-dasharray: 5 5
+
+  subgraph Browser["Guest browser"]
+    SPA["Guest SPA<br/>Vue 3 · Vite · Vue Router · Vuex<br/>Element Plus · vue-i18n"]
+    Pre["Prerendered hotel HTML<br/>dist/hotels/hotelId/index.html<br/>dist/vi/hotels/hotelId/index.html<br/>title · description · OG · canonical"]
+    Pub["public/ assets<br/>robots.txt · sitemap.xml · og-image<br/>silent-check-sso.html"]
+  end
+
+  CF["Cloudflare<br/>DNS · TLS · WAF"]:::edge
+
+  subgraph Prod["Production — k3s"]
+    Ing["Traefik Ingress<br/>trestay.com · deployserver.work"]:::runtime
+    Nginx["frontend nginx pod<br/>SPA fallback · immutable asset cache<br/>HSTS · gzip"]:::runtime
+    API["Express API<br/>/api/v1"]:::runtime
+  end
+
+  subgraph Dev["Local development"]
+    Vite["Vite dev server<br/>localhost:5173"]:::dev
+    LocalAPI["API<br/>localhost:3000<br/>CORS via VITE_SERVER_HOST"]:::dev
+  end
+
+  KC["Keycloak<br/>realm travelnest<br/>client travelnest-web"]:::external
+  Stripe["Stripe.js<br/>PaymentIntent · SetupIntent"]:::external
+  Media[("R2 (prod) / MinIO (local)<br/>VITE_MINIO_URL + object keys")]:::store
+  OSM["OpenStreetMap<br/>tile server"]:::external
+  Admin["Property admin app<br/>VITE_ADMIN_HOST"]:::external
+
+  SPA --> CF
+  Pre --> CF
+  Pub --> CF
+  CF --> Ing --> Nginx
+  Nginx -->|"static bundle + shell"| SPA
+  Nginx -->|"/api/v1"| API
+  Nginx -->|"/socket.io"| API
+
+  Vite -->|"dev bundle"| SPA
+  SPA -.->|"cross-origin calls"| LocalAPI
+
+  SPA -->|"OIDC auth code + PKCE"| KC
+  SPA -->|"confirm card payment"| Stripe
+  SPA -->|"image object URLs"| Media
+  SPA -->|"map tiles"| OSM
+  SPA -->|"partner CTAs"| Admin

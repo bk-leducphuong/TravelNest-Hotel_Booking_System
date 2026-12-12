@@ -1,0 +1,68 @@
+sequenceDiagram
+  autonumber
+  actor Admin
+  participant MW as auth.global.ts
+  participant Store as Pinia auth
+  participant KC as keycloak.ts
+  participant IdP as Keycloak
+  participant HTTP as apiFetch
+  participant API as Express API
+  participant Router as Nuxt router
+
+  Admin->>MW: open any admin URL
+  MW->>Store: ensureInitialized()
+  Store->>KC: initializeKeycloak()
+  KC->>IdP: OIDC init — check-sso · PKCE S256
+  IdP-->>KC: silent SSO iframe result
+  KC-->>Store: authenticated?
+
+  alt no Keycloak session
+    Store-->>MW: authenticated = false
+    MW->>KC: login(to.fullPath)
+    KC->>IdP: authorization request + PKCE
+    IdP-->>Admin: hosted login page
+    IdP-->>KC: redirect back with code
+    KC->>IdP: token exchange
+    KC-->>MW: authenticated session
+  end
+
+  MW->>Store: loadSession()
+  Store->>HTTP: GET /admin/me
+  HTTP->>KC: getAccessToken(30s)
+  KC->>IdP: updateToken(30)
+  IdP-->>KC: access token
+  HTTP->>API: GET /api/v1/admin/me<br/>Authorization: Bearer
+  API-->>HTTP: { user, globalRoles, tokenRoles,<br/>permissions, hotels }
+  HTTP-->>Store: data
+  Store->>Store: commit session + hotels<br/>choose activeHotelId from localStorage<br/>or first managed hotel
+  Store-->>MW: sessionLoaded
+
+  alt login page and session valid
+    MW->>Router: navigateTo('/')
+  else protected page
+    MW-->>Router: continue
+  end
+
+  alt BFF rejects a still-valid Keycloak session
+    Store-->>MW: ApiError (code)
+    MW->>Router: /login?error=code
+  else Keycloak session itself gone
+    MW->>KC: login(to.fullPath)
+  end
+
+  Note over Admin,API: Every page API call
+  Admin->>HTTP: service call (e.g. fetchBookings)
+  HTTP->>KC: getAccessToken()
+  HTTP->>API: request<br/>Authorization: Bearer<br/>X-Hotel-Id: activeHotelId
+  API-->>HTTP: JSON body
+  alt 401
+    HTTP->>Store: auth.reset()
+    HTTP-->>Admin: ApiError 401
+  end
+
+  opt admin signs out
+    Admin->>Store: auth.logout()
+    Store->>Store: reset() — clear session + hotels
+    Store->>KC: logout()
+    KC->>IdP: end session + redirect /login
+  end

@@ -2,9 +2,8 @@
 
 ## Prerequisites
 
-- **Node.js** >= 18.0.0
+- **Node.js** >= 20.0.0
 - **Yarn** >= 4.0.0 (Berry) — enable via `corepack enable`
-- **Go** >= 1.22 (for microservices, optional for frontend work)
 - **Docker** + **Docker Compose** (for local infrastructure)
 - **MySQL** client (`mysql` CLI optional but helpful)
 
@@ -16,7 +15,7 @@ cd TravelNest
 
 # Enable Yarn Berry (if not already)
 corepack enable
-corepack prepare yarn@4.5.3 --activate
+corepack prepare yarn@4.13.0 --activate
 
 # Install all workspace dependencies
 yarn install
@@ -27,7 +26,7 @@ yarn install
 Start the required services via Docker:
 
 ```bash
-# Start MySQL + Redis (minimum for API)
+# Start database/cache services only (the API also needs object storage and auth)
 docker compose -f server/infra/docker-compose.yml up -d mysql redis
 
 # Or start everything (MySQL, Redis, MinIO, Keycloak, Mailpit)
@@ -38,21 +37,13 @@ docker compose -f server/infra/docker-compose.yml up -d
 
 See the detailed [Backend Development](Backend-Development) guide.
 
+Create `server/.env.development` from its format file for a new checkout, then
+set local MySQL, Redis, MinIO, and Keycloak values. Run from the repository root:
+
 ```bash
-cd server
-
-# Create environment file
-cp .env.format .env.development
-# Edit .env.development with your local settings
-
-# Create database and run migrations
-npm run migrate
-
-# Seed development data
-npm run seed:all:quick
-
-# Start the development server
-npm run dev
+yarn workspace @travelnest/server migrate
+yarn workspace @travelnest/server seed:all:quick
+yarn dev:server
 ```
 
 The API will be available at `http://localhost:3000` and Swagger docs at `http://localhost:3000/api-docs`.
@@ -90,8 +81,7 @@ The admin app will be available at `http://localhost:8000`.
 ## Background Worker (Optional but needed for notifications/images)
 
 ```bash
-cd server
-npm run dev:bullmq-worker
+yarn dev:bullmq-worker
 ```
 
 ## Using Root Workspace Commands
@@ -109,11 +99,11 @@ yarn test                # Test all packages
 
 ## Environment Files Reference
 
-| Package                  | Template File  | Key Variables                                    |
-| ------------------------ | -------------- | ------------------------------------------------ |
-| `server/`                | `.env.format`  | `DB_*`, `REDIS_*`, `STRIPE_*`, `MINIO_*`        |
-| `client/`                | `.env.format`  | `VITE_API_BASE_URL`, `VITE_STRIPE_PUBLIC_KEY`    |
-| `admin-client/`          | `.env.example` | `NUXT_PUBLIC_API_BASE`                           |
+| Package         | Template File  | Key Variables                                          |
+| --------------- | -------------- | ------------------------------------------------------ |
+| `server/`       | `.env.format`  | `DB_*`, `REDIS_*`, `STRIPE_*`, `MINIO_*`, `KEYCLOAK_*` |
+| `client/`       | `.env.format`  | `VITE_API_BASE_URL`, `VITE_STRIPE_PUBLIC_KEY`          |
+| `admin-client/` | `.env.example` | `NUXT_PUBLIC_API_BASE`                                 |
 
 ## Verify Everything Works
 
@@ -122,7 +112,7 @@ yarn test                # Test all packages
 curl http://localhost:3000/health
 
 # Run backend tests
-cd server && npm test
+yarn workspace @travelnest/server test
 ```
 
 ## Next Steps

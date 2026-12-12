@@ -1,7 +1,7 @@
-const { searchMapHotels } = require('@modules/search/api/guest.schema');
+const { searchMapHotels } = require('@modules/search/guest.schema');
 const {
   buildCandidateQuery,
-} = require('@modules/search/infrastructure/queries/candidate-hotels.query');
+} = require('@modules/search/repositories/queries/candidate-hotels.query');
 
 const request = {
   north: 11,

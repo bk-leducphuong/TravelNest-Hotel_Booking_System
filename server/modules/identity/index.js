@@ -1,17 +1,17 @@
-const identityService = require('./application/identity.service');
-const userService = require('./application/user.service');
+const identityService = require('./services/identity.service');
+const userService = require('./services/user.service');
 const {
   extractUserRoles,
   extractUserPermissions,
   extractHotelRoles,
   hasHotelRole,
-} = require('./application/user.helpers');
-const userRepository = require('./infrastructure/user.repository');
-const keycloakUserInfoService = require('./infrastructure/keycloak-userinfo.client');
+} = require('./services/user.helpers');
+const userRepository = require('./repositories/user.repository');
+const keycloakUserInfoService = require('./adapters/keycloak-userinfo.client');
 const keycloakUserSync = require('./jobs/keycloakUserSync');
-const authRoutes = require('./api/auth.routes');
-const userRoutes = require('./api/user.routes');
-const hotelStaffAdminRoutes = require('./api/hotel-staff.routes');
+const authRoutes = require('./auth.routes');
+const userRoutes = require('./user.routes');
+const hotelStaffAdminRoutes = require('./hotel-staff.routes');
 
 /**
  * Identity module - public interface.
@@ -51,10 +51,10 @@ async function findUserByEmail(email) {
 }
 
 module.exports = {
-  // HTTP edge (mounted by routes/v1/index.js).
+  // HTTP edge (mounted by routes/index.js).
   authRoutes,
   userRoutes,
-  // Admin BFF edge (mounted by bff/admin/index.js).
+  // Admin BFF edge (mounted by routes/admin.routes.js).
   hotelStaffAdminRoutes,
 
   getFavoriteHotelIds,

@@ -1,10 +1,10 @@
-const sequelize = require('@config/database.config');
-const redisClient = require('@config/redis.config');
-const { minioClient, bucketName } = require('@config/minio.config');
-const logger = require('@config/logger.config');
+const sequelize = require('@platform/database/connection');
+const redisClient = require('@platform/redis');
+const { minioClient, bucketName } = require('@platform/storage/client');
+const logger = require('@platform/logging');
 
-const { formatBytes } = require('./format');
-const { getUptime } = require('./uptime');
+const { formatBytes } = require('./status');
+const { getUptime } = require('./status');
 
 /**
  * Individual dependency probes. Each returns `{ status, message, details?,

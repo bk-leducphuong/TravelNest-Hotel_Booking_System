@@ -1,12 +1,12 @@
 /**
- * OpenAPI documentation extracted from modules/payment/api/*.routes.js.
+ * OpenAPI documentation extracted from modules/payment/*.routes.js.
  *
- * Covers the guest payment path (modules/payment/api/guest.routes.js), the
- * Stripe webhook edge (modules/payment/api/webhook.routes.js) and the admin
- * payment/refund surface (modules/payment/api/admin.routes.js).
+ * Covers the guest payment path (modules/payment/guest.routes.js), the
+ * Stripe webhook edge (modules/payment/webhook.routes.js) and the admin
+ * payment/refund surface (modules/payment/admin.routes.js).
  *
  * Kept separate from the router so route files read as routing. swagger-jsdoc
- * discovers this file through the `apis` glob in config/swagger.config.js.
+ * discovers this file through the `apis` glob in platform/http/openapi.js.
  */
 
 /**

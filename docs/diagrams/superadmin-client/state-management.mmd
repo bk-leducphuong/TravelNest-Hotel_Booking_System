@@ -1,0 +1,63 @@
+flowchart LR
+  classDef module fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef glue fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef consumer fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef service fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef url fill:#d2e3fc,stroke:#1967d2,color:#202124
+
+  subgraph Auth["Pinia auth — session"]
+    AState["state<br/>initialized · sessionLoaded<br/>authenticated · user<br/>globalRoles · permissions"]:::module
+    AGet["getters<br/>isAuthenticated<br/>isPlatformStaff"]:::module
+    AAct["actions<br/>ensureInitialized · loadSession<br/>login · logout · reset"]:::module
+  end
+
+  subgraph URLState["URL is the source of truth"]
+    Query["route.query<br/>filters · page · limit"]:::url
+    Parser["parseListQuery<br/>options · UUID · date · currency<br/>page/limit bounds"]:::url
+    ApiParams["listApiParams<br/>UTC day boundaries<br/>from · to"]:::url
+  end
+
+  subgraph Resource["usePlatformResource"]
+    RState["data · loading · error"]:::glue
+    RGate["permission gate<br/>401 → /login<br/>403 → /403"]:::glue
+    RVersion["useRequestVersion<br/>only latest request wins"]:::glue
+  end
+
+  subgraph Paged["usePagedList"]
+    Draft["draft filters<br/>apply · clear"]:::glue
+    Pagination["page · limit · pageCount"]:::glue
+    Rows["rows · total · ready"]:::glue
+  end
+
+  subgraph Persistence["Runtime and persistence"]
+    Runtime["Nuxt runtimeConfig.public<br/>apiBase · keycloakUrl<br/>realm · clientId"]:::module
+    Cookie["i18n cookie<br/>tn_platform_locale"]:::module
+    Note["No sessionStorage / localStorage<br/>no record mutations"]:::module
+  end
+
+  subgraph Consumers["Consumers"]
+    Layout["layouts/default.vue<br/>sidebar · quick search"]:::consumer
+    Pages["Pages<br/>overview · hotels · users<br/>finance · audit"]:::consumer
+    Chrome["PlatformSidebar · QuickSearch<br/>FinanceNav · RecordDrawer"]:::consumer
+  end
+
+  Pages --> Query
+  Query --> Parser
+  Parser --> ApiParams
+  Pages --> Draft
+  Draft --> Query
+  Pages --> Pagination
+  Pages --> Rows
+  Pages --> RGate
+  RGate --> RState
+  RState --> RVersion
+  RVersion --> Service
+  Service["services/api/*<br/>read-only fetchers"]:::service
+
+  Layout --> AState
+  Layout --> AGet
+  AState --> Runtime
+  Pages --> Runtime
+  Pages --> Cookie
+  Chrome --> AGet
+  AAct --> Service

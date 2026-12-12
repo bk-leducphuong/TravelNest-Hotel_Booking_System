@@ -1,6 +1,6 @@
 const { EventEmitter } = require('events');
 
-const logger = require('@config/logger.config');
+const logger = require('@platform/logging');
 
 /**
  * In-process domain event bus.

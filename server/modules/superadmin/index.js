@@ -1,4 +1,4 @@
-const superadminRoutes = require('./api/superadmin.routes');
+const superadminRoutes = require('./superadmin.routes');
 const jobs = require('./jobs');
 
 /**

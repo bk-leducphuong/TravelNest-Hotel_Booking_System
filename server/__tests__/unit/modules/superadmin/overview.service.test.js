@@ -1,9 +1,9 @@
-jest.mock('@modules/superadmin/infrastructure/platform-stats.repository', () => ({
+jest.mock('@modules/superadmin/repositories/platform-stats.repository', () => ({
   getOverviewSnapshot: jest.fn(),
 }));
 
-const repository = require('@modules/superadmin/infrastructure/platform-stats.repository');
-const { getOverview } = require('@modules/superadmin/application/overview.service');
+const repository = require('@modules/superadmin/repositories/platform-stats.repository');
+const { getOverview } = require('@modules/superadmin/services/overview.service');
 
 describe('overview.service', () => {
   it('returns the precomputed snapshot and its computed-at timestamp', async () => {

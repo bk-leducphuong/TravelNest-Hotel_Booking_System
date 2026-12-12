@@ -11,6 +11,7 @@ const {
   createHold,
   createBooking,
   freshHold,
+  getCancellationQuote,
   uuid,
 } = require('./helpers');
 
@@ -26,9 +27,26 @@ beforeAll(async () => {
 
 describe('E8. Oversell race', () => {
   test('E8 parallel holds on the same room never 500 and leave inventory usable', async () => {
+    const client = api(guest);
+    const roomParams = {
+      checkInDate: ctx.checkIn,
+      checkOutDate: ctx.checkOut,
+      numberOfRooms: 1,
+      numberOfGuests: 1,
+    };
+    const availableBefore = async () => {
+      const res = await client.get(`/hotels/${ctx.hotelId}/rooms`, { params: roomParams });
+      expect(res.status).toBe(200);
+      const room = (res.data.data || []).find((item) => (item.roomId || item.room_id) === ctx.roomId);
+      return Number(room?.availableRooms ?? room?.available_rooms ?? 0);
+    };
+
+    const initialAvailable = await availableBefore();
+    expect(initialAvailable).toBeGreaterThan(0);
+
     const N = 6;
     const attempts = await Promise.all(
-      Array.from({ length: N }, () => createHold(api(guest), ctx))
+      Array.from({ length: N }, () => createHold(client, ctx))
     );
 
     // No request may blow up; the outcome must be a clean success or conflict.
@@ -40,13 +58,27 @@ describe('E8. Oversell race', () => {
     const created = attempts.filter((r) => r.status === 201);
     expect(created.length).toBeGreaterThanOrEqual(1);
 
-    // Release everything we created.
-    await Promise.all(created.map((r) => api(guest).delete(`/hold/${r.data.data.holdId}`)));
+    // The single-room contention case: accepted quantities can never exceed
+    // the availability observed before the race, and availability must never
+    // go negative while the holds are live.
+    const acceptedQuantity = created.reduce(
+      (total, res) => total + Number(res.data.data.quantity || 1),
+      0
+    );
+    expect(acceptedQuantity).toBeLessThanOrEqual(initialAvailable);
+    const duringRace = await availableBefore();
+    expect(duringRace).toBeGreaterThanOrEqual(0);
+    expect(duringRace).toBe(initialAvailable - acceptedQuantity);
+
+    // Release everything we created and confirm the exact availability returns.
+    await Promise.all(created.map((r) => client.delete(`/hold/${r.data.data.holdId}`)));
+    expect(await availableBefore()).toBe(initialAvailable);
 
     // Inventory must be usable afterwards (no leaked/negative held count).
-    const after = await createHold(api(guest), ctx);
+    const after = await createHold(client, ctx);
     expect(after.status).toBe(201);
-    await api(guest).delete(`/hold/${after.data.data.holdId}`);
+    await client.delete(`/hold/${after.data.data.holdId}`);
+    expect(await availableBefore()).toBe(initialAvailable);
   });
 });
 
@@ -84,16 +116,27 @@ describe('F9. Double cancel', () => {
     });
     const bookingId = booking.data.data.bookingId;
 
-    const [a, b] = await Promise.all([
-      api(guest).delete(`/bookings/${bookingId}`),
-      api(guest).delete(`/bookings/${bookingId}`),
-    ]);
+    const quote = await getCancellationQuote(api(guest), bookingId);
+    expect(quote.status).toBe(200);
+    const quoteId = quote.data.data.quoteId;
+    expect(quoteId).toBeTruthy();
+
+    const cancel = () =>
+      api(guest).delete(`/bookings/${bookingId}`, {
+        data: { quoteId },
+        headers: { 'Idempotency-Key': quoteId },
+      });
+    const [a, b] = await Promise.all([cancel(), cancel()]);
 
     for (const res of [a, b]) {
       expect(res.status).toBeLessThan(500);
+      expect([200, 204, 409]).toContain(res.status);
     }
     // At least one cancel must have succeeded.
     expect([a.status, b.status].some((s) => s === 200 || s === 204)).toBe(true);
+
+    const detail = await api(guest).get(`/bookings/${bookingId}`);
+    expect(detail.data.data.status).toBe('cancelled');
   });
 });
 

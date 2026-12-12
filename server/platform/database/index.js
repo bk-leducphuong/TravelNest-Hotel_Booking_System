@@ -1,16 +1,79 @@
+const fs = require('fs');
+const path = require('path');
+
+const { Sequelize, DataTypes } = require('sequelize');
+
+const sequelize = require('./connection');
+
+const db = {};
+
 /**
- * Database model-registry seam.
+ * Collect every directory that may contain Sequelize model definitions.
  *
- * `models/index.js` initializes every Sequelize model — core, module and
- * platform — on the shared connection and wires their associations. Modules
- * must not import that legacy path directly: they reach the registry through
- * this platform seam instead. That keeps the registry's location an
- * implementation detail (it can move later without touching every module) and
- * gives the architecture check a single sanctioned import to allow.
+ * Module and platform model definitions live under:
+ *   - modules/<feature>/models/*.model.js
+ *   - platform/<component>/models/*.model.js
  *
- * The object returned is the same `db` registry, so callers still destructure
- * the initialized models, e.g.:
- *
- *   const { Bookings, Hotels } = require('@platform/database');
+ * Every model is still registered on the same `db` object so associations and
+ * the existing `db.<name>` / `db.<PascalCase>` access patterns keep working.
  */
-module.exports = require('@models');
+function listModelDirs() {
+  const rootDir = path.resolve(__dirname, '../..');
+  const dirs = [];
+
+  const layerRoots = [path.join(rootDir, 'modules'), path.join(rootDir, 'platform')];
+
+  for (const layerRoot of layerRoots) {
+    if (!fs.existsSync(layerRoot)) {
+      continue;
+    }
+
+    for (const entry of fs.readdirSync(layerRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) {
+        continue;
+      }
+
+      const modelDir = path.join(layerRoot, entry.name, 'models');
+      if (fs.existsSync(modelDir)) {
+        dirs.push(modelDir);
+      }
+    }
+  }
+
+  return dirs;
+}
+
+function pascalCase(tableName) {
+  return tableName
+    .split('_')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join('');
+}
+
+for (const dir of listModelDirs()) {
+  fs.readdirSync(dir)
+    .filter((file) => file.endsWith('.model.js'))
+    .forEach((file) => {
+      const model = require(path.join(dir, file))(sequelize, DataTypes);
+      // Use model name (table name) as key, but also create PascalCase alias for compatibility
+      const tableName = model.name;
+      db[tableName] = model;
+      db[pascalCase(tableName)] = model;
+    });
+}
+
+const associatedModels = new Set();
+
+Object.keys(db).forEach((modelName) => {
+  const model = db[modelName];
+  // Only call associate once per model instance (not per alias)
+  if (model.associate && !associatedModels.has(model)) {
+    model.associate(db);
+    associatedModels.add(model);
+  }
+});
+
+db.sequelize = sequelize;
+db.Sequelize = Sequelize;
+
+module.exports = db;

@@ -100,7 +100,7 @@ if (envFile) {
 process.env.NODE_ENV = process.env.NODE_ENV || "development";
 require(path.join(REPO_ROOT, "server/register-aliases"));
 
-const db = require("@models/index.js");
+const db = require("@platform/database");
 const paymentModule = require("@modules/payment");
 
 async function createProviderAccount(index) {

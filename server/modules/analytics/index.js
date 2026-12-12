@@ -1,10 +1,10 @@
-const analyticsService = require('./application/analytics.service');
-const hotelViewEvents = require('./application/hotel-view-event.service');
-const { recordSearchLog } = require('./application/record-search-log');
-const { stopIngestionBuffer } = require('./application/analytics-ingestion.buffer');
-const locationEvents = require('./application/location-event.service');
-const directionsEvents = require('./application/directions-event.service');
-const analyticsRoutes = require('./api/analytics.routes');
+const analyticsService = require('./services/analytics.service');
+const hotelViewEvents = require('./services/hotel-view-event.service');
+const { recordSearchLog } = require('./services/record-search-log');
+const { stopIngestionBuffer } = require('./services/analytics-ingestion.buffer');
+const locationEvents = require('./services/location-event.service');
+const directionsEvents = require('./services/directions-event.service');
+const analyticsRoutes = require('./analytics.routes');
 const jobs = require('./jobs');
 
 /**
@@ -12,7 +12,7 @@ const jobs = require('./jobs');
  *
  * `analytics` reads analytics tables in-process (trending, demand, per-user
  * searches); `hotelViewEvents` records deduplicated hotel views. The HTTP edge
- * is mounted by routes/v1/index.js.
+ * is mounted by routes/index.js.
  */
 module.exports = {
   // HTTP edge.

@@ -1,0 +1,40 @@
+flowchart LR
+  classDef root fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef view fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef group fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef node fill:#f8f9fa,stroke:#5f6368,color:#202124
+
+  App["App.vue<br/>ElConfigProvider · RouterView<br/>SEO title/meta watcher"]:::root
+  RV["RouterView<br/>route-level lazy views"]:::root
+  Ai["AiChatWidget<br/>local scripted assistant"]:::node
+
+  App --> RV
+  App --> Ai
+
+  PublicViews["Public views<br/>HomeView · SearchResults<br/>HotelDetails · About · Login<br/>JoinHome · NotFound"]:::view
+  AuthViews["Authenticated views<br/>Book · BookingConfirmation<br/>Bookings · BookingDetails<br/>BookingCancellation · SavedHotels<br/>Messages · Reviews · ReviewDetails<br/>JoinForms"]:::view
+  AccountViews["Account views<br/>AccountSettings · SettingDetails"]:::view
+
+  RV --> PublicViews
+  RV --> AuthViews
+  RV --> AccountViews
+
+  Chrome["Page chrome<br/>Header · BaseHeader · Footer<br/>LoginHeader · SearchBar<br/>AccountMenu · ChatBell<br/>Notification · language select"]:::group
+  Discovery["Home and discovery<br/>DealsSection · RecentSearchs<br/>ViewedHotels · TrendingHotels<br/>PopularPlaces · GuestHotelCard"]:::group
+  SearchMap["Search, maps and media<br/>HotelFilterSidebar · MapComponent<br/>ImageGallery · MediaImage<br/>PolicyIcon"]:::group
+  Booking["Booking lifecycle<br/>book/CheckOut<br/>booking/BookingRecord<br/>booking/RefundTracker"]:::group
+  ReviewsGroup["Reviews<br/>ReviewValidation"]:::group
+  Onboarding["Partner onboarding<br/>Form1 · Form2 · Form4<br/>Form5 · Form6"]:::group
+  AccountGroup["Account settings<br/>PersonalInformation · GeneralSettings<br/>EmailSettings · PaymentSettings<br/>PrivacySettings · SecuritySettings<br/>payment/AddCardModal<br/>SavedCardList · ConfirmDialog"]:::group
+  Common["Common states<br/>PaginationControls · SkeletonBlock<br/>SkeletonCard · SkeletonGrid<br/>EmptyState · ErrorState<br/>FeedbackMessage"]:::group
+
+  PublicViews --> Chrome
+  PublicViews --> Discovery
+  PublicViews --> SearchMap
+  PublicViews --> ReviewsGroup
+  AuthViews --> Chrome
+  AuthViews --> Booking
+  AuthViews --> Onboarding
+  AuthViews --> Common
+  AccountViews --> Chrome
+  AccountViews --> AccountGroup

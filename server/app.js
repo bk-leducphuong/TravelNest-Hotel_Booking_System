@@ -10,23 +10,23 @@ const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
 
 /** ********************* Config ************************ */
-const logger = require('@config/logger.config');
-const db = require('@models');
+const logger = require('@platform/logging');
+const db = require('@platform/database');
 const { initSocket } = require('@platform/realtime');
 const { configureRealtimePublisher } = require('@platform/realtime/publisher');
 const { createSocketIoTransport } = require('@platform/realtime/transports/socket-io');
-const { initBucket } = require('@config/minio.config');
-const { setupSwagger } = require('@config/swagger.config');
+const { initBucket } = require('@platform/storage/client');
+const { setupSwagger } = require('@platform/http/openapi');
 
 /** ********************* Middlewares ************************ */
-const errorMiddleware = require('@middlewares/error.middleware.js');
-const limiter = require('@middlewares/rate-limitter.middleware');
-const requestLogger = require('@middlewares/request-logger.middleware');
+const errorMiddleware = require('@platform/http/error.middleware');
+const limiter = require('@platform/http/rate-limit.middleware');
+const requestLogger = require('@platform/http/request-logger.middleware');
 const { metricsMiddleware } = require('@platform/metrics');
-const bullBoardAuth = require('@middlewares/bull-board-auth.middleware');
+const bullBoardAuth = require('@platform/auth/bull-board.middleware');
 
 /** ********************* Routes ************************ */
-const v1Routes = require('@routes/v1/index.js');
+const v1Routes = require('@routes');
 const { healthRoutes } = require('@platform/health');
 
 /**
@@ -61,7 +61,7 @@ const createApp = async () => {
   await connectDatabase();
   // await db.sequelize.sync({ alter: false, force: false });
 
-  require('@models/index.js');
+  require('@platform/database');
   logger.info('Database connected successfully');
 
   const app = express();

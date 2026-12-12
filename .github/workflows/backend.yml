@@ -77,22 +77,16 @@ jobs:
 
       # Architecture ratchet: fails on new cross-module internal imports, new
       # layer leaks, or growing god files. Existing debt is recorded in
-      # server/scripts/architecture-baseline.json and may only go down.
+      # server/scripts/checks/architecture-baseline.json and may only go down.
       - name: Check architecture boundaries
         if: matrix.node-version == '22.x'
         run: yarn workspace @travelnest/server run arch:check
 
-      # TODO(quality-debt): the unit/integration suites still have pre-existing
-      # failures (7 unit tests across the auth/hold/hotel suites). These gates
-      # stay advisory so image builds are not blocked; remove `continue-on-error`
-      # once that debt is cleared.
+      # Unit tests are isolated from live services and must pass before publishing.
       - name: Run unit tests
-        continue-on-error: true
-        run: yarn workspace @travelnest/server run test:unit
+        run: yarn workspace @travelnest/server test:unit
         env:
           NODE_ENV: development
-          SESSION_SECRET: test_session_secret_for_ci
-          SESSION_SECRET_KEY: test_session_secret_for_ci
 
       # Disabled to keep CI fast: the integration suite spins up Testcontainers
       # and is too slow for every push/PR. Run it locally with
@@ -104,21 +98,15 @@ jobs:
       #   timeout-minutes: 15
       #   env:
       #     NODE_ENV: development
-      #     SESSION_SECRET: test_session_secret_for_ci
-      #     SESSION_SECRET_KEY: test_session_secret_for_ci
 
-      # Scope to unit tests only: jest.config.js matches every
-      # `__tests__/**/*.test.js`, which would otherwise pull in the slow
-      # integration/e2e suites here as well.
+      # Coverage uses the same isolated unit suite as the default test command.
       - name: Generate coverage report
         continue-on-error: true
         if: matrix.node-version == '24.x'
-        run: yarn workspace @travelnest/server exec jest --coverage __tests__/unit
+        run: yarn workspace @travelnest/server test:coverage
         timeout-minutes: 15
         env:
           NODE_ENV: development
-          SESSION_SECRET: test_session_secret_for_ci
-          SESSION_SECRET_KEY: test_session_secret_for_ci
 
       - name: Upload coverage report
         uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3

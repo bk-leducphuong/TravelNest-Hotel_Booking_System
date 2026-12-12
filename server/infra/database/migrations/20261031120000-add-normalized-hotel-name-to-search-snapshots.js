@@ -1,6 +1,6 @@
 'use strict';
 
-const { normalizeText, compactKey } = require('../../../utils/placeName');
+const { normalizeText, compactKey } = require('../../../shared/place-name');
 
 const {
   addColumnIfMissing,
@@ -49,7 +49,7 @@ const INDEXES = [
 
 /**
  * Backfill the normalized/compact hotel-name columns in batches. Normalization
- * runs in JS so it matches utils/placeName.js exactly (including đ/Đ -> d),
+ * runs in JS so it matches shared/place-name.js exactly (including đ/Đ -> d),
  * which is not expressible with portable SQL.
  */
 async function backfillHotelNames(queryInterface) {

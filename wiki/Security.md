@@ -11,16 +11,9 @@ surfaces are authorised.
 `/api/v1/internal/superadmin/*` (DB init, seeders, analytics seeding, bulk
 email/in-app notifications) had every guard commented out — anyone could trigger them.
 
-- The whole router is now protected: `router.use(requireInternalSuperadmin)`
-  (`routes/v1/internalSuperadmin.routes.js`).
-- `requireInternalSuperadmin` accepts **either** a configured internal token
-  (`INTERNAL_SUPERADMIN_TOKEN` / `SUPERADMIN_API_TOKEN` via `x-internal-superadmin-token`
-  or `Authorization: Bearer …`) **or** a valid Keycloak bearer token with the `admin`
-  role and an active account.
-- The token comparison is now **constant-time** (`crypto.timingSafeEqual`), removing the
-  timing side-channel from the previous `===`.
-
-> If a token was ever deployed while these routes were open, rotate it.
+The internal router was previously guarded as a whole. It has since been retired
+and removed after becoming unreferenced. Maintenance task helpers remain in
+`platform/internal/`; `app.js` does not mount them as HTTP endpoints.
 
 ### 2. Image upload/delete was unauthenticated (and had no ownership check)
 
@@ -28,7 +21,7 @@ email/in-app notifications) had every guard commented out — anyone could trigg
 any hotel/room/review.
 
 - Writes now require a bearer token (`authenticate`).
-- Ownership is enforced by `middlewares/image-auth.middleware.js`:
+- Ownership is enforced by `modules/media/image-auth.middleware.js`:
   - platform admins → any entity,
   - hotel owners/managers/staff → entities belonging to their hotel (hotel/room/review),
   - a user → only their own avatar (`user_avatar`),

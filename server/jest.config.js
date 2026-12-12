@@ -2,9 +2,12 @@ module.exports = {
   testEnvironment: 'node',
   coverageDirectory: 'coverage',
   collectCoverageFrom: [
-    'utils/**/*.js',
-    'helpers/**/*.js',
-    'middlewares/**/*.js',
+    'shared/**/*.js',
+    'platform/auth/**/*.js',
+    'platform/http/{client-ip,*.middleware}.js',
+    'platform/logging/redact.js',
+    'platform/storage/objects.js',
+    'modules/media/image-auth.middleware.js',
     '!**/node_modules/**',
     '!**/seeders/**',
     '!**/migrations/**',
@@ -18,27 +21,19 @@ module.exports = {
       lines: 80,
     },
   },
-  testMatch: ['**/__tests__/**/*.test.js'],
+  testMatch: ['**/__tests__/unit/**/*.test.js'],
 
   // ignore patterns
   testPathIgnorePatterns: ['/node_modules/', '/coverage/', '.babelrc.test.js'],
 
   // setup files
   setupFilesAfterEnv: ['<rootDir>/__tests__/setup.js'],
-  globalSetup: '<rootDir>/__tests__/globalSetup.js',
-  globalTeardown: '<rootDir>/__tests__/globalTeardown.js',
 
   moduleNameMapper: {
-    '^@models(.*)$': '<rootDir>/models$1',
-    '^@config(.*)$': '<rootDir>/config$1',
-    '^@utils(.*)$': '<rootDir>/utils$1',
-    '^@helpers(.*)$': '<rootDir>/helpers$1',
-    '^@middlewares(.*)$': '<rootDir>/middlewares$1',
-    '^@constants(.*)$': '<rootDir>/constants$1',
-    '^@routes(.*)$': '<rootDir>/routes$1',
     '^@modules(.*)$': '<rootDir>/modules$1',
     '^@platform(.*)$': '<rootDir>/platform$1',
-    '^@bff(.*)$': '<rootDir>/bff$1',
+    '^@routes(.*)$': '<rootDir>/routes$1',
+    '^@shared(.*)$': '<rootDir>/shared$1',
   },
 
   // timeout

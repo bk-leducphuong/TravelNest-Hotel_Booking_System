@@ -2,10 +2,10 @@ const express = require('express');
 const bodyParser = require('body-parser');
 const request = require('supertest');
 require('../../../register-aliases');
-const errorMiddleware = require('@middlewares/error.middleware');
-const holdService = require('../../../modules/booking/application/hold.service');
+const errorMiddleware = require('@platform/http/error.middleware');
+const holdService = require('../../../modules/booking/services/hold.service');
 
-jest.mock('../../../modules/booking/application/hold.service', () => ({
+jest.mock('../../../modules/booking/services/hold.service', () => ({
   createHold: jest.fn(),
   getActiveHoldsByUser: jest.fn(),
   getHold: jest.fn(),
@@ -13,7 +13,7 @@ jest.mock('../../../modules/booking/application/hold.service', () => ({
 }));
 
 // Mock auth middleware so we can simulate authenticated user via X-Test-User-Id header
-jest.mock('@middlewares/auth.middleware', () => ({
+jest.mock('@platform/auth/auth.middleware', () => ({
   authenticate: (req, res, next) => {
     const testUserId = req.get ? req.get('X-Test-User-Id') : req.headers['x-test-user-id'];
     if (testUserId) {
@@ -30,7 +30,7 @@ jest.mock('@middlewares/auth.middleware', () => ({
   optionalAuthenticate: (req, res, next) => next(),
 }));
 
-const holdRoutes = require('../../../modules/booking/api/hold.routes');
+const holdRoutes = require('../../../modules/booking/hold.routes');
 
 describe('Hold API Integration Tests', () => {
   let app;
@@ -132,7 +132,7 @@ describe('Hold API Integration Tests', () => {
     });
 
     it('should return 409 when service throws ROOMS_NOT_AVAILABLE', async () => {
-      const ApiError = require('@utils/ApiError');
+      const ApiError = require('@shared/ApiError');
       holdService.createHold.mockRejectedValue(
         new ApiError(409, 'ROOMS_NOT_AVAILABLE', 'Selected rooms are not available')
       );
@@ -201,7 +201,7 @@ describe('Hold API Integration Tests', () => {
     });
 
     it('should return 403 when user is not owner', async () => {
-      const ApiError = require('@utils/ApiError');
+      const ApiError = require('@shared/ApiError');
       holdService.getHold.mockRejectedValue(
         new ApiError(403, 'FORBIDDEN', 'You do not have permission to view this hold')
       );
@@ -213,7 +213,7 @@ describe('Hold API Integration Tests', () => {
     });
 
     it('should return 404 when hold not found', async () => {
-      const ApiError = require('@utils/ApiError');
+      const ApiError = require('@shared/ApiError');
       holdService.getHold.mockRejectedValue(new ApiError(404, 'HOLD_NOT_FOUND', 'Hold not found'));
 
       const res = await authenticatedRequest().get(baseUrl);
@@ -246,7 +246,7 @@ describe('Hold API Integration Tests', () => {
     });
 
     it('should return 404 when hold not found', async () => {
-      const ApiError = require('@utils/ApiError');
+      const ApiError = require('@shared/ApiError');
       holdService.releaseHold.mockRejectedValue(
         new ApiError(404, 'HOLD_NOT_FOUND', 'Hold not found')
       );
@@ -258,7 +258,7 @@ describe('Hold API Integration Tests', () => {
     });
 
     it('should return 403 when user is not owner', async () => {
-      const ApiError = require('@utils/ApiError');
+      const ApiError = require('@shared/ApiError');
       holdService.releaseHold.mockRejectedValue(
         new ApiError(403, 'FORBIDDEN', 'You do not have permission to release this hold')
       );
@@ -270,7 +270,7 @@ describe('Hold API Integration Tests', () => {
     });
 
     it('should return 400 when hold is not active', async () => {
-      const ApiError = require('@utils/ApiError');
+      const ApiError = require('@shared/ApiError');
       holdService.releaseHold.mockRejectedValue(
         new ApiError(400, 'HOLD_NOT_ACTIVE', 'Hold is already released')
       );
@@ -289,3 +289,5 @@ describe('Hold API Integration Tests', () => {
     });
   });
 });
+
+afterAll(require('../cleanup').closeAppResources);

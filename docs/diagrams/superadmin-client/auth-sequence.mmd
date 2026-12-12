@@ -1,0 +1,71 @@
+sequenceDiagram
+  autonumber
+  actor Staff
+  participant MW as auth.global.ts
+  participant Store as Pinia auth
+  participant KC as keycloak.ts
+  participant IdP as Keycloak
+  participant HTTP as apiFetch
+  participant API as Express API
+  participant Router as Nuxt router
+
+  Staff->>MW: open any platform URL
+  MW->>Store: ensureInitialized()
+  Store->>KC: initializeKeycloak()
+  KC->>IdP: OIDC init — check-sso · PKCE S256
+  IdP-->>KC: silent SSO iframe result
+  KC-->>Store: authenticated?
+
+  alt no Keycloak session
+    Store-->>MW: authenticated = false
+    MW->>KC: login(to.fullPath)
+    KC->>IdP: authorization request + PKCE
+    IdP-->>Staff: hosted login page
+    IdP-->>KC: redirect back with code
+    KC->>IdP: token exchange
+    KC-->>MW: authenticated session
+  end
+
+  MW->>Store: loadSession()
+  Store->>HTTP: GET /superadmin/me
+  HTTP->>KC: getAccessToken(30s)
+  KC->>IdP: updateToken(30)
+  IdP-->>KC: access token
+  HTTP->>API: GET /api/v1/superadmin/me<br/>Authorization: Bearer
+  API-->>HTTP: { user, globalRoles,<br/>tokenRoles, permissions }
+  HTTP-->>Store: data
+  Store->>Store: commit user · globalRoles · permissions<br/>isPlatformStaff = admin | support_agent
+
+  alt not platform staff
+    MW->>Router: /403
+  else login page and permitted
+    MW->>Router: first permitted destination
+  else route permission missing
+    MW->>Router: /403
+  else allowed
+    MW-->>Router: continue
+  end
+
+  alt BFF rejects a still-valid Keycloak session
+    Store-->>MW: ApiError (code)
+    MW->>Router: /login?error=code
+  end
+
+  Note over Staff,API: Every read call
+  Staff->>HTTP: service fetcher (e.g. fetchPayments)
+  HTTP->>KC: getAccessToken()
+  HTTP->>API: GET /api/v1/superadmin/...<br/>Authorization: Bearer<br/>no X-Hotel-Id
+  API-->>HTTP: JSON body
+  alt 401
+    HTTP->>Store: auth.reset()
+    HTTP-->>Staff: ApiError 401 → /login
+  else 403
+    API-->>Staff: ApiError 403 → /403
+  end
+
+  opt staff signs out
+    Staff->>Store: auth.logout()
+    Store->>Store: reset() — clear session
+    Store->>KC: logout()
+    KC->>IdP: end session + redirect /login
+  end

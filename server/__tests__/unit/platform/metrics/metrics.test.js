@@ -10,9 +10,9 @@ const {
   recordBookingConfirmation,
   wrapSequelizeLogging,
 } = require('@platform/metrics');
-const { secondsBetween } = require('@platform/metrics/infrastructure/business.metrics');
-const { sqlOperation } = require('@platform/metrics/infrastructure/db.metrics');
-const { normalizeCommand } = require('@platform/metrics/infrastructure/redis.metrics');
+const { secondsBetween } = require('@platform/metrics/business.metrics');
+const { sqlOperation } = require('@platform/metrics/db.metrics');
+const { normalizeCommand } = require('@platform/metrics/redis.metrics');
 
 function createResponse(statusCode = 200) {
   const res = new EventEmitter();

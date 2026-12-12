@@ -3,7 +3,7 @@
 
 require('../../register-aliases');
 
-const db = require('../../models');
+const db = require('../../platform/database/index');
 
 const { migrateSingleUser, summarizeResults } = require('./lib/migration-core');
 const { createAdminClient, finalize, loadUsers, parseArgs } = require('./lib/runtime');

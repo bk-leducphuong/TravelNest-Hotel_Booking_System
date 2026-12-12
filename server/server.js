@@ -1,8 +1,8 @@
 require('dotenv').config({
   path: `.env.${process.env.NODE_ENV}`,
 });
-const logger = require('./config/logger.config');
-const { validateEnv } = require('./config/validate-env');
+const logger = require('./platform/logging/index');
+const { validateEnv } = require('./platform/env');
 const createApp = require('./app');
 const { startMetricsServer } = require('./platform/metrics');
 const PORT = process.env.PORT || 3000;
@@ -60,7 +60,7 @@ async function shutdown(signal) {
   try {
     const {
       stopIngestionBuffer,
-    } = require('./modules/analytics/application/analytics-ingestion.buffer');
+    } = require('./modules/analytics/services/analytics-ingestion.buffer');
     await stopIngestionBuffer();
   } catch (error) {
     logger.error({ error: error.message }, 'Failed to flush analytics ingestion buffer');

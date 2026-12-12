@@ -1,4 +1,4 @@
-jest.mock('@config/logger.config', () => ({
+jest.mock('@platform/logging', () => ({
   info: jest.fn(),
   warn: jest.fn(),
   error: jest.fn(),

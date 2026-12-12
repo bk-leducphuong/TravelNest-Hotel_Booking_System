@@ -4,38 +4,38 @@
  * return value; narrowing it to { id, type } silently nulls the stored city.
  */
 
-jest.mock('@config/logger.config', () => ({ info: jest.fn(), error: jest.fn() }));
-jest.mock('@modules/search/application/resolveDestination', () => ({
+jest.mock('@platform/logging', () => ({ info: jest.fn(), error: jest.fn() }));
+jest.mock('@modules/search/services/resolveDestination', () => ({
   resolveDestination: jest.fn(),
 }));
-jest.mock('@modules/search/application/search-pipeline', () => ({
+jest.mock('@modules/search/services/search-pipeline', () => ({
   findCandidates: jest.fn(),
   getOffers: jest.fn(),
   buildHotelResults: jest.fn(),
 }));
-jest.mock('@modules/search/application/search-response', () => ({
+jest.mock('@modules/search/services/search-response', () => ({
   formatSearchResponse: jest.fn(() => ({ data: { hotels: [] } })),
   formatEmptyResponse: jest.fn(() => ({ data: { hotels: [] } })),
 }));
-jest.mock('@modules/search/application/attachFavoriteStatus', () => ({
+jest.mock('@modules/search/services/attachFavoriteStatus', () => ({
   attachFavoriteStatus: jest.fn().mockResolvedValue(undefined),
 }));
-jest.mock('@modules/search/domain/ranking', () => ({
+jest.mock('@modules/search/rules/ranking', () => ({
   rankAndSort: jest.fn((hotels) => hotels),
 }));
 
-const { searchHotels } = require('@modules/search/application/searchHotels');
-const { resolveDestination } = require('@modules/search/application/resolveDestination');
+const { searchHotels } = require('@modules/search/services/searchHotels');
+const { resolveDestination } = require('@modules/search/services/resolveDestination');
 const {
   findCandidates,
   getOffers,
   buildHotelResults,
-} = require('@modules/search/application/search-pipeline');
-const { rankAndSort } = require('@modules/search/domain/ranking');
+} = require('@modules/search/services/search-pipeline');
+const { rankAndSort } = require('@modules/search/rules/ranking');
 const {
   formatSearchResponse,
   formatEmptyResponse,
-} = require('@modules/search/application/search-response');
+} = require('@modules/search/services/search-response');
 
 const params = {
   city: 'Ha Noi',

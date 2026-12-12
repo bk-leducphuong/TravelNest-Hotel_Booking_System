@@ -1,8 +1,8 @@
 const { Server } = require('socket.io');
 const { createAdapter } = require('@socket.io/redis-adapter');
-const logger = require('@config/logger.config');
-const redisClient = require('@config/redis.config');
-const { ROLES } = require('@constants/roles');
+const logger = require('@platform/logging');
+const redisClient = require('@platform/redis');
+const { ROLES } = require('@platform/auth/roles');
 const { REDIS_KEY } = require('./config');
 
 const {

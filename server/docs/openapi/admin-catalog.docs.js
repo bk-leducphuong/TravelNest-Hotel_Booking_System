@@ -1,8 +1,8 @@
 /**
- * OpenAPI documentation extracted from modules/catalog/api/admin.routes.js.
+ * OpenAPI documentation extracted from modules/catalog/admin.routes.js.
  *
  * Kept separate from the router so route files read as routing. swagger-jsdoc
- * discovers this file through the `apis` glob in config/swagger.config.js.
+ * discovers this file through the `apis` glob in platform/http/openapi.js.
  *
  * The router is mounted at /api/v1/admin/hotels. Every route requires a bearer
  * token plus an explicit permission. All routes except `GET /admin/hotels`

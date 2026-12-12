@@ -23,7 +23,7 @@ spec:
           imagePullPolicy: Always
           command:
             - node
-            - seeders/database/seed-all.js
+            - seeders/index.js
             - --quick
             - --skip-images
             - --skip-snapshots

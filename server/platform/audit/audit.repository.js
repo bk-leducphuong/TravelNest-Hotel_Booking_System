@@ -1,4 +1,4 @@
-const { audit_logs: AuditLogs } = require('@models/index.js');
+const { audit_logs: AuditLogs } = require('@platform/database');
 
 /**
  * Audit repository - only this layer touches the audit_logs table.

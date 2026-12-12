@@ -1,0 +1,48 @@
+flowchart LR
+  classDef consumer fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef service fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef transport fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef target fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef external fill:#fce8e6,stroke:#d93025,color:#202124
+
+  subgraph Consumers["Feature consumers"]
+    OverviewUI["Overview<br/>platform snapshot · shortcuts"]:::consumer
+    DirectoryUI["Directory<br/>hotels · users<br/>list + detail"]:::consumer
+    FinanceUI["Finance<br/>overview · payments<br/>refunds · payouts · ledger"]:::consumer
+    AuditUI["Audit<br/>scoped event list"]:::consumer
+    SessionUI["Session<br/>login · 403 · bootstrap"]:::consumer
+  end
+
+  subgraph ServiceLayer["services/api/*"]
+    OverviewSvc["overview.ts"]:::service
+    DirectorySvc["hotels.ts · users.ts"]:::service
+    FinanceSvc["finance.ts"]:::service
+    AuditSvc["audit.ts"]:::service
+    SessionSvc["me.ts"]:::service
+  end
+
+  subgraph Transport["Transport"]
+    HTTP["services/http.ts<br/>apiFetch<br/>Bearer only<br/>ApiError + 401 reset"]:::transport
+    KC["services/keycloak.ts<br/>OIDC PKCE · token refresh"]:::transport
+  end
+
+  subgraph Targets["Targets"]
+    API["Express API<br/>/api/v1/superadmin/*<br/>/superadmin/me<br/>/overview · /hotels · /users<br/>/finance · /audit"]:::target
+    IdP["Keycloak<br/>client travelnest-superadmin"]:::external
+  end
+
+  OverviewUI --> OverviewSvc
+  DirectoryUI --> DirectorySvc
+  FinanceUI --> FinanceSvc
+  AuditUI --> AuditSvc
+  SessionUI --> SessionSvc
+
+  OverviewSvc --> HTTP
+  DirectorySvc --> HTTP
+  FinanceSvc --> HTTP
+  AuditSvc --> HTTP
+  SessionSvc --> HTTP
+
+  HTTP --> API
+  SessionSvc --> KC
+  HTTP --> KC

@@ -1,13 +1,13 @@
 const { Queue, Worker } = require('bullmq');
 
-const config = require('@config/bullmq.config');
-const logger = require('@config/logger.config');
+const config = require('@platform/queues');
+const logger = require('@platform/logging');
 
-const payoutService = require('../application/payout.service');
-const payoutRepository = require('../infrastructure/payout.repository');
-const settings = require('../application/payout-settings');
-const { generateEligiblePayouts } = require('../application/admin/generateEligiblePayouts');
-const { processPayout } = require('../application/admin/processPayout');
+const payoutService = require('../services/payout.service');
+const payoutRepository = require('../repositories/payout.repository');
+const settings = require('../services/payout-settings');
+const { generateEligiblePayouts } = require('../services/generateEligiblePayouts');
+const { processPayout } = require('../services/processPayout');
 
 const QUEUES = {
   GENERATION: 'payoutGeneration',

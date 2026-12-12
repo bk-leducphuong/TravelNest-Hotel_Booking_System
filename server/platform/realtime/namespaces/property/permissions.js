@@ -1,4 +1,4 @@
-const { ROLES, HOTEL_ROLES } = require('@constants/roles');
+const { ROLES, HOTEL_ROLES } = require('@platform/auth/roles');
 
 /**
  * Permission helpers for the /property namespace.

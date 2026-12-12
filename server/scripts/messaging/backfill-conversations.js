@@ -3,10 +3,8 @@ require('dotenv').config({
   path: `.env.${process.env.NODE_ENV || 'development'}`,
 });
 
-const db = require('../../models');
-const {
-  backfillConversations,
-} = require('../../modules/messaging/application/backfillConversations');
+const db = require('../../platform/database/index');
+const { backfillConversations } = require('../../modules/messaging/services/backfillConversations');
 
 const USAGE = `
 Backfill missing messaging conversations for existing bookings.

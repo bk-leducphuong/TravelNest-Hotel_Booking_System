@@ -1,0 +1,59 @@
+flowchart LR
+  classDef consumer fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef service fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef transport fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef target fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef external fill:#fce8e6,stroke:#d93025,color:#202124
+
+  subgraph Consumers["Feature consumers"]
+    Browse["Browse<br/>SearchBar · SearchResults<br/>MapComponent · home sections"]:::consumer
+    Stay["Stay detail<br/>HotelDetails · ImageGallery<br/>ReviewValidation"]:::consumer
+    Checkout["Checkout<br/>Book · CheckOut<br/>BookingRecord · RefundTracker"]:::consumer
+    Account["Account<br/>settings · SavedHotels<br/>AccountMenu · AddCardModal"]:::consumer
+    Social["Social<br/>Messages · ChatBell<br/>Notification · Reviews"]:::consumer
+    Partner["Partner<br/>JoinForms"]:::consumer
+    Bootstrap["Session bootstrap<br/>main.js · router guards"]:::consumer
+  end
+
+  subgraph ServiceLayer["services/*"]
+    CatalogSvc["Catalog and search<br/>search.service · hotel.service<br/>analytics.service"]:::service
+    BookingSvc["Booking and money<br/>hold.service · booking.service<br/>payment.service · promotion.service"]:::service
+    AccountSvc["Account and social<br/>user.service · review.service<br/>messaging.service · notification.service<br/>join.service"]:::service
+    AuthSvc["Auth<br/>auth.service · keycloak.service"]:::service
+  end
+
+  subgraph Transport["Transport"]
+    HTTP["http.js<br/>Axios /api/v1<br/>Bearer + 401 retry"]:::transport
+    Sockets["socket.js · userSocket.js<br/>Socket.IO namespaces"]:::transport
+  end
+
+  subgraph Targets["Targets"]
+    API["Express API /api/v1<br/>/search · /hotels · /hold<br/>/bookings · /payments · /promotions<br/>/reviews · /conversations<br/>/notifications · /user · /images<br/>/join · /analytics · /auth/session"]:::target
+    IdP["Keycloak<br/>OIDC authorization code + PKCE"]:::external
+    Stripe["Stripe.js<br/>confirmCardPayment<br/>confirmCardSetup"]:::external
+    Media[("R2 (prod) / MinIO (local)<br/>public object URLs")]:::external
+  end
+
+  Browse --> CatalogSvc
+  Stay --> CatalogSvc
+  Stay --> BookingSvc
+  Checkout --> BookingSvc
+  Account --> AccountSvc
+  Account --> BookingSvc
+  Social --> AccountSvc
+  Partner --> AccountSvc
+  Bootstrap --> AuthSvc
+
+  CatalogSvc --> HTTP
+  BookingSvc --> HTTP
+  AccountSvc --> HTTP
+  AuthSvc --> HTTP
+
+  HTTP --> API
+  AuthSvc --> IdP
+  Checkout --> Stripe
+  Account --> Stripe
+  AccountSvc -.->|"avatar and media objects"| Media
+  Checkout --> Sockets
+  Social --> Sockets
+  Sockets --> API

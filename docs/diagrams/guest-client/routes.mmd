@@ -1,0 +1,42 @@
+flowchart LR
+  classDef public fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef auth fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef guard fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef locale fill:#e6f4ea,stroke:#34a853,color:#202124
+
+  URL["Any URL<br/>/path or /vi/path"] --> Locale["routes/index.js<br/>prepend /:locale(vi)?"]:::locale
+  Locale --> Guard{"guards/index.js<br/>sync locale · ensure auth loaded"}:::guard
+
+  Guard -->|"public route"| Public
+  Guard -->|"meta.requiresAuth<br/>+ valid session"| Private
+  Guard -->|"meta.requiresAuth<br/>no session"| Login
+  Login -->|"Keycloak success"| Guard
+
+  subgraph Public["Public routes"]
+    Home["/<br/>HomeView"]:::public
+    Search["/search<br/>SearchResults"]:::public
+    Hotel["/hotels/:hotel_id<br/>HotelDetails"]:::public
+    About["/about<br/>About"]:::public
+    Join["/join<br/>JoinHome"]:::public
+    Login["/login<br/>Login · ?redirect=fullPath"]:::public
+    NotFound["/:pathMatch(.*)*<br/>NotFound"]:::public
+  end
+
+  subgraph Private["meta.requiresAuth"]
+    JoinForm["/join/become-a-host<br/>JoinForms"]:::auth
+    Book["/book<br/>Book"]:::auth
+    Complete["/book/complete<br/>BookingConfirmation<br/>?bookingCode"]:::auth
+    Bookings["/bookings<br/>Bookings"]:::auth
+    BookingDetail["/bookings/:bookingCode<br/>BookingDetails"]:::auth
+    Cancel["/bookings/:bookingCode/cancel<br/>BookingCancellation"]:::auth
+    Messages["/messages<br/>Messages"]:::auth
+    Reviews["/reviews<br/>Reviews"]:::auth
+    ReviewDetail["/reviews/review-details<br/>ReviewDetails<br/>?bc · ?hid · ?hn"]:::auth
+    Account["/account-settings<br/>AccountSettings"]:::auth
+    AccountDetail["/account-settings/:details<br/>SettingDetails"]:::auth
+    Saved["/saved-hotels<br/>SavedHotels"]:::auth
+  end
+
+  Hotel -.->|"reserve while anonymous"| Login
+  JoinForm -.->|"anonymous visitor"| Login
+  Login -.->|"return to redirect"| Hotel

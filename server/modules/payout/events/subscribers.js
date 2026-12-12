@@ -1,8 +1,8 @@
 const { subscribe, DOMAIN_EVENTS } = require('@platform/events');
-const logger = require('@config/logger.config');
+const logger = require('@platform/logging');
 
-const { applyAccountUpdatedFromStripe } = require('../application/connectedAccountSync');
-const { reconcileTransferFromStripe } = require('../application/reconcileTransfer');
+const { applyAccountUpdatedFromStripe } = require('../services/connectedAccountSync');
+const { reconcileTransferFromStripe } = require('../services/reconcileTransfer');
 
 let registered = false;
 

@@ -1,4 +1,4 @@
-const logger = require('@config/logger.config');
+const logger = require('@platform/logging');
 
 /**
  * Chat socket handlers, shared by the `/user` (guest) and `/property`

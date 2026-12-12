@@ -1,18 +1,18 @@
 jest.mock('bullmq', () => ({ Worker: jest.fn() }));
-jest.mock('@config/bullmq.config', () => ({ workerOptions: {} }));
-jest.mock('@config/logger.config', () => ({
+jest.mock('@platform/queues', () => ({ workerOptions: {} }));
+jest.mock('@platform/logging', () => ({
   info: jest.fn(),
   warn: jest.fn(),
   error: jest.fn(),
   debug: jest.fn(),
 }));
 jest.mock('@platform/realtime/publisher', () => ({ toUser: jest.fn() }));
-jest.mock('@modules/booking/application/hold.service', () => ({
+jest.mock('@modules/booking/services/hold.service', () => ({
   releaseExpiredHolds: jest.fn(),
 }));
 
 const { toUser } = require('@platform/realtime/publisher');
-const holdService = require('@modules/booking/application/hold.service');
+const holdService = require('@modules/booking/services/hold.service');
 const { processHoldExpiryJob } = require('@modules/booking/jobs/holdExpiry.worker');
 
 describe('booking/jobs/holdExpiry.worker', () => {

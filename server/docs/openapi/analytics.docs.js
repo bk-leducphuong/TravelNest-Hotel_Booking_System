@@ -1,11 +1,11 @@
 /**
- * OpenAPI documentation extracted from modules/analytics/api/analytics.routes.js.
+ * OpenAPI documentation extracted from modules/analytics/analytics.routes.js.
  *
  * Kept separate from the router so route files read as routing. swagger-jsdoc
- * discovers this file through the `apis` glob in config/swagger.config.js.
+ * discovers this file through the `apis` glob in platform/http/openapi.js.
  *
  * These endpoints read the analytics tables in-process through
- * modules/analytics/application/analytics.service.js. The tables are owned by
+ * modules/analytics/services/analytics.service.js. The tables are owned by
  * the Node API; there is no upstream analytics service.
  */
 

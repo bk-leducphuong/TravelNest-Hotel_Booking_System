@@ -1,8 +1,8 @@
 const { Worker } = require('bullmq');
-const config = require('@config/bullmq.config');
-const logger = require('@config/logger.config');
+const config = require('@platform/queues');
+const logger = require('@platform/logging');
 
-const repository = require('../infrastructure/platform-stats.repository');
+const repository = require('../repositories/platform-stats.repository');
 
 const queueName = 'platformStatsRefresh';
 

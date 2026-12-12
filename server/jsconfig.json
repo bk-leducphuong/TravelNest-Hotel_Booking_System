@@ -2,32 +2,16 @@
   "compilerOptions": {
     "baseUrl": ".",
     "paths": {
-      "@routes/*": ["routes/*"],
-      "@config/*": ["config/*"],
-      "@middlewares/*": ["middlewares/*"],
-      "@models/*": ["models/*"],
-      "@utils/*": ["utils/*"],
-      "@constants/*": ["constants/*"],
-      "@helpers/*": ["helpers/*"],
-      "@infra/*": ["infra/*"],
       "@modules/*": ["modules/*"],
       "@platform/*": ["platform/*"],
-      "@bff/*": ["bff/*"]
+      "@routes": ["routes/index.js"],
+      "@routes/*": ["routes/*"],
+      "@shared/*": ["shared/*"]
     },
     "module": "commonjs",
     "target": "ES2020",
     "checkJs": false
   },
-  "include": [
-    ".",
-    "models",
-    "config",
-    "routes",
-    "middlewares",
-    "utils",
-    "modules",
-    "platform",
-    "bff"
-  ],
+  "include": [".", "modules", "platform", "routes", "shared"],
   "exclude": ["node_modules"]
 }

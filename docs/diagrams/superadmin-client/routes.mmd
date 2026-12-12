@@ -1,0 +1,28 @@
+flowchart LR
+  classDef guard fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef public fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef group fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef note fill:#f8f9fa,stroke:#5f6368,color:#202124
+
+  URL["Any platform URL"] --> MW{"middleware/auth.global.ts<br/>Keycloak init · /superadmin/me<br/>platform staff only"}:::guard
+  MW -->|"no session"| Login["/login<br/>Keycloak redirect"]:::public
+  Login -->|"OIDC callback"| MW
+  MW -->|"platform staff"| Overview
+  MW -->|"platform staff"| Directory
+  MW -->|"platform staff"| Finance
+  MW -->|"platform staff"| Audit
+  MW -->|"not admin / support_agent"| Forbidden["/403<br/>explain scope · sign out"]:::public
+  MW -->|"signed in on /login"| First["first permitted destination<br/>or /403"]:::note
+
+  Overview["Overview<br/>/ — platform.overview.read<br/>stored snapshot · no recalculation"]:::group
+
+  Directory["Directory<br/>/hotels — platform.hotel.read<br/>/hotels/:hotelId — platform.hotel.read<br/>/users — platform.user.read<br/>/users/:userId — platform.user.read<br/>PII masked unless platform.user.pii_read"]:::group
+
+  Finance["Finance<br/>/finance — platform.finance.read<br/>/finance/payments — platform.finance.read<br/>/finance/refunds — platform.finance.read<br/>/finance/payouts — platform.finance.read<br/>/finance/ledger — platform.finance.read"]:::group
+
+  Audit["Governance<br/>/audit — platform.audit.read"]:::group
+
+  Missing["/:slug(.*)*<br/>not-found page<br/>still behind platform access"]:::note
+  MW -.->|"unknown path"| Missing
+
+  Note["Cross-tenant: no X-Hotel-Id.<br/>Global roles admin / support_agent.<br/>Every read is gated by a platform.* permission."]:::note

@@ -1,10 +1,10 @@
 const { Queue, Worker } = require('bullmq');
-const config = require('@config/bullmq.config');
-const logger = require('@config/logger.config');
+const config = require('@platform/queues');
+const logger = require('@platform/logging');
 const { publish } = require('@platform/events');
-const refunds = require('../infrastructure/refund.repository');
-const outbox = require('../infrastructure/outbox.repository');
-const { processRefundAttempt } = require('../application/admin/processRefundAttempt');
+const refunds = require('../repositories/refund.repository');
+const outbox = require('../repositories/outbox.repository');
+const { processRefundAttempt } = require('../services/processRefundAttempt');
 
 let queue;
 let reconciliationQueue;
@@ -84,7 +84,7 @@ function createReconciliationWorker() {
   return attachLogging(
     new Worker(
       'refundReconciliation',
-      () => require('../application/reconcileRefunds').reconcileRefunds(),
+      () => require('../services/reconcileRefunds').reconcileRefunds(),
       { ...config.workerOptions, concurrency: 1 }
     )
   );

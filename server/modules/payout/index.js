@@ -1,6 +1,6 @@
-const adminRoutes = require('./api/admin.routes');
-const payoutService = require('./application/payout.service');
-const payoutSettings = require('./application/payout-settings');
+const adminRoutes = require('./admin.routes');
+const payoutService = require('./services/payout.service');
+const payoutSettings = require('./services/payout-settings');
 const payoutJobs = require('./jobs/payouts');
 const { registerPayoutSubscribers } = require('./events/subscribers');
 

@@ -12,7 +12,7 @@ the [Modular Monolith](Modular-Monolith) pattern.
 | `connected_payment_accounts` | Stripe Connect accounts (per owner, optionally hotel-scoped) |
 
 The payout service and repository were **moved into this module**
-(`application/payout.service.js`, `infrastructure/payout.repository.js`) — they were
+(`services/payout.service.js`, `repositories/payout.repository.js`) — they were
 previously dead code in `services/` + `repositories/` and are now reachable.
 
 ## Admin API — `/api/v1/admin/payouts`
@@ -34,7 +34,7 @@ previously dead code in `services/` + `repositories/` and are now reachable.
 List filters: `hotelId`, `ownerId`, `connectedPaymentAccountId`, `transactionId`,
 `status`, `dateFrom`, `dateTo`.
 
-## Payout lifecycle (`domain/payout-rules.js`)
+## Payout lifecycle (`rules/payout-rules.js`)
 
 ```
 pending ──► processing ──► paid
@@ -86,19 +86,21 @@ If `STRIPE_SECRET_KEY` is missing, write endpoints return `503 STRIPE_NOT_CONFIG
 
 ```
 modules/payout/
-  domain/payout-rules.js
-  infrastructure/{payout.repository,connected-account.repository,stripe-client}.js
-  application/payout.service.js
-  application/admin/{listPayouts,getPayout,getHotelPayoutSummary,generateEligiblePayouts,
-                     processPayout,setPayoutStatus,listConnectedAccounts,checkConnectedAccount,
-                     createConnectAccount,createAccountLink,syncConnectedAccount}.js
-  api/{schemas,admin.controller,admin.routes}.js
+  admin.{schema,controller,routes}.js
+  rules/payout-rules.js
+  repositories/{payout.repository,connected-account.repository}.js
+  adapters/stripe-client.js
+  services/admin-payouts.service.js
+  services/payout.service.js
+  services/{generateEligiblePayouts,processPayout,setPayoutStatus}.js
+  services/{listConnectedAccounts,checkConnectedAccount,createConnectAccount,createAccountLink,syncConnectedAccount}.js
+  models/
   index.js
 ```
 
 ## Tests
 
-`__tests__/unit/modules/payout/domain/` — status transitions, onboarding-status
+`__tests__/unit/modules/payout/rules/` — status transitions, onboarding-status
 derivation, payout-readiness checks.
 
 ## Follow-ups

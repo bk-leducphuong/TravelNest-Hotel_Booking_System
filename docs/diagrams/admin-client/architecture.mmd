@@ -1,0 +1,46 @@
+flowchart TB
+  classDef client fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef edge fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef runtime fill:#e6f4ea,stroke:#34a853,color:#202124
+  classDef store fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef external fill:#fce8e6,stroke:#d93025,color:#202124
+  classDef dev fill:#f8f9fa,stroke:#5f6368,color:#202124,stroke-dasharray: 5 5
+
+  subgraph Browser["Property admin browser"]
+    SPA["Admin SPA<br/>Nuxt 4 · Vue 3 · Pinia<br/>Element Plus · Tailwind · i18n"]
+    Shell["Nitro SPA shell<br/>ssr:false · spaLoadingTemplate<br/>X-Robots-Tag noindex"]
+  end
+
+  CF["Cloudflare<br/>DNS · TLS · WAF"]:::edge
+
+  subgraph Prod["Production — k3s"]
+    Ing["Traefik Ingress<br/>admin.trestay.com<br/>admin.deployserver.work"]:::runtime
+    Nitro["Nuxt/Nitro server pod<br/>node .output/server/index.mjs<br/>port 3000"]:::runtime
+    API["Express API<br/>/api/v1<br/>admin BFF + shared user/notification"]:::runtime
+  end
+
+  subgraph Dev["Local development"]
+    DevNuxt["nuxt dev<br/>localhost:8000"]:::dev
+    DevAPI["API<br/>localhost:3000"]:::dev
+  end
+
+  KC["Keycloak<br/>realm travelnest<br/>client travelnest-admin"]:::external
+  Media[("R2 (prod) / MinIO (local)<br/>NUXT_PUBLIC_MEDIA_BASE")]:::store
+  Sockets["Socket.IO /property namespace<br/>chat · notifications"]:::external
+  Connect["Stripe Connect onboarding<br/>account links returned by API"]:::external
+
+  SPA --> CF
+  Shell --> CF
+  CF --> Ing --> Nitro
+  Nitro -->|"SPA shell + _nuxt assets"| SPA
+
+  DevNuxt -->|"dev bundle"| SPA
+  SPA -.->|"cross-origin calls"| DevAPI
+
+  SPA -->|"HTTPS API calls<br/>Bearer + X-Hotel-Id"| API
+  SPA -->|"OIDC auth code + PKCE"| KC
+  SPA -->|"image object keys"| Media
+  SPA -->|"authenticated socket"| Sockets
+  Sockets -->|"chat · notification events"| SPA
+  API -->|"emit after persist"| Sockets
+  SPA -->|"hosted onboarding links"| Connect

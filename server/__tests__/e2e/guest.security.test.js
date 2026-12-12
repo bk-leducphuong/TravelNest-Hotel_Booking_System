@@ -6,7 +6,15 @@
  * verified separately with the limiter enabled.
  */
 const axios = require('axios');
-const { getToken, api, discoverHotelRoom, createHold, createBooking, uuid } = require('./helpers');
+const {
+  getToken,
+  api,
+  discoverHotelRoom,
+  createHold,
+  createBooking,
+  getCancellationQuote,
+  uuid,
+} = require('./helpers');
 
 jest.setTimeout(90000);
 
@@ -41,7 +49,14 @@ describe('J1. IDOR — another user cannot touch A resources', () => {
   });
 
   test('J1b B cannot cancel A booking', async () => {
-    const res = await api(guestB).delete(`/bookings/${aBookingId}`);
+    const quote = await getCancellationQuote(api(guestB), aBookingId);
+    expect([403, 404]).toContain(quote.status);
+
+    const key = uuid();
+    const res = await api(guestB).delete(`/bookings/${aBookingId}`, {
+      data: { quoteId: key },
+      headers: { 'Idempotency-Key': key },
+    });
     expect([403, 404]).toContain(res.status);
   });
 

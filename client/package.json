@@ -16,7 +16,8 @@
     "test:unit": "vitest run tests/unit",
     "test:component": "vitest run tests/components",
     "test:ui": "vitest --ui",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:live": "playwright test --config playwright.live.config.js"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",

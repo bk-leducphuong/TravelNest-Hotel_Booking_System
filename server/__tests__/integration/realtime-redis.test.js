@@ -5,7 +5,7 @@ const { Server } = require('socket.io');
 const { createAdapter } = require('@socket.io/redis-adapter');
 const { Emitter } = require('@socket.io/redis-emitter');
 
-const redisClient = require('@config/redis.config');
+const redisClient = require('@platform/redis');
 
 const KEY = `travelnest:test:${Date.now()}`;
 const ROOM = 'room_1';
@@ -143,3 +143,5 @@ describe('realtime Redis fanout (live Redis)', () => {
     expect(receivedB).toEqual([{ source: 'worker' }]);
   });
 });
+
+afterAll(require('./cleanup').closeAppResources);

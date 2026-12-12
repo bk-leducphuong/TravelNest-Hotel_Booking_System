@@ -1,7 +1,7 @@
 const { subscribe, DOMAIN_EVENTS } = require('@platform/events');
-const logger = require('@config/logger.config');
+const logger = require('@platform/logging');
 
-const inboundEventRepository = require('../infrastructure/inbound-event.repository');
+const inboundEventRepository = require('../repositories/inbound-event.repository');
 
 let registered = false;
 

@@ -21,7 +21,7 @@ spec:
         - name: seed-images
           image: travelnest-api:latest
           imagePullPolicy: Always
-          command: ["node", "seeders/database/images.seed.js"]
+          command: ["node", "seeders/legacy/images.js"]
           env:
             - name: NODE_ENV
               value: production

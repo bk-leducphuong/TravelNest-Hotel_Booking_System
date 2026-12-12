@@ -1,7 +1,7 @@
 const { subscribe, DOMAIN_EVENTS } = require('@platform/events');
-const logger = require('@config/logger.config');
+const logger = require('@platform/logging');
 
-const { recomputeHotelRatingSummary } = require('../application/recomputeHotelRatingSummary');
+const { recomputeHotelRatingSummary } = require('../services/recomputeHotelRatingSummary');
 
 let registered = false;
 

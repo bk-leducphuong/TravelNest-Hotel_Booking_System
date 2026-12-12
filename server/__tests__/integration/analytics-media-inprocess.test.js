@@ -7,15 +7,15 @@ const {
   images,
   image_variants: imageVariants,
 } = require('@platform/database');
-const analyticsRepository = require('@modules/analytics/infrastructure/analytics.repository');
+const analyticsRepository = require('@modules/analytics/repositories/analytics.repository');
 const {
   insertSearchLog,
   insertHotelViewEvent,
   purgeSearchLogsBefore,
-} = require('@modules/analytics/infrastructure/analytics-ingestion.repository');
-const mapper = require('@modules/analytics/application/analytics-event.mapper');
-const imageRepository = require('@modules/media/infrastructure/image.repository');
-const imageProcessingRepository = require('@modules/media/infrastructure/image-processing.repository');
+} = require('@modules/analytics/repositories/analytics-ingestion.repository');
+const mapper = require('@modules/analytics/services/analytics-event.mapper');
+const imageRepository = require('@modules/media/repositories/image.repository');
+const imageProcessingRepository = require('@modules/media/repositories/image-processing.repository');
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = Date.now();
@@ -292,3 +292,5 @@ describe('media image persistence', () => {
     await expect(imageRepository.softDeleteImage(secondId)).resolves.toBe(1);
   });
 });
+
+afterAll(require('./cleanup').closeAppResources);

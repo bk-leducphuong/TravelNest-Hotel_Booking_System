@@ -1,7 +1,7 @@
 require('../../register-aliases');
 
-const db = require('@models/index.js');
-const repository = require('@modules/superadmin/infrastructure/platform-stats.repository');
+const db = require('@platform/database');
+const repository = require('@modules/superadmin/repositories/platform-stats.repository');
 
 const { fn, col } = db.Sequelize;
 
@@ -129,3 +129,5 @@ describe('platform stats snapshot (integration)', () => {
     expect(usd?.count).toBeGreaterThanOrEqual(1);
   });
 });
+
+afterAll(require('./cleanup').closeAppResources);

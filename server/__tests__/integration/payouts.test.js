@@ -1,9 +1,9 @@
 require('../../register-aliases');
 
-const db = require('@models/index.js');
+const db = require('@platform/database');
 const paymentModule = require('@modules/payment');
-const payoutService = require('@modules/payout/application/payout.service');
-const payoutRepository = require('@modules/payout/infrastructure/payout.repository');
+const payoutService = require('@modules/payout/services/payout.service');
+const payoutRepository = require('@modules/payout/repositories/payout.repository');
 
 /**
  * Payout eligibility + generation against the real Testcontainers MySQL.
@@ -199,3 +199,5 @@ describe('payout generation (integration)', () => {
     expect(second).toMatchObject({ scanned: 0, created: 0 });
   });
 });
+
+afterAll(require('./cleanup').closeAppResources);

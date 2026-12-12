@@ -1,0 +1,267 @@
+require('../../register-aliases');
+require('dotenv').config({
+  path: `.env.${process.env.NODE_ENV || 'development'}`,
+});
+
+const db = require('../../platform/database/index');
+const { minioClient, bucketName } = require('../../platform/storage/client');
+
+const DATABASE_TABLES = [
+  // Analytics events
+  'analytics_hotel_view_events',
+  'analytics_search_logs',
+
+  // Review / activity children
+  'review_helpful_votes',
+  'review_replies',
+  'review_media',
+  'reviews',
+  'notifications',
+  'webhook_event_logs',
+
+  // Images
+  'image_variants',
+  'images',
+
+  // Promotions (children first)
+  'promotion_redemptions',
+  'promotion_user_usage',
+  'promotion_rooms',
+  'promotions',
+
+  // Booking / payment flow
+  'hold_rooms',
+  'holds',
+  'transactions',
+  'payments',
+  'invoices',
+  'bookings',
+
+  // Rooms
+  'room_amenities',
+  'room_inventory',
+  'rooms',
+
+  // Hotels
+  'hotel_amenities',
+  'hotel_policies',
+  'hotel_rating_summaries',
+  'hotel_search_snapshots',
+  'nearby_places',
+  'hotel_users',
+  'saved_hotels',
+  'viewed_hotels',
+  'hotels',
+
+  // Destinations
+  'destinations',
+  'cities',
+  'countries',
+
+  // Auth / RBAC
+  'user_roles',
+  'role_permissions',
+  'permissions',
+  'roles',
+  'auth_accounts',
+
+  // Shared seed lookup data
+  'amenities',
+  'users',
+];
+
+const MINIO_PREFIXES = ['hotel/', 'room/', 'city/', 'country/', 'hotels/'];
+const MINIO_DELETE_BATCH_SIZE = 1000;
+
+function parseArgs(argv = process.argv.slice(2)) {
+  return {
+    skipDatabase: argv.includes('--skip-db'),
+    skipMinio: argv.includes('--skip-minio'),
+    serial: argv.includes('--serial'),
+  };
+}
+
+async function truncateTable(sequelize, table) {
+  try {
+    await sequelize.query(`TRUNCATE TABLE \`${table}\`;`);
+    return { table, success: true, method: 'TRUNCATE' };
+  } catch (error) {
+    console.warn(`  TRUNCATE failed for ${table}, trying DELETE (${error.message})`);
+    try {
+      await sequelize.query(`DELETE FROM \`${table}\`;`);
+      return { table, success: true, method: 'DELETE' };
+    } catch (deleteError) {
+      return { table, success: false, error: deleteError.message };
+    }
+  }
+}
+
+async function clearDatabase() {
+  const sequelize = db.sequelize;
+
+  console.log('\n[database] Clearing seed tables...');
+  await sequelize.authenticate();
+  await sequelize.query('SET FOREIGN_KEY_CHECKS = 0;');
+
+  const results = [];
+
+  try {
+    for (const table of DATABASE_TABLES) {
+      process.stdout.write(`  ${table}... `);
+      const result = await truncateTable(sequelize, table);
+      results.push(result);
+      console.log(result.success ? result.method : `FAILED: ${result.error}`);
+    }
+  } finally {
+    await sequelize.query('SET FOREIGN_KEY_CHECKS = 1;');
+  }
+
+  const failed = results.filter((result) => !result.success);
+
+  if (failed.length > 0) {
+    throw new Error(
+      `Failed to clear database tables: ${failed.map((item) => item.table).join(', ')}`
+    );
+  }
+
+  console.log(`[database] Cleared ${results.length} tables.`);
+  return { name: 'database', cleared: results.length };
+}
+
+function listObjects(prefix) {
+  return new Promise((resolve, reject) => {
+    const objectKeys = [];
+    const stream = minioClient.listObjectsV2(bucketName, prefix, true);
+
+    stream.on('data', (object) => {
+      if (object.name) {
+        objectKeys.push(object.name);
+      }
+    });
+    stream.on('error', reject);
+    stream.on('end', () => resolve(objectKeys));
+  });
+}
+
+async function removeObjectsInBatches(objectKeys) {
+  let deleted = 0;
+
+  for (let index = 0; index < objectKeys.length; index += MINIO_DELETE_BATCH_SIZE) {
+    const batch = objectKeys.slice(index, index + MINIO_DELETE_BATCH_SIZE);
+    await minioClient.removeObjects(bucketName, batch);
+    deleted += batch.length;
+  }
+
+  return deleted;
+}
+
+async function clearMinioPrefix(prefix) {
+  const objectKeys = await listObjects(prefix);
+
+  if (objectKeys.length === 0) {
+    console.log(`  ${bucketName}/${prefix}: no objects`);
+    return { prefix, deleted: 0 };
+  }
+
+  const deleted = await removeObjectsInBatches(objectKeys);
+  console.log(`  ${bucketName}/${prefix}: deleted ${deleted} objects`);
+  return { prefix, deleted };
+}
+
+async function clearMinio() {
+  console.log('\n[minio] Clearing seed image objects...');
+
+  const exists = await minioClient.bucketExists(bucketName);
+  if (!exists) {
+    console.log(`[minio] Bucket '${bucketName}' does not exist.`);
+    return { name: 'minio', results: [] };
+  }
+
+  const results = [];
+  for (const prefix of MINIO_PREFIXES) {
+    results.push(await clearMinioPrefix(prefix));
+  }
+
+  console.log('[minio] Finished clearing seed image objects.');
+  return { name: 'minio', results };
+}
+
+async function runTask(name, task) {
+  try {
+    return { status: 'fulfilled', value: await task() };
+  } catch (error) {
+    return { status: 'rejected', name, reason: error };
+  }
+}
+
+async function clearSeedData(options = parseArgs()) {
+  const tasks = [];
+
+  if (!options.skipDatabase) {
+    tasks.push(['database', clearDatabase]);
+  }
+
+  if (!options.skipMinio) {
+    tasks.push(['minio', clearMinio]);
+  }
+
+  if (tasks.length === 0) {
+    console.log('Nothing to clear. All targets were skipped.');
+    return [];
+  }
+
+  if (options.serial) {
+    const results = [];
+    for (const [name, task] of tasks) {
+      results.push(await runTask(name, task));
+    }
+    return results;
+  }
+
+  return Promise.all(tasks.map(([name, task]) => runTask(name, task)));
+}
+
+async function main() {
+  console.log('==============================================');
+  console.log('  CLEAR SEED DATA');
+  console.log('==============================================');
+  console.log('Targets: database, MinIO');
+  console.log('Use --skip-db, --skip-minio, or --serial as needed.');
+
+  const results = await clearSeedData();
+  const failed = results.filter((result) => result.status === 'rejected');
+
+  console.log('\n==============================================');
+  console.log('  CLEAR SEED DATA SUMMARY');
+  console.log('==============================================');
+
+  for (const result of results) {
+    if (result.status === 'fulfilled') {
+      console.log(`✅ ${result.value.name}`);
+    } else {
+      console.log(`❌ ${result.name}: ${result.reason.message}`);
+    }
+  }
+
+  await Promise.allSettled([db.sequelize.close()]);
+
+  if (failed.length > 0) {
+    process.exit(1);
+  }
+
+  process.exit(0);
+}
+
+if (require.main === module) {
+  main().catch(async (error) => {
+    console.error('\nFatal error while clearing seed data:', error);
+    await Promise.allSettled([db.sequelize.close()]);
+    process.exit(1);
+  });
+}
+
+module.exports = {
+  clearSeedData,
+  clearDatabase,
+  clearMinio,
+};

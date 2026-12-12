@@ -1,4 +1,4 @@
-const logger = require('@config/logger.config');
+const logger = require('@platform/logging');
 
 /**
  * Outbound notifications to property staff (called from other modules).

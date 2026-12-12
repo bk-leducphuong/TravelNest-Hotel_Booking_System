@@ -1,8 +1,8 @@
-const logger = require('@config/logger.config');
+const logger = require('@platform/logging');
 const { subscribe, DOMAIN_EVENTS } = require('@platform/events');
 
-const { ensureConversationForBooking } = require('../application/ensureConversationForBooking');
-const { postSystemMessage } = require('../application/postSystemMessage');
+const { ensureConversationForBooking } = require('../services/ensureConversationForBooking');
+const { postSystemMessage } = require('../services/postSystemMessage');
 
 /**
  * Open a thread as soon as a booking exists, and record status transitions as

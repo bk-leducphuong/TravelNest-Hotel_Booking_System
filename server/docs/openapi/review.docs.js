@@ -1,9 +1,9 @@
 /**
- * OpenAPI documentation extracted from modules/review/api/guest.routes.js
- * and modules/review/api/admin.routes.js.
+ * OpenAPI documentation extracted from modules/review/guest.routes.js
+ * and modules/review/admin.routes.js.
  *
  * Kept separate from the routers so route files read as routing. swagger-jsdoc
- * discovers this file through the `apis` glob in config/swagger.config.js.
+ * discovers this file through the `apis` glob in platform/http/openapi.js.
  *
  * Guest routes are mounted at /api/v1/reviews; admin routes at
  * /api/v1/admin/reviews. Every admin route requires a bearer token plus an

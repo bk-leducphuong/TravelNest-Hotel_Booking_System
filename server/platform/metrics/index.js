@@ -1,15 +1,12 @@
-const { metricsMiddleware } = require('./api/metrics.middleware');
-const { startMetricsServer } = require('./api/metrics.server');
-const {
-  recordBookingCheckout,
-  recordBookingConfirmation,
-} = require('./infrastructure/business.metrics');
-const { wrapSequelizeLogging } = require('./infrastructure/db.metrics');
-const { instrumentQueueDepths } = require('./infrastructure/queue-depth.metrics');
-const { instrumentSequelizePool } = require('./infrastructure/pool.metrics');
-const { instrumentWorker } = require('./infrastructure/queue.metrics');
-const { instrumentRedisClient } = require('./infrastructure/redis.metrics');
-const { createMetrics, getMetrics } = require('./infrastructure/registry');
+const { metricsMiddleware } = require('./metrics.middleware');
+const { startMetricsServer } = require('./metrics.server');
+const { recordBookingCheckout, recordBookingConfirmation } = require('./business.metrics');
+const { wrapSequelizeLogging } = require('./db.metrics');
+const { instrumentQueueDepths } = require('./queue-depth.metrics');
+const { instrumentSequelizePool } = require('./pool.metrics');
+const { instrumentWorker } = require('./queue.metrics');
+const { instrumentRedisClient } = require('./redis.metrics');
+const { createMetrics, getMetrics } = require('./registry');
 
 /**
  * Metrics platform component - public interface.

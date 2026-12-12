@@ -56,7 +56,7 @@ Response:
 }
 ```
 
-## Rules & guards (`domain/refund-rules.js`)
+## Rules & guards (`rules/refund-rules.js`)
 
 - Only `payment` transactions in `completed` / `partially_refunded` are refundable.
 - A Stripe charge must exist and the transaction must be linked to a booking.
@@ -97,10 +97,17 @@ and provider (Stripe dashboard) refunds reconcile correctly:
 
 ```
 modules/payment/
-  domain/refund-rules.js
-  infrastructure/{transaction.repository,refund.repository}.js
-  application/admin/{listTransactions,getTransaction,getHotelPaymentSummary,initiateRefund,retryRefund,processRefundAttempt,listRefunds,getRefund}.js
-  api/{schemas,admin.controller,admin.routes}.js
+  admin.{schema,controller,routes}.js
+  rules/refund-rules.js
+  repositories/{transaction-admin.repository,refund.repository}.js
+  adapters/
+  services/admin-transactions.service.js
+  services/admin-refunds.service.js
+  services/payment-history.service.js
+  services/{initiateRefund,retryRefund,processRefundAttempt}.js
+  services/webhook-event-log.js
+  services/webhooks/
+  models/
   events/subscribers.js
   index.js
 ```
@@ -110,7 +117,7 @@ refund can be created directly against a charge without an extra payment-intent 
 
 ## Tests
 
-`__tests__/unit/modules/payment/domain/` — reason/status normalization, refundable
+`__tests__/unit/modules/payment/rules/` — reason/status normalization, refundable
 amounts, over-refund guards, full vs partial status.
 
 ## Follow-ups

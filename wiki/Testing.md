@@ -6,36 +6,44 @@
 
 **Framework**: Jest with Testcontainers for integration tests
 
+Run from the repository root:
+
 ```bash
-cd server
+# Default unit suite, with external services mocked
+yarn workspace @travelnest/server test
 
-# All tests
-npm test
+# Integration tests using disposable MySQL/Redis containers (Docker required)
+yarn workspace @travelnest/server test:integration
 
-# Unit tests only (fast, no external deps)
-npm run test:unit
+# Live API + Keycloak + seeded accounts
+yarn workspace @travelnest/server test:e2e
 
-# Integration tests (requires Docker for MySQL/Redis Testcontainers)
-npm run test:integration
-
-# Coverage report
-npm run test:coverage
-
-# CI mode (used in GitHub Actions)
-npm run test:ci
+# Unit coverage and CI
+yarn workspace @travelnest/server test:coverage
+yarn workspace @travelnest/server test:ci
 ```
 
-### Test Structure
+The base config collects unit tests only. Integration and live E2E suites have
+separate configs, each with a 60-second timeout; individual suites can override
+that limit. Shared setup leaves config timeouts intact.
 
-```
+Live tests read `server/.env.development`. `E2E_BASE_URL` defaults to the local API
+including `/api/v1`. Keycloak settings fall back to `KEYCLOAK_BASE_URL`,
+`KEYCLOAK_REALM`, and `KEYCLOAK_CLIENT_ID`, or explicit `E2E_KEYCLOAK_*` values.
+Set `E2E_USERNAME`/`E2E_PASSWORD` and `E2E_USERNAME_B`/`E2E_PASSWORD_B` for two
+seeded accounts. Payment scenarios also need Stripe test credentials and webhook
+forwarding. Configuration is checked once before any HTTP tests run.
+
+### Test structure
+
+```text
 server/__tests__/
-├── unit/              Controller, middleware, service, repository tests
-├── integration/       API endpoint tests, socket tests, Testcontainers
-├── fixtures/          Test data fixtures
-├── mocks/             Mock setups
-├── globalSetup.js     Testcontainers lifecycle (start)
-├── globalTeardown.js  Testcontainers lifecycle (stop)
-└── setup.js           Test hooks and utilities
+  unit/                  Isolated controller, service, repository, platform tests
+  integration/           Testcontainers API/database/SMTP tests and lifecycle
+  e2e/                   Live-stack HTTP tests, configuration, and helpers
+  fixtures/              Test data builders
+  mocks/                 Shared mock implementations
+  setup.js               Logger mocks and request/response helpers
 ```
 
 ---
@@ -104,9 +112,11 @@ yarn workspace @travelnest/admin-client test:nuxt
 ## Coverage Goals
 
 The project aims for 80%+ coverage on:
+
 - Statements
 - Functions
 - Lines
 - Branches
 
-Coverage thresholds are enforced in CI via `jest.config.js` for the server package.
+Jest checks the configured thresholds when coverage is collected. The backend
+workflow currently treats coverage reporting as advisory.

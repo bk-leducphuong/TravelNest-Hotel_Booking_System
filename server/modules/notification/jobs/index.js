@@ -1,10 +1,10 @@
 const { Queue, Worker } = require('bullmq');
-const config = require('@config/bullmq.config');
-const logger = require('@config/logger.config');
+const config = require('@platform/queues');
+const logger = require('@platform/logging');
 
-const { deliverPending } = require('../application/deliverPending');
-const { processInboundEvents } = require('../application/processInboundEvents');
-const { scheduleReminders } = require('../application/scheduleReminders');
+const { deliverPending } = require('../services/deliverPending');
+const { processInboundEvents } = require('../services/processInboundEvents');
+const { scheduleReminders } = require('../services/scheduleReminders');
 
 const QUEUES = {
   DELIVERY: 'notificationDelivery',

@@ -4,8 +4,7 @@
     "**/infra/minio-data/**",
     "**/infra/minio-data-test/**",
     "**/infra/database/migrations/**",
-    "**/seeders/database/**",
-    "**/seeders/analytics/**",
-    "**/docs/**"
+    "**/docs/**",
+    "**/seeders/**"
   ]
 }

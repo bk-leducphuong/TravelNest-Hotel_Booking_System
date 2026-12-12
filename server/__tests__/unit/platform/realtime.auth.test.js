@@ -1,7 +1,7 @@
 const { socketAuthentication, socketPropertyAuthorization } = require('@platform/realtime/auth');
 
-jest.mock('@utils/jwt.util', () => ({ verifyJwt: jest.fn() }));
-jest.mock('@config/logger.config', () => ({
+jest.mock('@platform/auth/jwt', () => ({ verifyJwt: jest.fn() }));
+jest.mock('@platform/logging', () => ({
   info: jest.fn(),
   warn: jest.fn(),
   error: jest.fn(),
@@ -14,7 +14,7 @@ jest.mock('@modules/identity', () => ({
   hasHotelRole: jest.fn(() => false),
 }));
 
-const { verifyJwt } = require('@utils/jwt.util');
+const { verifyJwt } = require('@platform/auth/jwt');
 const { identity } = require('@modules/identity');
 
 describe('realtime socketAuthentication', () => {

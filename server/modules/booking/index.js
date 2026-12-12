@@ -1,21 +1,19 @@
-const bookingRepository = require('./infrastructure/booking.repository');
-const holdService = require('./application/hold.service');
-const { generateBookingCode } = require('./domain/booking-code');
+const bookingRepository = require('./repositories/booking.repository');
+const holdService = require('./services/hold.service');
+const { generateBookingCode } = require('./rules/booking-code');
 
-const adminRoutes = require('./api/admin.routes');
-const guestRoutes = require('./api/guest.routes');
-const holdRoutes = require('./api/hold.routes');
+const adminRoutes = require('./admin.routes');
+const guestRoutes = require('./guest.routes');
+const holdRoutes = require('./hold.routes');
 const jobs = require('./jobs');
-const { getUserBookings } = require('./application/guest/getUserBookings');
-const { getBookingById } = require('./application/guest/getBookingById');
-const { getBookingByCode } = require('./application/guest/getBookingByCode');
-const { cancelBooking } = require('./application/guest/cancelBooking');
-const { createBookingFromHold } = require('./application/guest/createBookingFromHold');
-const { previewPromotion } = require('./application/guest/previewPromotion');
-const {
-  createPaymentIntentForBooking,
-} = require('./application/guest/createPaymentIntentForBooking');
-const { expirePendingBookings } = require('./application/expiry/expirePendingBookings');
+const { getUserBookings } = require('./services/getUserBookings');
+const { getBookingById, getBookingByCode } = require('./services/booking-details.service');
+
+const { cancelBooking } = require('./services/cancelBooking');
+const { createBookingFromHold } = require('./services/createBookingFromHold');
+const { previewPromotion } = require('./services/previewPromotion');
+const { createPaymentIntentForBooking } = require('./services/createPaymentIntentForBooking');
+const { expirePendingBookings } = require('./services/expiry/expirePendingBookings');
 
 /**
  * Booking module - public interface.

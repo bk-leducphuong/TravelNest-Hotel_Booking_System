@@ -1,7 +1,7 @@
 const path = require('path');
 const { spawn } = require('child_process');
 
-const ApiError = require('@utils/ApiError');
+const ApiError = require('@shared/ApiError');
 
 // platform/internal/runner.js -> the server root is two levels up.
 const SERVER_ROOT = path.resolve(__dirname, '..', '..');

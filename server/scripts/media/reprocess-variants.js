@@ -14,7 +14,7 @@
 
 require('../../register-aliases');
 
-const sequelize = require('@config/database.config');
+const sequelize = require('@platform/database/connection');
 const { images } = require('@platform/database');
 const mediaJobs = require('@modules/media/jobs');
 

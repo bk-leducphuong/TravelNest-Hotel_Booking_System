@@ -1,0 +1,65 @@
+flowchart LR
+  classDef module fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef glue fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef consumer fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef service fill:#e6f4ea,stroke:#34a853,color:#202124
+
+  subgraph Auth["Pinia auth — session"]
+    AState["state<br/>initialized · sessionLoaded<br/>authenticated · user<br/>globalRoles · permissions<br/>hotels · activeHotelId"]:::module
+    AGet["getters<br/>isAuthenticated<br/>activeHotel · hasHotels"]:::module
+    AAct["actions<br/>ensureInitialized · loadSession<br/>setActiveHotel · login · logout"]:::module
+  end
+
+  subgraph Editors["useState('admin-editors')"]
+    EReg["registry<br/>key → { dirty, pending }<br/>shared by all editors"]:::glue
+  end
+
+  subgraph PageState["Page-local state"]
+    Filters["filters · pagination<br/>list rows · totals"]:::module
+    Drawers["selected row · drawers<br/>cancel dialog · refund review"]:::module
+    Drafts["editable drafts<br/>hotel · room · promotion<br/>settings · team"]:::module
+  end
+
+  subgraph Composables["Composables"]
+    Perms["usePermissions<br/>effective permissions:<br/>global for platform staff<br/>active hotel for hotel users"]:::glue
+    Version["useRequestVersion<br/>ignore stale responses<br/>also invalidates on hotel change"]:::glue
+    Summary["useHotelSummary<br/>permission + active hotel<br/>load/reload widgets"]:::glue
+    Guard["useEditorGuard / useChangeGuard<br/>dirty · pending · beforeunload<br/>route-leave confirm"]:::glue
+    Nav["useAdminNavigation<br/>visible destinations<br/>active item · groups"]:::glue
+  end
+
+  subgraph Persistence["Persistence and runtime"]
+    LS["localStorage<br/>travelnest.admin.activeHotelId"]:::module
+    Cookie["i18n cookie<br/>tn_admin_locale"]:::module
+    Runtime["Nuxt runtimeConfig.public<br/>apiBase · mediaBase<br/>keycloakUrl · realm · clientId"]:::module
+  end
+
+  subgraph Consumers["Consumers"]
+    Layout["layouts/default.vue<br/>hotel selector · mobile nav"]:::consumer
+    Pages["Pages<br/>dashboard · bookings · rooms<br/>property · finance · reviews<br/>messages · settings"]:::consumer
+    Chrome["AppSidebar · QuickSearch<br/>Can · NotificationBell"]:::consumer
+  end
+
+  Layout --> AState
+  Layout --> AAct
+  Layout --> Nav
+  Pages --> Filters
+  Pages --> Drawers
+  Pages --> Drafts
+  Pages --> Summary
+  Pages --> Version
+  Pages --> Guard
+  Pages --> Perms
+  Chrome --> Perms
+  Chrome --> Nav
+  Drafts --> EReg
+  Guard --> EReg
+
+  AAct --> LS
+  AAct --> Perms
+  AState --> Runtime
+  Pages --> Runtime
+  Pages --> Cookie
+  AAct --> Service
+
+  Service["services/api/me.ts<br/>fetchAdminMe → /admin/me"]:::service

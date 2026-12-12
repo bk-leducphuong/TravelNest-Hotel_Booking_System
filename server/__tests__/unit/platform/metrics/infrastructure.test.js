@@ -4,12 +4,9 @@ const {
   acquisitionFailureReason,
   createPoolGauges,
   instrumentSequelizeAcquisition,
-} = require('@platform/metrics/infrastructure/pool.metrics');
-const { instrumentWorker } = require('@platform/metrics/infrastructure/queue.metrics');
-const {
-  QUEUE_STATES,
-  createQueueGauges,
-} = require('@platform/metrics/infrastructure/queue-depth.metrics');
+} = require('@platform/metrics/pool.metrics');
+const { instrumentWorker } = require('@platform/metrics/queue.metrics');
+const { QUEUE_STATES, createQueueGauges } = require('@platform/metrics/queue-depth.metrics');
 
 function registry() {
   return createMetrics({ collectDefault: false }).registry;

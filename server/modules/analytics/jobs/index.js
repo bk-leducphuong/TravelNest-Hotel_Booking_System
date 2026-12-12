@@ -1,14 +1,14 @@
 const { Queue, Worker } = require('bullmq');
-const config = require('@config/bullmq.config');
-const logger = require('@config/logger.config');
+const config = require('@platform/queues');
+const logger = require('@platform/logging');
 
-const { purgeAnalytics } = require('../application/purgeAnalytics');
-const { processIngestionBatch } = require('../application/analytics-ingestion.batch');
+const { purgeAnalytics } = require('../services/purgeAnalytics');
+const { processIngestionBatch } = require('../services/analytics-ingestion.batch');
 const {
   ANALYTICS_INGESTION_QUEUE,
   closeIngestionQueue,
   getIngestionQueue,
-} = require('../infrastructure/analytics-ingestion.queue');
+} = require('./analytics-ingestion.queue');
 
 const QUEUES = {
   ANALYTICS_PURGE: 'analyticsPurge',

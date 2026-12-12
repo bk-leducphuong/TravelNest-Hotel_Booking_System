@@ -1,8 +1,8 @@
 /**
- * OpenAPI documentation extracted from modules/booking/api/guest.routes.js.
+ * OpenAPI documentation extracted from modules/booking/guest.routes.js.
  *
  * Kept separate from the router so route files read as routing. swagger-jsdoc
- * discovers this file through the `apis` glob in config/swagger.config.js.
+ * discovers this file through the `apis` glob in platform/http/openapi.js.
  */
 
 /**

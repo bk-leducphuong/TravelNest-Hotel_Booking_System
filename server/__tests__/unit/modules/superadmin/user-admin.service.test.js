@@ -1,4 +1,4 @@
-jest.mock('@modules/superadmin/infrastructure/superadmin.repository', () => ({
+jest.mock('@modules/superadmin/repositories/superadmin.repository', () => ({
   listUsers: jest.fn(),
   findGlobalRolesByUserIds: jest.fn(),
   findUserById: jest.fn(),
@@ -7,9 +7,9 @@ jest.mock('@modules/superadmin/infrastructure/superadmin.repository', () => ({
   getBookingCountForUser: jest.fn(),
 }));
 
-const repository = require('@modules/superadmin/infrastructure/superadmin.repository');
-const { listUsers, getUser } = require('@modules/superadmin/application/user-admin.service');
-const ApiError = require('@utils/ApiError');
+const repository = require('@modules/superadmin/repositories/superadmin.repository');
+const { listUsers, getUser } = require('@modules/superadmin/services/user-admin.service');
+const ApiError = require('@shared/ApiError');
 
 function userRow(overrides = {}) {
   return {

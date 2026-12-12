@@ -8,8 +8,8 @@ require('dotenv').config({
   path: path.join(serverRoot, `.env.${process.env.NODE_ENV || 'development'}`),
 });
 
-const db = require('@models');
-const searchLogRepository = require('./repositories/search_log.repository');
+const db = require('@platform/database');
+const searchLogRepository = require('./search_log.repository');
 
 function getArg(name, fallback) {
   const match = process.argv.find((arg) => arg.startsWith(`--${name}=`));

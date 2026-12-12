@@ -1,7 +1,7 @@
-const guestRoutes = require('./api/guest.routes');
-const adminRoutes = require('./api/admin.routes');
-const { recomputeHotelRatingSummary } = require('./application/recomputeHotelRatingSummary');
-const ratingSummaryRepository = require('./infrastructure/rating-summary.repository');
+const guestRoutes = require('./guest.routes');
+const adminRoutes = require('./admin.routes');
+const { recomputeHotelRatingSummary } = require('./services/recomputeHotelRatingSummary');
+const ratingSummaryRepository = require('./repositories/rating-summary.repository');
 const { registerReviewSubscribers } = require('./events/subscribers');
 
 // Register once per process (guarded).

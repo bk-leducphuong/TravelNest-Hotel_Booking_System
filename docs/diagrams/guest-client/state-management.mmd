@@ -1,0 +1,77 @@
+flowchart LR
+  classDef module fill:#fff4e5,stroke:#f29900,color:#202124
+  classDef persist fill:#f3e8fd,stroke:#9334e6,color:#202124
+  classDef consumer fill:#e8f0fe,stroke:#4285f4,color:#202124
+  classDef service fill:#e6f4ea,stroke:#34a853,color:#202124
+
+  subgraph Auth["auth — in memory"]
+    AState["state<br/>email · subject · userId<br/>role · isAuthenticated · tokenRoles<br/>hotelContext · authLoaded<br/>verificationRequired · authErrorCode"]:::module
+    AAct["actions<br/>initializeAuth · refreshAuthContext<br/>checkAuth · login · register<br/>logout · resetPassword"]:::module
+    AGet["getters<br/>isAuthLoaded · isUserAuthenticated<br/>isAdminAuthenticated · getUserRole"]:::module
+  end
+
+  subgraph User["user — in memory"]
+    UState["state<br/>userInformation · userLocation<br/>userLanguage"]:::module
+    UAct["actions<br/>retrieveUserInformation<br/>updateUserLanguage<br/>updateUserLocation"]:::module
+  end
+
+  subgraph Search["search — persisted"]
+    SState["state<br/>location · checkInDate · checkOutDate<br/>numberOfDays · adults · children · rooms"]:::module
+    SAct["actions<br/>update* setters<br/>saveSearchInformation"]:::module
+  end
+
+  subgraph Book["book — persisted"]
+    BState["state<br/>bookingInfor<br/>hotel · rooms · dates<br/>holdId · priceBreakdown · promotion<br/>pricingFingerprint · policies"]:::module
+    BAct["actions<br/>booking (set)<br/>checkRoomAvailability"]:::module
+  end
+
+  subgraph Booking["booking — persisted"]
+    KState["state<br/>bookingInformation"]:::module
+    KAct["actions<br/>setBookingInformation"]:::module
+  end
+
+  subgraph Join["join — in memory"]
+    JState["state<br/>joinFormData<br/>address · coordinates · hotel<br/>times · rooms · beds<br/>uploadImage previews/files"]:::module
+  end
+
+  subgraph Consumers["Consumers"]
+    Bootstrap["main.js<br/>router guards"]:::consumer
+    Chrome["Header · AccountMenu<br/>Notification · ChatBell"]:::consumer
+    SearchViews["SearchBar · SearchResults<br/>HomeView sections"]:::consumer
+    Detail["HotelDetails"]:::consumer
+    BookFlow["Book · CheckOut<br/>BookingRecord · RefundTracker"]:::consumer
+    AccountPages["Account settings<br/>SavedHotels"]:::consumer
+    JoinFlow["JoinForms"]:::consumer
+  end
+
+  subgraph Data["Persistence and services"]
+    SS["vuex-persist → sessionStorage<br/>search · book · booking"]:::persist
+    LS["localStorage<br/>language · recentSearches (max 10)"]:::persist
+    Svc["services/*<br/>AuthService · UserService<br/>SearchService · HotelService"]:::service
+  end
+
+  Bootstrap --> AAct
+  Bootstrap --> AGet
+  Chrome --> AGet
+  Chrome --> UState
+  SearchViews --> SAct
+  SearchViews --> SState
+  Detail --> BAct
+  Detail --> BState
+  BookFlow --> BState
+  BookFlow --> BAct
+  BookFlow --> KAct
+  AccountPages --> UAct
+  AccountPages --> UState
+  JoinFlow --> JState
+
+  AAct --> Svc
+  UAct --> Svc
+  SAct --> Svc
+  BAct --> Svc
+
+  SState -.-> SS
+  BState -.-> SS
+  KState -.-> SS
+  SAct -.-> LS
+  UAct -.-> LS

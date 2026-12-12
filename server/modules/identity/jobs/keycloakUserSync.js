@@ -2,15 +2,15 @@ const fs = require('fs');
 const path = require('path');
 const { Queue, Worker } = require('bullmq');
 
-const config = require('@config/bullmq.config');
-const logger = require('@config/logger.config');
+const config = require('@platform/queues');
+const logger = require('@platform/logging');
 const { getMetrics } = require('@platform/metrics');
 
-const authRepository = require('../infrastructure/auth.repository');
-const userRepository = require('../infrastructure/user.repository');
-const settings = require('../application/keycloak-sync-settings');
-const { runKeycloakUserSync } = require('../application/keycloak-user-sync.service');
-const { normalizeEmail } = require('../domain/keycloak-sync-rules');
+const authRepository = require('../repositories/auth.repository');
+const userRepository = require('../repositories/user.repository');
+const settings = require('../services/keycloak-sync-settings');
+const { runKeycloakUserSync } = require('../services/keycloak-user-sync.service');
+const { normalizeEmail } = require('../rules/keycloak-sync-rules');
 
 // Reuse the reviewed CLI helpers. They are the single implementation of the
 // Keycloak admin client and the local-user migration rules.

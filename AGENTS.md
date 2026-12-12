@@ -27,7 +27,6 @@ yarn dev:guest
 yarn dev:admin
 yarn dev:superadmin
 yarn dev:bullmq-worker
-yarn build:server
 yarn build:guest
 yarn build:admin
 yarn build:superadmin
@@ -106,26 +105,33 @@ The backend is CommonJS (`type: commonjs`) and starts from `server/server.js`, w
 
 Important paths:
 
-- `server/app.js`: Express setup, CORS, raw Stripe webhook route, JSON parsing, session/passport, rate limiter, Swagger, Bull Board, health routes, API routes, error handling.
-- `server/routes/v1/index.js`: mounts every module's routers under `/api/v1` (plus the admin BFF).
-- `server/modules/<name>/`: feature modules (`analytics`, `booking`, `catalog`, `identity`, `inventory`, `media`, `messaging`, `notification`, `onboarding`, `payment`, `payout`, `promotion`, `review`, `search`, `superadmin`). Each owns `api/` (routes, thin controllers, Joi schemas), `application/` (use cases), `domain/` (pure business rules), `infrastructure/` (repositories, Sequelize models, provider adapters, queues), and `jobs/` when it has scheduled work.
-- `server/platform/`: cross-cutting runtime — `events/` (in-process bus + Redis pub/sub), `realtime/` (Socket.IO namespaces), `health/`, `metrics/`, `audit/`, `database/`, `validation/`.
-- `server/bff/`: backend-for-frontend handlers used by the admin and superadmin apps.
-- `server/models/index.js`: Sequelize bootstrap that auto-loads core models plus `modules/<name>/infrastructure/models/*.model.js` and `platform/<component>/models/*.model.js`. Add model files; do not hand-register them.
+- `server/app.js`: Express setup, CORS, raw Stripe webhook route, JSON parsing, bearer authentication, rate limiter, Swagger, Bull Board, health routes, API routes, error handling.
+- `server/modules/<name>/`: feature modules (`analytics`, `booking`, `catalog`, `identity`, `inventory`, `media`, `messaging`, `notification`, `onboarding`, `payment`, `payout`, `promotion`, `review`, `search`, `superadmin`). Routes, thin controllers, and Joi schemas live at each module's root. Optional subfolders are `services/` (business operations), `rules/` (pure logic), `repositories/` (queries), `models/` (Sequelize definitions), `adapters/` (external integrations), `events/`, and `jobs/`.
+- `server/platform/`: shared runtime organized by responsibility — `auth/`, `http/`, `database/`, `logging/`, `storage/`, `events/`, `realtime/`, `health/`, `metrics/`, `audit/`, and `internal/`. Redis, BullMQ, Stripe, and environment setup are small files at the platform root.
+- `server/routes/`: API composition in `index.js`, admin mounts in `admin.routes.js`, and the admin session endpoint in `admin-session.routes.js`.
+- `server/platform/database/index.js`: Sequelize bootstrap that auto-loads `modules/<name>/models/*.model.js` and `platform/<component>/models/*.model.js`. Add model files; do not hand-register them.
 - `server/infra/database/migrations/`: Sequelize migrations.
-- `server/seeders/`: development seeders (`database/` for catalog/booking data, `analytics/` for the analytics event tables).
-- `server/workers/index.js`: BullMQ worker entrypoint; queues are defined in module `infrastructure/` and registered here.
-- `server/middlewares/`: auth, CSRF, validation, sessions, logging, rate limiting, errors.
+- `server/seeders/`: `index.js` orchestrates all data and `images.js` handles image uploads. Seeders and generators are grouped by feature; `pipeline/` owns shared bulk loading and workers, `media/assets/` owns fixture images, and `legacy/` contains alternate runners. See `server/seeders/README.md`.
+- `server/scripts/`: maintenance commands grouped by task (`checks/`, `database/`, `infra/`, `keycloak/`, `media/`, `messaging/`, `notification/`), plus `smoke.js`. Keep package commands and maintenance task registries in sync when moving scripts. See `server/scripts/README.md`.
+- `server/workers/index.js`: BullMQ worker entrypoint; queues and processors live in module `jobs/` and are registered here.
+- `server/shared/`: pure code used across features — `ApiError.js`, `payment.js` (financial constants), and `place-name.js`. Feature-specific constants live in their module. HTTP middleware belongs in `platform/http/`, authentication in `platform/auth/`.
 
-Backend aliases are registered through `server/register-aliases.js` and `_moduleAliases` in `server/package.json` (`@modules`, `@platform`, `@bff`, `@models`, `@config`, `@utils`, `@helpers`, `@constants`, `@middlewares`, `@routes`). Use existing aliases when they are already used in nearby files.
+Backend aliases are registered through `server/register-aliases.js` and `_moduleAliases` in `server/package.json`: `@modules`, `@platform`, `@routes`, and `@shared`. Keep runtime aliases, Jest's `moduleNameMapper`, and `jsconfig.json` in sync. Retired aliases are rejected by the architecture check.
+
+Keep each module as small as its feature allows. Group related small operations
+in a subject service instead of creating a file per operation. Keep complex
+workflows separate; focused subfolders such as `services/webhooks/` or
+`services/expiry/` are appropriate when they improve navigation. Tests mirror
+module folders under `server/__tests__/unit/modules/<name>/`. Cross-module access
+stays through `index.js`.
 
 Follow the existing backend flow for new endpoints:
 
-1. Add or update the Joi schema in `server/modules/<name>/api/*.schema.js`.
-2. Add the route in `server/modules/<name>/api/*.routes.js` and use the validation middleware.
-3. Add a thin controller in the module's `api/` folder.
-4. Put business logic in the module's `application/`; keep pure rules in `domain/`.
-5. Put Sequelize queries and models in the module's `infrastructure/`.
+1. Add or update the Joi schema in `server/modules/<name>/*.schema.js`.
+2. Add the route in `server/modules/<name>/*.routes.js` and use the validation middleware.
+3. Add a thin controller at the module root when request/response handling needs one.
+4. Put business logic in the module's `services/`; keep pure rules in `rules/`.
+5. Put Sequelize queries in `repositories/` and model definitions in `models/`.
 6. Add/update constants, helpers, queues, socket handlers, or adapters only when the feature needs them.
 7. Add focused Jest tests under `server/__tests__/unit/modules/<name>/...` or `server/__tests__/integration`.
 
@@ -263,7 +269,7 @@ yarn workspace @travelnest/superadmin-client test:e2e
 - Use Joi validators for backend request inputs.
 - Use the existing `ApiError`, `asyncHandler`, and error middleware patterns for API errors.
 - Keep Stripe webhook routes raw-body compatible; do not move webhook JSON parsing behind `bodyParser.json()`.
-- Respect session/cookie-based auth and CORS credentials behavior.
+- Respect bearer-token auth and existing CORS credentials behavior.
 - For worker changes, update queue definitions, processors, and worker startup paths together.
 - Avoid unrelated formatting churn, especially in Vue files.
 - Do not edit generated or dependency directories such as `node_modules`, `.nuxt`, `.output`, `dist`, logs, or test result artifacts.

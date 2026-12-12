@@ -1,7 +1,7 @@
-jest.mock('@modules/notification/application/createFromEvent', () => ({
+jest.mock('@modules/notification/services/createFromEvent', () => ({
   createFromEvent: jest.fn(),
 }));
-jest.mock('@modules/notification/infrastructure/recipient-lookups', () => ({
+jest.mock('@modules/notification/repositories/recipient-lookups', () => ({
   getBookingContext: jest.fn(),
   getBookingByCode: jest.fn(),
   getHotelContext: jest.fn(),
@@ -10,11 +10,11 @@ jest.mock('@modules/notification/infrastructure/recipient-lookups', () => ({
   getUserRecipient: jest.fn(),
 }));
 
-const { createFromEvent } = require('@modules/notification/application/createFromEvent');
-const lookups = require('@modules/notification/infrastructure/recipient-lookups');
+const { createFromEvent } = require('@modules/notification/services/createFromEvent');
+const lookups = require('@modules/notification/repositories/recipient-lookups');
 const { handleDomainEvent } = require('@modules/notification/events/domain-handlers');
-const { getTemplateDefinition } = require('@modules/notification/domain/template-registry');
-const { renderEmail } = require('@modules/notification/domain/render-template');
+const { getTemplateDefinition } = require('@modules/notification/rules/template-registry');
+const { renderEmail } = require('@modules/notification/rules/render-template');
 
 const booking = {
   id: 'b1',

@@ -1,0 +1,62 @@
+sequenceDiagram
+  autonumber
+  actor Admin
+  participant List as Bookings page
+  participant Detail as Booking detail
+  participant Refunds as Refunds page
+  participant Tx as Transaction detail
+  participant HTTP as apiFetch
+  participant API as Express API
+  participant Stripe as Stripe (server-side)
+
+  Admin->>List: filter by status · code · dates
+  List->>List: check activeHotelId + can('booking.read')
+  List->>HTTP: fetchBookings(filters)
+  HTTP->>API: GET /admin/bookings?page&limit&status…<br/>Bearer + X-Hotel-Id
+  API-->>List: rows + meta.total
+
+  Admin->>Detail: open /bookings/:bookingId
+  Detail->>HTTP: fetchBooking(bookingId)
+  HTTP->>API: GET /admin/bookings/:bookingId<br/>Bearer + X-Hotel-Id
+  API-->>Detail: booking · guest · rooms · payment · refunds
+
+  opt mark next status
+    Admin->>Detail: click allowed next status
+    Detail->>HTTP: updateBookingStatus(bookingId, status)
+    HTTP->>API: PATCH /admin/bookings/:bookingId/status<br/>{ status }
+    API-->>Detail: updated booking
+  end
+
+  opt cancel booking (permission booking.cancel)
+    Admin->>Detail: confirm cancel dialog
+    Detail->>HTTP: cancelBooking(bookingId,{ reason, processRefund, refundAmount })
+    HTTP->>API: POST /admin/bookings/:bookingId/cancel<br/>Bearer + X-Hotel-Id
+    API->>Stripe: refund when processRefund = true
+    Stripe-->>API: refund result
+    API-->>Detail: cancelled booking + refundError?
+    Detail-->>Admin: warning when refund failed, otherwise success
+  end
+
+  opt manual refund from transaction
+    Admin->>Tx: open /payments/transactions/:transactionId
+    Tx->>HTTP: initiateRefund(transactionId, payload, idempotencyKey)
+    HTTP->>API: POST /admin/payments/transactions/:id/refunds<br/>Idempotency-Key + X-Hotel-Id
+    API->>Stripe: create refund
+    Stripe-->>API: refund status
+    API-->>Tx: refund result
+  end
+
+  opt refund operations
+    Admin->>Refunds: open /payments/refunds
+    Refunds->>HTTP: fetchRefunds(filters)
+    HTTP->>API: GET /admin/payments/refunds<br/>Bearer + X-Hotel-Id
+    API-->>Refunds: refund rows + meta
+    Admin->>Refunds: retry failed refund
+    Refunds->>HTTP: retryRefund(refundId)
+    HTTP->>API: POST /admin/payments/refunds/:id/retry
+    Admin->>Refunds: resolve review
+    Refunds->>HTTP: resolveRefundReview(refundId, amount, reason)
+    HTTP->>API: POST /admin/payments/refunds/:id/review
+  end
+
+  Note over Admin,Stripe: The console never collects card data.<br/>Stripe credentials and refund execution stay server-side.

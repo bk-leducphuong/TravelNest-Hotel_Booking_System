@@ -1,11 +1,11 @@
 const { Queue, Worker } = require('bullmq');
-const config = require('@config/bullmq.config');
-const logger = require('@config/logger.config');
-const imageProcessingRepository = require('../infrastructure/image-processing.repository');
+const config = require('@platform/queues');
+const logger = require('@platform/logging');
+const imageProcessingRepository = require('../repositories/image-processing.repository');
 
-const { processImage } = require('../application/processImage');
-const { processJoinPhoto } = require('../application/processJoinPhoto');
-const { processAvatar } = require('../application/processAvatar');
+const { processImage } = require('../services/processImage');
+const { processJoinPhoto } = require('../services/processJoinPhoto');
+const { processAvatar } = require('../services/processAvatar');
 
 const QUEUES = {
   IMAGE_PROCESS: 'mediaImageProcess',

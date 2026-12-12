@@ -1,12 +1,12 @@
 /**
- * OpenAPI documentation extracted from modules/payout/api/admin.routes.js.
+ * OpenAPI documentation extracted from modules/payout/admin.routes.js.
  *
  * Covers the admin payout surface: payout listing/detail/summary, batch generation,
  * Stripe transfer execution, manual status overrides, and Stripe Connect connected
  * account management.
  *
  * Kept separate from the router so route files read as routing. swagger-jsdoc
- * discovers this file through the `apis` glob in config/swagger.config.js.
+ * discovers this file through the `apis` glob in platform/http/openapi.js.
  */
 
 /**

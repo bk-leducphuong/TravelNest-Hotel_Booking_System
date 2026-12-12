@@ -1,4 +1,4 @@
-jest.mock('@models/index.js', () => ({
+jest.mock('@platform/database', () => ({
   sequelize: {},
   Sequelize: { fn: jest.fn(), col: jest.fn() },
   hotels: {},
@@ -11,11 +11,11 @@ jest.mock('@models/index.js', () => ({
   platform_finance_totals: { findAll: jest.fn() },
 }));
 
-const db = require('@models/index.js');
+const db = require('@platform/database');
 const {
   getOverviewSnapshot,
   getFinanceOverviewSnapshot,
-} = require('@modules/superadmin/infrastructure/platform-stats.repository');
+} = require('@modules/superadmin/repositories/platform-stats.repository');
 
 describe('platform-stats.repository (snapshot shaping)', () => {
   describe('getOverviewSnapshot', () => {

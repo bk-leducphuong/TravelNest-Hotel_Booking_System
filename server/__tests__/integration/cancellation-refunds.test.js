@@ -1,8 +1,8 @@
 /** Real MySQL transactions/locks/inventory/ledger; only the payment provider and module bootstrap are stubbed. */
 jest.mock('@modules/payment', () => {
-  const obligations = jest.requireActual('@modules/payment/application/refund-obligations');
-  const refunds = jest.requireActual('@modules/payment/infrastructure/refund.repository');
-  const outbox = jest.requireActual('@modules/payment/infrastructure/outbox.repository');
+  const obligations = jest.requireActual('@modules/payment/services/refund-obligations');
+  const refunds = jest.requireActual('@modules/payment/repositories/refund.repository');
+  const outbox = jest.requireActual('@modules/payment/repositories/outbox.repository');
   return {
     cancellationPayment: obligations.cancellationPayment,
     createCancellationRefund: obligations.createObligation,
@@ -19,7 +19,7 @@ jest.mock('@modules/payment', () => {
   };
 });
 jest.mock('@modules/booking', () => {
-  const repository = jest.requireActual('@modules/booking/infrastructure/booking.repository');
+  const repository = jest.requireActual('@modules/booking/repositories/booking.repository');
   return {
     getBookingForPayment: repository.findById,
     updateBookingForPayment: repository.update,
@@ -29,29 +29,29 @@ jest.mock('@modules/booking', () => {
 });
 jest.mock('@modules/inventory', () => ({
   releaseRooms: (...args) =>
-    jest.requireActual('@modules/inventory/application/guest/releaseRooms').releaseRooms(...args),
+    jest.requireActual('@modules/inventory/services/releaseRooms').releaseRooms(...args),
 }));
-jest.mock('@modules/payment/infrastructure/adapters/stripe-payment.adapter', () => jest.fn());
-const StripeAdapter = require('@modules/payment/infrastructure/adapters/stripe-payment.adapter');
+jest.mock('@modules/payment/adapters/stripe-payment.adapter', () => jest.fn());
+const StripeAdapter = require('@modules/payment/adapters/stripe-payment.adapter');
 const mockProvider = {
   refundCharge: jest.fn(),
   getRefund: jest.fn(),
   findRefundForRecord: jest.fn(),
 };
 StripeAdapter.mockImplementation(() => mockProvider);
-const { processRefundAttempt } = require('@modules/payment/application/admin/processRefundAttempt');
+const { processRefundAttempt } = require('@modules/payment/services/processRefundAttempt');
 const {
   handleRefundSucceeded,
-} = require('@modules/payment/application/webhooks/handleRefundSucceeded');
+} = require('@modules/payment/services/webhooks/handleRefundSucceeded');
 const db = require('@platform/database');
 const { uuidv7 } = require('uuidv7');
-const { cancellationQuote } = require('@modules/booking/application/guest/cancellationQuote');
-const { cancelBooking } = require('@modules/booking/application/guest/cancelBooking');
-const { reconcileRefund } = require('@modules/payment/application/reconcileRefund');
-const ledger = require('@modules/payment/application/ledger.service');
-const obligations = require('@modules/payment/application/refund-obligations');
-const inventory = require('@modules/inventory/infrastructure/room_inventory.repository');
-const outbox = require('@modules/payment/infrastructure/outbox.repository');
+const { cancellationQuote } = require('@modules/booking/services/cancellationQuote');
+const { cancelBooking } = require('@modules/booking/services/cancelBooking');
+const { reconcileRefund } = require('@modules/payment/services/reconcileRefund');
+const ledger = require('@modules/payment/services/ledger.service');
+const obligations = require('@modules/payment/services/refund-obligations');
+const inventory = require('@modules/inventory/repositories/room_inventory.repository');
+const outbox = require('@modules/payment/repositories/outbox.repository');
 let buyer, hotel, room, booking, payment;
 
 beforeEach(async () => {
@@ -118,9 +118,7 @@ beforeEach(async () => {
   });
   await ledger.recordPaymentSucceeded({ transaction: payment, booking });
 });
-afterAll(async () => {
-  await db.sequelize.close();
-});
+afterAll(async () => {});
 function provider(refund, amount = 10000) {
   return {
     id: `re_${refund.refundId}`,
@@ -220,7 +218,7 @@ it('keeps a paid legacy booking in review and lets an admin record a reasoned re
   expect(result.decision.quote.cancellationFee).toBeNull();
   expect((await db.refunds.findByPk(result.refund.refundId)).workflow_state).toBe('manual_review');
   const balance =
-    await require('@modules/payment/infrastructure/ledger.repository').availableHotelBalance(
+    await require('@modules/payment/repositories/ledger.repository').availableHotelBalance(
       hotel.id,
       'USD'
     );
@@ -265,7 +263,7 @@ it('correlates a webhook arriving before the API response by refund-record metad
   expect(await db.ledger_entries.count({ where: { refund_id: result.refund.refundId } })).toBe(3);
 });
 it('reclaims a failed webhook and suppresses only a completed event', async () => {
-  const inbox = require('@modules/payment/infrastructure/webhook_event_log.repository');
+  const inbox = require('@modules/payment/repositories/webhook_event_log.repository');
   const event = { id: `evt_${uuidv7()}`, type: 'refund.updated', raw: {} };
   expect(await inbox.claim(event)).toBe('claimed');
   expect(await inbox.claim(event)).toBe('busy');
@@ -280,7 +278,7 @@ it('does not revive a cancelled booking when payment succeeds later', async () =
   expect(cancellation.refund).toBeNull();
   const {
     handlePaymentSucceeded,
-  } = require('@modules/payment/application/webhooks/handlePaymentSucceeded');
+  } = require('@modules/payment/services/webhooks/handlePaymentSucceeded');
   await handlePaymentSucceeded({
     bookingId: booking.id,
     bookingCode: booking.booking_code,
@@ -311,7 +309,7 @@ it('records a provider-confirmed failed refund after success and reverses its ac
   expect((await payment.reload()).status).toBe('completed');
   expect(await db.ledger_entries.count({ where: { refund_id: result.refund.refundId } })).toBe(6);
   const balance =
-    await require('@modules/payment/infrastructure/ledger.repository').availableHotelBalance(
+    await require('@modules/payment/repositories/ledger.repository').availableHotelBalance(
       hotel.id,
       'USD'
     );
@@ -341,7 +339,7 @@ it('keeps post-payout owner debt and offsets it with future payment credits', as
   });
   const result = await cancel();
   await reconcileRefund(result.refund.refundId, provider(result.refund));
-  const repository = require('@modules/payment/infrastructure/ledger.repository');
+  const repository = require('@modules/payment/repositories/ledger.repository');
   expect(await repository.availableHotelBalance(hotel.id, 'USD')).toBe(-90);
   const future = await db.transactions.create({
     booking_id: booking.id,
@@ -405,7 +403,7 @@ it('enforces permanent refund business uniqueness in MySQL', async () => {
 });
 it('admin force-cancellation can refund the remaining amount despite missing guest policy', async () => {
   await booking.update({ cancellation_policy_snapshot: null });
-  const { forceCancelBooking } = require('@modules/booking/application/admin/forceCancelBooking');
+  const { forceCancelBooking } = require('@modules/booking/services/forceCancelBooking');
   const result = await forceCancelBooking(booking.id, {
     processRefund: true,
     reason: 'Hotel cannot honor reservation',
@@ -428,7 +426,7 @@ it('manual review cases cannot be submitted by a worker or retried as a financia
   await booking.update({ cancellation_policy_snapshot: null });
   const result = await cancel();
   await processRefundAttempt({ refundId: result.refund.refundId });
-  const { retryRefund } = require('@modules/payment/application/admin/retryRefund');
+  const { retryRefund } = require('@modules/payment/services/retryRefund');
   await expect(retryRefund(result.refund.refundId)).rejects.toMatchObject({
     code: 'REFUND_NOT_RETRYABLE',
   });
@@ -445,3 +443,5 @@ it('supports restarting the MySQL migration and restoring its schema after rollb
   expect(columns.cancellation_decision).toBeDefined();
   expect(columns.cancellation_quote).toBeDefined();
 });
+
+afterAll(require('./cleanup').closeAppResources);

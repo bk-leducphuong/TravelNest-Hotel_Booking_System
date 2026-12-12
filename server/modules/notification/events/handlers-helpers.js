@@ -1,4 +1,4 @@
-const lookups = require('../infrastructure/recipient-lookups');
+const lookups = require('../repositories/recipient-lookups');
 
 const PAYABLE_BOOKING_STATUSES = new Set(['pending', 'pending_payment', 'payment_failed']);
 

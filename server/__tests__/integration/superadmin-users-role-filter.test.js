@@ -1,7 +1,7 @@
 require('../../register-aliases');
 
 const db = require('@platform/database');
-const { listUsers } = require('@modules/superadmin/infrastructure/superadmin.repository');
+const { listUsers } = require('@modules/superadmin/repositories/superadmin.repository');
 
 /**
  * Regression: `GET /superadmin/users?role=<name>` used to 500 with
@@ -70,3 +70,5 @@ describe('superadmin listUsers role filter (integration)', () => {
     expect(ids).toContain(otherUserId);
   });
 });
+
+afterAll(require('./cleanup').closeAppResources);

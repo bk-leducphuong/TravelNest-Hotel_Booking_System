@@ -18,8 +18,7 @@ module.exports = {
   setupFiles: ['<rootDir>/__tests__/e2e/env.js'],
   setupFilesAfterEnv: ['<rootDir>/__tests__/setup.js'],
   // The live stack owns all infra — never start/stop containers here.
-  globalSetup: undefined,
-  globalTeardown: undefined,
+  globalSetup: '<rootDir>/__tests__/e2e/globalSetup.js',
   collectCoverage: false,
   coverageThreshold: undefined,
 };

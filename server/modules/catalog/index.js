@@ -1,21 +1,21 @@
 const mediaModule = require('@modules/media');
-const roomRepository = require('./infrastructure/room-admin.repository');
-const guestRoutes = require('./api/guest.routes');
-const adminRoutes = require('./api/admin.routes');
-const locationAdminRoutes = require('./api/location.routes');
-const amenityAdminRoutes = require('./api/amenity.routes');
-const hotelRepository = require('./infrastructure/hotel.repository');
-const destinationRepository = require('./infrastructure/destination.repository');
-const hotelSnapshot = require('./infrastructure/hotel_search_snapshot.repository');
-const { getHotelDetails } = require('./application/guest/getHotelDetails');
-const { searchRooms } = require('./application/guest/searchRooms');
-const { getHotelPolicies } = require('./application/guest/getHotelPolicies');
-const { getNearbyPlaces } = require('./application/guest/getNearbyPlaces');
-const { getNearbyPlacesByCategory } = require('./application/guest/getNearbyPlacesByCategory');
-const { getHotelsByIds } = require('./application/guest/getHotelsByIds');
-const { getRecentlyViewedHotels } = require('./application/guest/getRecentlyViewedHotels');
-const { getTrendingHotels } = require('./application/guest/getTrendingHotels');
-const { recordRecentlyViewedHotel } = require('./application/guest/recordRecentlyViewedHotel');
+const roomRepository = require('./repositories/room-admin.repository');
+const guestRoutes = require('./guest.routes');
+const adminRoutes = require('./admin.routes');
+const locationAdminRoutes = require('./location.routes');
+const amenityAdminRoutes = require('./amenity.routes');
+const hotelRepository = require('./repositories/hotel.repository');
+const destinationRepository = require('./repositories/destination.repository');
+const hotelSnapshot = require('./repositories/hotel_search_snapshot.repository');
+const { getHotelDetails } = require('./services/getHotelDetails');
+const { searchRooms } = require('./services/searchRooms');
+const { getHotelPolicies } = require('./services/getHotelPolicies');
+const { getNearbyPlaces } = require('./services/getNearbyPlaces');
+const { getNearbyPlacesByCategory } = require('./services/getNearbyPlacesByCategory');
+const { getHotelsByIds } = require('./services/getHotelsByIds');
+const { getRecentlyViewedHotels } = require('./services/getRecentlyViewedHotels');
+const { getTrendingHotels } = require('./services/getTrendingHotels');
+const { recordRecentlyViewedHotel } = require('./services/recordRecentlyViewedHotel');
 
 /**
  * Catalog module - public interface.

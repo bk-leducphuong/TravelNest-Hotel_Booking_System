@@ -1,4 +1,4 @@
-const schema = require('@modules/search/api/guest.schema');
+const schema = require('@modules/search/guest.schema');
 
 const base = {
   checkIn: '2099-01-01',

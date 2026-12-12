@@ -36,7 +36,7 @@ Inventory is released through the [Inventory module](Module-Inventory) interface
 List filters: `hotelId`, `status`, `bookingCode`, `roomId`, `buyerId`, `dateFrom`,
 `dateTo`, `page`, `limit`.
 
-## Status state machine (`domain/booking-status.js`)
+## Status state machine (`rules/booking-status.js`)
 
 ```
 pending | pending_payment | payment_failed ──► confirmed ──► checked_in ──► completed
@@ -89,17 +89,23 @@ in a single transaction.
 
 ```
 modules/booking/
-  domain/booking-status.js
-  infrastructure/booking-admin.repository.js   # admin reads/writes
-  application/admin/{listBookings,getBooking,getBookingStats,updateBookingStatus,forceCancelBooking}.js
-  api/{schemas,admin.controller,admin.routes}.js
-  events/subscribers.js
+  admin.{schema,controller,routes}.js
+  rules/booking-status.js
+  repositories/booking-admin.repository.js
+  services/admin-bookings.service.js     # lists, details, stats, board, calendar
+  services/createManualBooking.js
+  services/updateBookingStatus.js
+  services/forceCancelBooking.js
+  services/cancelBooking.js
+  services/expiry/
+  models/
+  jobs/
   index.js
 ```
 
 ## Tests
 
-`__tests__/unit/modules/booking/domain/` — status transitions, terminal states, and which
+`__tests__/unit/modules/booking/rules/` — status transitions, terminal states, and which
 statuses require inventory release.
 
 ## Follow-ups

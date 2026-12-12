@@ -1,0 +1,48 @@
+sequenceDiagram
+  autonumber
+  actor Staff
+  participant Page as List page
+  participant List as usePagedList
+  participant Resource as usePlatformResource
+  participant HTTP as apiFetch
+  participant API as Express API
+
+  Staff->>Page: set filters · page · limit
+  Page->>List: router.push({ query })
+  List->>List: parseListQuery(route.query)
+  alt invalid filter or page/limit
+    List-->>Page: validation message
+    Note over Page: no API call, so the table keeps the previous valid view
+  else valid query
+    List->>List: listApiParams(values, page, limit)<br/>date from → 00:00:00Z<br/>date to → 23:59:59.999Z
+    List->>Resource: load()
+    Resource->>Resource: can(requiredPermission)?
+    alt no permission / signed out
+      Resource-->>Page: navigateTo('/403' | '/login')
+    else allowed
+      Resource->>HTTP: fetcher(params)
+      HTTP->>API: GET /superadmin/...<br/>Authorization: Bearer<br/>no X-Hotel-Id
+      API-->>HTTP: { data: rows, meta: { total } }
+      HTTP-->>Resource: rows + total
+      Resource-->>Page: data · total · loading=false
+    end
+  end
+
+  Page-->>Staff: table + pagination + filter chips
+
+  alt inspect finance or audit row
+    Staff->>Page: open record drawer
+    Page->>Page: build RecordField[] from the row
+    Note over Page: no detail API, so the drawer is read-only
+  else open directory record
+    Staff->>Page: click hotel or user
+    Page->>HTTP: fetchHotel(id) | fetchUser(id)
+    HTTP->>API: GET /superadmin/hotels/:id<br/>or /superadmin/users/:id
+    API-->>Page: detail payload
+    Page-->>Staff: detail page · PII masked unless permitted
+  end
+
+  opt request fails
+    Resource-->>Page: ApiError
+    Note over Page: 401 → /login · 403 → /403<br/>404/400/429 → page error state
+  end

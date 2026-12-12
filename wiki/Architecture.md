@@ -61,7 +61,7 @@ Realtime fanout: API handlers and BullMQ workers publish through `RealtimePublis
 ### Data Layer
 
 - **MySQL 8.0**: Primary relational database (Sequelize ORM, 47+ models)
-- **Redis 7**: Caching, session storage, BullMQ queue backend, pub/sub fanout
+- **Redis 7**: Caching, rate limiting, BullMQ queue backend, pub/sub fanout
 - **Analytics tables**: Search logs and hotel view events (`analytics_*`), written directly by Node
 - **Object storage**: S3-compatible (Cloudflare R2 in production, MinIO locally) for images and media
 
@@ -70,7 +70,7 @@ Realtime fanout: API handlers and BullMQ workers publish through `RealtimePublis
 - **Stripe**: Payment processing, webhooks, refunds, payouts, ledger
 - **Infobip**: SMS notifications
 - **Nodemailer**: Email delivery
-- **Passport**: Google and Twitter OAuth
+- **Keycloak**: OIDC sign-in and access tokens; provider flows managed by the realm
 
 ## Migration Path
 

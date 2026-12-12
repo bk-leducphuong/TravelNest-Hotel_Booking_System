@@ -1,7 +1,7 @@
-const guestRoutes = require('./api/guest.routes');
-const adminRoutes = require('./api/admin.routes');
-const { ensureConversationForBooking } = require('./application/ensureConversationForBooking');
-const { resolveConversationAccess } = require('./application/access');
+const guestRoutes = require('./guest.routes');
+const adminRoutes = require('./admin.routes');
+const { ensureConversationForBooking } = require('./services/ensureConversationForBooking');
+const { resolveConversationAccess } = require('./services/access');
 const { registerMessagingSubscribers } = require('./events/subscribers');
 
 // Register once per process (guarded).

@@ -1,15 +1,15 @@
-jest.mock('@modules/superadmin/application/user-admin.service', () => ({
+jest.mock('@modules/superadmin/services/user-admin.service', () => ({
   listUsers: jest.fn(),
   getUser: jest.fn(),
 }));
-jest.mock('@modules/superadmin/application/hotel-admin.service', () => ({
+jest.mock('@modules/superadmin/services/hotel-admin.service', () => ({
   listHotels: jest.fn(),
   getHotel: jest.fn(),
 }));
-jest.mock('@modules/superadmin/application/overview.service', () => ({
+jest.mock('@modules/superadmin/services/overview.service', () => ({
   getOverview: jest.fn(),
 }));
-jest.mock('@modules/superadmin/application/finance-admin.service', () => ({
+jest.mock('@modules/superadmin/services/finance-admin.service', () => ({
   getFinanceOverview: jest.fn(),
   listPayments: jest.fn(),
   listRefunds: jest.fn(),
@@ -20,10 +20,10 @@ jest.mock('@platform/audit', () => ({
   auditService: { list: jest.fn(), recordFromRequest: jest.fn() },
 }));
 
-const { listUsers, getUser } = require('@modules/superadmin/application/user-admin.service');
-const { listPayments } = require('@modules/superadmin/application/finance-admin.service');
+const { listUsers, getUser } = require('@modules/superadmin/services/user-admin.service');
+const { listPayments } = require('@modules/superadmin/services/finance-admin.service');
 const { auditService } = require('@platform/audit');
-const controller = require('@modules/superadmin/api/superadmin.controller');
+const controller = require('@modules/superadmin/superadmin.controller');
 
 function requestWithPermissions(permissions) {
   return global.testUtils.mockRequest({

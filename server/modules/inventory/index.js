@@ -1,12 +1,12 @@
-const adminRoutes = require('./api/admin.routes');
-const roomInventoryRepository = require('./infrastructure/room_inventory.repository');
-const { reserveRooms } = require('./application/guest/reserveRooms');
-const { releaseRooms } = require('./application/guest/releaseRooms');
-const { checkAvailability } = require('./application/guest/checkAvailability');
-const { getInventoryDetails } = require('./application/guest/getInventoryDetails');
-const { checkAvailabilityForHold } = require('./application/guest/checkAvailabilityForHold');
-const { holdRooms } = require('./application/guest/holdRooms');
-const { releaseHoldRooms } = require('./application/guest/releaseHoldRooms');
+const adminRoutes = require('./admin.routes');
+const roomInventoryRepository = require('./repositories/room_inventory.repository');
+const { reserveRooms } = require('./services/reserveRooms');
+const { releaseRooms } = require('./services/releaseRooms');
+const { checkAvailability } = require('./services/checkAvailability');
+const { getInventoryDetails } = require('./services/getInventoryDetails');
+const { checkAvailabilityForHold } = require('./services/checkAvailabilityForHold');
+const { holdRooms } = require('./services/holdRooms');
+const { releaseHoldRooms } = require('./services/releaseHoldRooms');
 
 /**
  * Read raw inventory rows for rooms over a date range (used by pricing).

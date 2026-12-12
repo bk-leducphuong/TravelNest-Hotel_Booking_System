@@ -1,9 +1,9 @@
-const imageService = require('./application/image.service');
-const avatarService = require('./application/avatar.service');
-const attachmentService = require('./application/conversation-attachment.service');
-const imageRepository = require('./infrastructure/image.repository');
-const mediaStorage = require('./infrastructure/media.storage');
-const imageRoutes = require('./api/image.routes');
+const imageService = require('./services/image.service');
+const avatarService = require('./services/avatar.service');
+const attachmentService = require('./services/conversation-attachment.service');
+const imageRepository = require('./repositories/image.repository');
+const mediaStorage = require('./adapters/media.storage');
+const imageRoutes = require('./image.routes');
 const jobs = require('./jobs');
 
 /**
@@ -15,7 +15,7 @@ const jobs = require('./jobs');
  * MinIO/S3; rows live in `images` / `image_variants`.
  */
 module.exports = {
-  // HTTP edge (mounted by routes/v1/index.js).
+  // HTTP edge (mounted by routes/index.js).
   imageRoutes,
 
   // Image use-cases (image.service.js).

@@ -10,10 +10,10 @@ const { GenericContainer } = require('testcontainers');
 const { uuidv7 } = require('uuidv7');
 const db = require('@platform/database');
 const { publish } = require('@platform/realtime/publisher');
-const inbound = require('@modules/notification/infrastructure/inbound-event.repository');
-const { processInboundEvents } = require('@modules/notification/application/processInboundEvents');
-const { deliverPending } = require('@modules/notification/application/deliverPending');
-const preferenceRepository = require('@modules/notification/infrastructure/preference.repository');
+const inbound = require('@modules/notification/repositories/inbound-event.repository');
+const { processInboundEvents } = require('@modules/notification/services/processInboundEvents');
+const { deliverPending } = require('@modules/notification/services/deliverPending');
+const preferenceRepository = require('@modules/notification/repositories/preference.repository');
 const preferenceMigration = require('../../infra/database/migrations/20261130020000-canonical-notification-preference-keys');
 
 let mailpit;
@@ -34,6 +34,12 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  // Other suites share this disposable database. Start with an empty outbox so
+  // batch-size and replay assertions concern only the event created here.
+  await db.notification_deliveries.destroy({ where: {} });
+  await db.notification_event_receipts.destroy({ where: {} });
+  await db.notification_inbound_events.destroy({ where: {} });
+  await db.notifications.destroy({ where: {} });
   publish.mockResolvedValue({ published: true, transport: 'test' });
   recipient = await db.users.create({
     email: `${uuidv7()}@example.test`,
@@ -66,8 +72,8 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  require('@modules/notification/adapters/email-adapter').closeTransport();
   if (mailpit) await mailpit.stop();
-  await db.sequelize.close();
 });
 
 test('business rollback leaves no inbound work', async () => {
@@ -165,3 +171,5 @@ test('one local event creates inbox and email, survives repeat processing, and r
   expect(mail.Text).toContain('Card declined');
   expect(mail.HTML).not.toContain('undefined');
 });
+
+afterAll(require('./cleanup').closeAppResources);

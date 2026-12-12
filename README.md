@@ -90,7 +90,7 @@ the only public domain.
 | **Object Storage**   | Cloudflare R2 (S3-compatible; MinIO locally)                          |
 | **Payments**         | Stripe                                                                |
 | **Notifications**    | Nodemailer, Infobip (SMS), Socket.IO                                  |
-| **Auth**             | Session-based, Passport (Google, Twitter), Keycloak                   |
+| **Auth**             | Keycloak OIDC bearer tokens and hotel-scoped permissions              |
 | **Deployment**       | k3s + Argo CD GitOps (Hetzner VPS), Cloudflare Tunnel, GitHub Actions |
 
 ---
