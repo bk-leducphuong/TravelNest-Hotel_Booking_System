@@ -27,14 +27,25 @@
     cancellationDetailItems,
   } from '@/utils/cancellationPresentation';
   import { getDirectionsUrl } from '@/utils/directions';
+  import { formatDistance } from '@/utils/distance';
   import { AnalyticsService } from '@/services/analytics.service';
   import MediaImage from '@/components/ui/MediaImage.vue';
   import PolicyIcon from '@/components/ui/PolicyIcon.vue';
+  import NearbyPlaceIcon from '@/components/ui/NearbyPlaceIcon.vue';
+  import { Navigation } from 'lucide-vue-next';
+  import {
+    NEARBY_GROUP_ORDER,
+    NEARBY_PREVIEW_COUNT,
+    nearbyPlaceDirectionsUrl,
+    prepareNearbyPlaces,
+  } from '@/utils/nearbyPlaces';
 
   export default {
     components: {
       MediaImage,
       PolicyIcon,
+      NearbyPlaceIcon,
+      Navigation,
       TheHeader,
       TheFooter,
       MapComponent,
@@ -74,6 +85,8 @@
         reviews: [],
         reviewsTotal: 0,
         nearbyPlaces: [],
+        activeNearbyGroup: 'all',
+        nearbyExpanded: false,
         reviewCriterias: [],
 
         // guest review panel (fetched separately so it can be filtered/paginated)
@@ -115,6 +128,8 @@
           this.isSearchRoomLoading = false;
           this.openCommentPopup = false;
           this.roomError = '';
+          this.activeNearbyGroup = 'all';
+          this.nearbyExpanded = false;
           this.getHotelDetails();
         },
       },
@@ -270,6 +285,25 @@
         if (!this.hasStructuredCancellation) return this.hotelPolicies;
         return this.hotelPolicies.filter((policy) => policy.policyType !== 'cancellation');
       },
+      nearbyGroups() {
+        const buckets = new Map();
+        for (const place of this.nearbyPlaces) {
+          if (!buckets.has(place.group)) buckets.set(place.group, { key: place.group, items: [] });
+          buckets.get(place.group).items.push(place);
+        }
+        return NEARBY_GROUP_ORDER.filter((key) => buckets.has(key)).map((key) => buckets.get(key));
+      },
+      filteredNearbyPlaces() {
+        if (this.activeNearbyGroup === 'all') return this.nearbyPlaces;
+        return this.nearbyPlaces.filter((place) => place.group === this.activeNearbyGroup);
+      },
+      visibleNearbyPlaces() {
+        const places = this.filteredNearbyPlaces;
+        return this.nearbyExpanded ? places : places.slice(0, NEARBY_PREVIEW_COUNT);
+      },
+      hasMoreNearby() {
+        return this.filteredNearbyPlaces.length > NEARBY_PREVIEW_COUNT;
+      },
     },
     methods: {
       guestMoney,
@@ -417,14 +451,36 @@
           })
           .filter(Boolean);
       },
-      normalizeNearbyPlace(place) {
-        return {
-          ...place,
-          place_id: place.id,
-          place_name: place.name,
-          place_latitude: place.latitude,
-          place_longitude: place.longitude,
-        };
+      formatNearbyDistance(place) {
+        return formatDistance(place.distanceKm, this.$i18n.locale);
+      },
+      formatNearbyTravel(place) {
+        if (!place.travelTimeMinutes) return '';
+        const mode = ['walking', 'driving', 'public_transport'].includes(place.travelMode)
+          ? place.travelMode
+          : 'walking';
+        return this.$t(`hotelDetails.nearby.travel.${mode}`, { count: place.travelTimeMinutes });
+      },
+      nearbyMetaLabel(place) {
+        return [
+          this.$t(`hotelDetails.nearby.categories.${place.category}`),
+          place.distanceKm !== null ? this.formatNearbyDistance(place) : '',
+          this.formatNearbyTravel(place),
+        ]
+          .filter(Boolean)
+          .join(' · ');
+      },
+      nearbyDirectionsUrl(place) {
+        return nearbyPlaceDirectionsUrl(
+          place,
+          this.hasLocation
+            ? { latitude: this.hotel.latitude, longitude: this.hotel.longitude }
+            : null
+        );
+      },
+      selectNearbyGroup(key) {
+        this.activeNearbyGroup = key;
+        this.nearbyExpanded = false;
       },
       async getHotelDetails() {
         const version = ++this.detailVersion;
@@ -476,7 +532,9 @@
           this.reviews = (details.reviews || []).map(this.normalizeReview);
           this.reviewsTotal = Number(details.ratingSummary?.totalReviews) || this.reviews.length;
           this.reviewCriterias = this.normalizeReviewCriterias(details.ratingBreakdown);
-          this.nearbyPlaces = (details.nearbyPlaces || []).map(this.normalizeNearbyPlace);
+          this.nearbyPlaces = prepareNearbyPlaces(details.nearbyPlaces || []);
+          this.activeNearbyGroup = 'all';
+          this.nearbyExpanded = false;
           this.hotelImages = (details.images || [])
             .slice()
             .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0))
@@ -1109,11 +1167,102 @@
                 </button>
               </div>
             </section>
-            <section v-if="nearbyPlaces.length" class="guest-section">
-              <h2>{{ $t('hotelDetails.nearby.title') }}</h2>
-              <ul>
-                <li v-for="place in nearbyPlaces" :key="place.place_id">{{ place.place_name }}</li>
+            <section v-if="nearbyPlaces.length" id="nearby" class="guest-section nearby-section">
+              <header class="nearby-header">
+                <div>
+                  <h2>{{ $t('hotelDetails.nearby.title') }}</h2>
+                  <p class="nearby-subtitle">
+                    {{ $t('hotelDetails.nearby.subtitle', { count: nearbyPlaces.length }) }}
+                  </p>
+                </div>
+                <button
+                  v-if="hasLocation"
+                  type="button"
+                  class="property-review-link nearby-map-link"
+                  @click="openMapPopup = true"
+                >
+                  {{ $t('hotelDetails.nearby.showOnMap') }}
+                </button>
+              </header>
+
+              <div
+                class="nearby-filters"
+                role="group"
+                :aria-label="$t('hotelDetails.nearby.filterLabel')"
+              >
+                <button
+                  type="button"
+                  class="nearby-filter"
+                  :class="{ 'is-active': activeNearbyGroup === 'all' }"
+                  :aria-pressed="activeNearbyGroup === 'all'"
+                  @click="selectNearbyGroup('all')"
+                >
+                  {{ $t('hotelDetails.nearby.all') }}
+                  <span class="nearby-filter-count">{{ nearbyPlaces.length }}</span>
+                </button>
+                <button
+                  v-for="group in nearbyGroups"
+                  :key="group.key"
+                  type="button"
+                  class="nearby-filter"
+                  :class="{ 'is-active': activeNearbyGroup === group.key }"
+                  :aria-pressed="activeNearbyGroup === group.key"
+                  @click="selectNearbyGroup(group.key)"
+                >
+                  <NearbyPlaceIcon :group="group.key" :size="16" />
+                  {{ $t(`hotelDetails.nearby.groups.${group.key}`) }}
+                  <span class="nearby-filter-count">{{ group.items.length }}</span>
+                </button>
+              </div>
+
+              <ul class="nearby-grid">
+                <li v-for="place in visibleNearbyPlaces" :key="place.id" class="nearby-card">
+                  <span class="nearby-icon">
+                    <NearbyPlaceIcon :category="place.category" :group="place.group" :size="20" />
+                  </span>
+                  <div class="nearby-card-body">
+                    <p class="nearby-name">
+                      <span class="nearby-name-text" :title="place.name">{{ place.name }}</span>
+                      <span
+                        v-if="place.rating"
+                        class="nearby-rating"
+                        :title="$t('hotelDetails.nearby.ratingLabel')"
+                      >
+                        ★ {{ place.rating }}
+                      </span>
+                    </p>
+                    <p class="nearby-meta">{{ nearbyMetaLabel(place) }}</p>
+                  </div>
+                  <a
+                    v-if="nearbyDirectionsUrl(place)"
+                    class="nearby-directions"
+                    :href="nearbyDirectionsUrl(place)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :title="$t('hotelDetails.nearby.directions', { name: place.name })"
+                    :aria-label="$t('hotelDetails.nearby.directions', { name: place.name })"
+                  >
+                    <Navigation :size="16" aria-hidden="true" focusable="false" />
+                  </a>
+                </li>
               </ul>
+
+              <p v-if="!filteredNearbyPlaces.length" class="nearby-empty">
+                {{ $t('hotelDetails.nearby.empty') }}
+              </p>
+
+              <button
+                v-if="hasMoreNearby"
+                type="button"
+                class="nearby-more guest-button guest-button-secondary"
+                @click="nearbyExpanded = !nearbyExpanded"
+              >
+                {{
+                  nearbyExpanded
+                    ? $t('hotelDetails.nearby.showLess')
+                    : $t('hotelDetails.nearby.showAll', { count: filteredNearbyPlaces.length })
+                }}
+              </button>
             </section>
           </div>
           <aside class="property-booking guest-section">
@@ -1888,6 +2037,149 @@
     width: 100px;
     height: 80px;
   }
+  .nearby-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .nearby-header h2 {
+    margin: 0;
+  }
+  .nearby-subtitle {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--tn-muted);
+  }
+  .nearby-map-link {
+    flex-shrink: 0;
+    padding-top: 0;
+  }
+  .nearby-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0 16px;
+  }
+  .nearby-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid #dde3e8;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--tn-ink);
+    font: inherit;
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .nearby-filter:hover {
+    background: var(--tn-soft);
+    border-color: #b9d3ea;
+  }
+  .nearby-filter.is-active {
+    background: var(--tn-action);
+    border-color: var(--tn-action);
+    color: #fff;
+  }
+  .nearby-filter-count {
+    font-size: 11px;
+    opacity: 0.75;
+  }
+  .nearby-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .nearby-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid #eceff2;
+    border-radius: 14px;
+    background: #fff;
+  }
+  .nearby-card:hover {
+    border-color: #cfe0f0;
+    background: #fbfdff;
+  }
+  .nearby-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: var(--tn-soft);
+    color: var(--tn-action);
+  }
+  .nearby-card-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .nearby-name {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .nearby-name-text {
+    flex: 1;
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    line-height: 1.35;
+  }
+  .nearby-rating {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 500;
+    color: #a16207;
+  }
+  .nearby-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--tn-muted);
+  }
+  .nearby-directions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    color: var(--tn-action);
+    text-decoration: none;
+  }
+  .nearby-directions:hover {
+    background: var(--tn-soft);
+  }
+  .nearby-empty {
+    margin: 0;
+    font-size: 13px;
+    color: var(--tn-muted);
+  }
+  .nearby-more {
+    margin-top: 16px;
+  }
   @media (max-width: 1023px) {
     .property-layout {
       grid-template-columns: minmax(0, 1fr);
@@ -1944,6 +2236,13 @@
       width: 100%;
     }
     .criteria-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .nearby-header {
+      flex-direction: column;
+      gap: 8px;
+    }
+    .nearby-grid {
       grid-template-columns: minmax(0, 1fr);
     }
   }
