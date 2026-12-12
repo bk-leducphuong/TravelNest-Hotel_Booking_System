@@ -11,6 +11,6 @@ images:
     newName: docker.io/leducphuong/travelnest-api
     # Written by the CI promotion step (deploy/scripts/ci/update-image-tag.sh):
     # an immutable sha-<commit> tag. Do not hand-edit.
-    newTag: sha-3cfdd1d
+    newTag: sha-b15afc1
 generators:
   - secret-generator.yaml
