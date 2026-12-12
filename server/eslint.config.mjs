@@ -47,9 +47,7 @@ export default [
       // `src/` — the app is laid out at the repo root. They were previously
       // `src/...`, which matched nothing and silently disabled every rule
       // below. Keep them in sync with scripts/checks/architecture.js.
-      'boundaries/elements': [
-        { type: 'module', pattern: 'modules/**', mode: 'full' },
-      ],
+      'boundaries/elements': [{ type: 'module', pattern: 'modules/**', mode: 'full' }],
       // The plugin only tracks `import` by default; this is a CommonJS codebase,
       // so `require()` must be listed explicitly or no dependency is ever seen.
       'boundaries/dependency-nodes': ['require', 'import'],
@@ -103,9 +101,7 @@ export default [
         'warn',
         {
           default: 'disallow',
-          rules: [
-            { from: 'module', allow: ['module'] },
-          ],
+          rules: [{ from: 'module', allow: ['module'] }],
         },
       ],
     },

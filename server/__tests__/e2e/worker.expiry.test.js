@@ -45,7 +45,9 @@ describe('M. Worker hold expiry', () => {
     const available = async () => {
       const res = await client.get(`/hotels/${ctx.hotelId}/rooms`, { params: roomParams });
       expect(res.status).toBe(200);
-      const room = (res.data.data || []).find((item) => (item.roomId || item.room_id) === ctx.roomId);
+      const room = (res.data.data || []).find(
+        (item) => (item.roomId || item.room_id) === ctx.roomId
+      );
       return Number(room?.availableRooms ?? room?.available_rooms ?? 0);
     };
 

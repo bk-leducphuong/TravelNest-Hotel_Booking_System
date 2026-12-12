@@ -5,12 +5,7 @@
  * reads it as the owner through the hotel-admin API, replies, and checks the
  * guest unread counter — no mocked transport.
  */
-const {
-  getToken,
-  api,
-  dateOnly,
-  uuid,
-} = require('./helpers');
+const { getToken, api, dateOnly, uuid } = require('./helpers');
 
 jest.setTimeout(90000);
 
@@ -93,7 +88,8 @@ describe('K. Messaging', () => {
 
     const messages = await ownerClient.get(`/admin/conversations/${conversationId}/messages`);
     expect(messages.status).toBe(200);
-    const messageList = messages.data.data?.items || messages.data.data?.messages || messages.data.data;
+    const messageList =
+      messages.data.data?.items || messages.data.data?.messages || messages.data.data;
     expect(messageList.some((message) => message.body === guestText)).toBe(true);
 
     const replyText = `E2E hotel reply ${uuid()}`;
@@ -107,7 +103,9 @@ describe('K. Messaging', () => {
     const guestMessages = await guestClient.get(`/conversations/${conversationId}/messages`);
     expect(guestMessages.status).toBe(200);
     const guestList =
-      guestMessages.data.data?.items || guestMessages.data.data?.messages || guestMessages.data.data;
+      guestMessages.data.data?.items ||
+      guestMessages.data.data?.messages ||
+      guestMessages.data.data;
     const replyMessage = guestList.find((message) => message.body === replyText);
     expect(replyMessage).toBeTruthy();
 
@@ -122,7 +120,8 @@ describe('K. Messaging', () => {
 
     const after = await guestClient.get('/conversations/unread-count');
     expect(after.status).toBe(200);
-    const countOf = (res) => Number((res.data.data && (res.data.data.count ?? res.data.data.unread)) ?? 0);
+    const countOf = (res) =>
+      Number((res.data.data && (res.data.data.count ?? res.data.data.unread)) ?? 0);
     expect(countOf(after)).toBeLessThanOrEqual(countOf(before));
   });
 });

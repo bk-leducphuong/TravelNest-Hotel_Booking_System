@@ -37,7 +37,9 @@ describe('E8. Oversell race', () => {
     const availableBefore = async () => {
       const res = await client.get(`/hotels/${ctx.hotelId}/rooms`, { params: roomParams });
       expect(res.status).toBe(200);
-      const room = (res.data.data || []).find((item) => (item.roomId || item.room_id) === ctx.roomId);
+      const room = (res.data.data || []).find(
+        (item) => (item.roomId || item.room_id) === ctx.roomId
+      );
       return Number(room?.availableRooms ?? room?.available_rooms ?? 0);
     };
 
@@ -45,9 +47,7 @@ describe('E8. Oversell race', () => {
     expect(initialAvailable).toBeGreaterThan(0);
 
     const N = 6;
-    const attempts = await Promise.all(
-      Array.from({ length: N }, () => createHold(client, ctx))
-    );
+    const attempts = await Promise.all(Array.from({ length: N }, () => createHold(client, ctx)));
 
     // No request may blow up; the outcome must be a clean success or conflict.
     for (const res of attempts) {

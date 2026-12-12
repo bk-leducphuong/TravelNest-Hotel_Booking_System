@@ -256,9 +256,7 @@ async function freshLegacyPayableHold(token) {
   // holds from earlier runs first. These are the test guest's own holds.
   const active = await client.get('/hold');
   const activeHolds = (active.data && active.data.data) || [];
-  await Promise.all(
-    activeHolds.map((hold) => client.delete(`/hold/${hold.id || hold.holdId}`))
-  );
+  await Promise.all(activeHolds.map((hold) => client.delete(`/hold/${hold.id || hold.holdId}`)));
 
   let last;
   for (let attempt = 0; attempt < 10; attempt += 1) {
