@@ -18,10 +18,18 @@ const COMPARABLE = [
   { field: 'dataset cities', read: (run) => (run.manifest.workload.cities ?? []).join(',') },
   { field: 'target', read: (run) => run.manifest.target.name },
   { field: 'generator', read: (run) => run.manifest.generator.name },
+  { field: 'generator CPU set', read: (run) => run.manifest.generator.cpuset ?? null },
+  { field: 'API image', read: (run) => run.manifest.deployment.image ?? null },
+  { field: 'API runtime images', read: (run) => [...new Set((run.manifest.deployment.podImages ?? []).map((pod) => pod.imageID))].sort() },
+  { field: 'worker image', read: (run) => run.manifest.deployment.worker?.image ?? null },
+  { field: 'worker runtime images', read: (run) => [...new Set((run.manifest.deployment.worker?.podImages ?? []).map((pod) => pod.imageID))].sort() },
+  { field: 'analytics configuration', read: (run) => Object.fromEntries(['api', 'worker'].map((layer) => [layer,
+    Object.fromEntries(Object.entries(run.environment?.observed?.[layer]?.env ?? {}).filter(([key]) => key.startsWith('ANALYTICS_')).sort(([a], [b]) => a.localeCompare(b)))
+  ])) },
 ];
 
 const INFORMATIONAL = [
-  { field: 'commit', read: (run) => run.manifest.commit.sha, why: 'application revision changed' },
+  { field: 'commit', read: (run) => run.manifest.commit.sha, why: 'harness checkout revision changed; deployed application identity is recorded separately' },
   { field: 'k6 image', read: (run) => run.manifest.k6.image, why: 'generator version changed' },
   { field: 'cache policy', read: (run) => run.manifest.workload.cachePolicy, why: 'cache state changed' },
   {
@@ -99,6 +107,9 @@ export function compareRuns(entries, { override = false } = {}) {
   const runs = entries.map(describeRun);
   const blockers = [];
   const warnings = [];
+  if (entries.some((entry) => !entry.manifest.deployment?.image || !entry.manifest.deployment?.podImages?.length)) {
+    warnings.push({ field: 'application identity', message: 'Some running application image identities were not observed; matching harness commits do not establish application equivalence.' });
+  }
 
   for (const rule of COMPARABLE) {
     const values = runs.map((run, index) => ({

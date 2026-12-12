@@ -120,8 +120,9 @@ export function environmentFromRecord(record, validate) {
     const missing = Object.entries(record.sources ?? {})
       .filter(([, source]) => source.status !== "observed")
       .map(([name]) => name);
+    missing.push(...Object.entries(record.observed ?? {}).filter(([, layer]) => layer.status !== 'observed').map(([name]) => name));
     return dimension("inconclusive", [
-      `environment capture is partial; missing: ${missing.join(", ")}`,
+      `environment capture is partial; missing: ${[...new Set(missing)].join(", ")}`,
     ]);
   }
 

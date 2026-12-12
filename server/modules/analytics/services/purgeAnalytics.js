@@ -1,3 +1,5 @@
+const { setTimeout: pause } = require('node:timers/promises');
+
 const logger = require('@platform/logging');
 
 const {
@@ -6,61 +8,75 @@ const {
 } = require('../repositories/analytics-ingestion.repository');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
 const DEFAULT_SEARCH_RETENTION_DAYS = 730;
 const DEFAULT_VIEW_RETENTION_DAYS = 90;
-const DEFAULT_BATCH_SIZE = 5000;
 
-function parsePositiveInt(value, fallback) {
-  const parsed = Number.parseInt(value, 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+function integer(value, fallback, min = 1) {
+  if (value === undefined || value === '') return fallback;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= min ? parsed : fallback;
 }
 
-/**
- * Delete one table's expired rows in batches until it is caught up.
- * Bounded deletion keeps a large purge from holding one long transaction.
- */
-async function purgeTable(purgeBefore, cutoff, batchSize) {
-  let total = 0;
-
-  for (;;) {
-    const deleted = await purgeBefore(cutoff, batchSize);
-    total += deleted;
-    if (deleted < batchSize) break;
+/** Limit both query size and total work; leave remaining expired rows for the next run. */
+async function purgeTable(
+  purgeBefore,
+  cutoff,
+  { batchSize, maxBatches, maxDurationMs, batchDelayMs, clock = Date.now, sleep = pause }
+) {
+  const started = clock();
+  let deleted = 0;
+  let batches = 0;
+  while (batches < maxBatches && clock() - started < maxDurationMs) {
+    const count = await purgeBefore(cutoff, batchSize);
+    deleted += count;
+    batches += 1;
+    if (count < batchSize) return { deleted, batches, moreMayRemain: false };
+    if (batches < maxBatches && batchDelayMs > 0) await sleep(batchDelayMs);
   }
-
-  return total;
+  // A full last batch does not prove there are leftovers; report uncertainty.
+  return { deleted, batches, moreMayRemain: true };
 }
 
 async function purgeAnalytics({ now = new Date() } = {}) {
-  const searchRetentionDays = parsePositiveInt(
+  if (process.env.ANALYTICS_PURGE_ENABLED === 'false') {
+    logger.info('Analytics retention disabled by diagnostic configuration');
+    return { searchLogs: 0, hotelViews: 0, skipped: true };
+  }
+  const searchRetentionDays = integer(
     process.env.ANALYTICS_SEARCH_RETENTION_DAYS,
     DEFAULT_SEARCH_RETENTION_DAYS
   );
-  const viewRetentionDays = parsePositiveInt(
+  const viewRetentionDays = integer(
     process.env.ANALYTICS_VIEW_RETENTION_DAYS,
     DEFAULT_VIEW_RETENTION_DAYS
   );
-  const batchSize = parsePositiveInt(process.env.ANALYTICS_PURGE_BATCH_SIZE, DEFAULT_BATCH_SIZE);
-
+  const policy = {
+    batchSize: integer(process.env.ANALYTICS_PURGE_BATCH_SIZE, 1000),
+    maxBatches: integer(process.env.ANALYTICS_PURGE_MAX_BATCHES, 200),
+    maxDurationMs: integer(process.env.ANALYTICS_PURGE_MAX_DURATION_MS, 30000),
+    batchDelayMs: integer(process.env.ANALYTICS_PURGE_BATCH_DELAY_MS, 50, 0),
+  };
   const searchCutoff = new Date(now.getTime() - searchRetentionDays * DAY_MS);
   const viewCutoff = new Date(now.getTime() - viewRetentionDays * DAY_MS);
-
-  const searchLogs = await purgeTable(purgeSearchLogsBefore, searchCutoff, batchSize);
-  const hotelViews = await purgeTable(purgeHotelViewEventsBefore, viewCutoff, batchSize);
-
-  if (searchLogs > 0 || hotelViews > 0) {
+  const search = await purgeTable(purgeSearchLogsBefore, searchCutoff, policy);
+  const views = await purgeTable(purgeHotelViewEventsBefore, viewCutoff, policy);
+  const result = {
+    searchLogs: search.deleted,
+    hotelViews: views.deleted,
+    retention: { search, views },
+  };
+  if (search.deleted || views.deleted || search.moreMayRemain || views.moreMayRemain) {
     logger.info(
-      { searchLogs, hotelViews, searchRetentionDays, viewRetentionDays },
-      'Analytics retention purge complete'
+      { ...result, policy, searchRetentionDays, viewRetentionDays },
+      'Analytics retention purge bounded pass'
     );
   }
-
-  return { searchLogs, hotelViews };
+  return result;
 }
 
 module.exports = {
   DEFAULT_SEARCH_RETENTION_DAYS,
   DEFAULT_VIEW_RETENTION_DAYS,
   purgeAnalytics,
+  purgeTable,
 };

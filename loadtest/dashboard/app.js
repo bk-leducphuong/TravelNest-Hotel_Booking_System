@@ -98,8 +98,7 @@ function sourceBadge(status) {
 
 function reportHref(file) {
   if (!file) return "#";
-  if (file.startsWith("loadtest/")) return `../${file.slice("loadtest/".length)}`;
-  return `../../${file}`;
+  return `./report.html?path=${encodeURIComponent(file)}`;
 }
 
 function metric(label, value, note = "") {
@@ -126,7 +125,7 @@ function renderHero() {
   ]
     .map((item) => `<span class="hero-chip">${esc(item)}</span>`)
     .join("");
-  $("#overview-meta").textContent = `${data.runs.length} run entries · ${data.program.checklist.length}/12 checklist items`;
+  $("#overview-meta").textContent = `${data.runs.length} run entries · ${data.program.checklist.length} evidence checklist entries · limitations remain`;
   $("#footer-note").textContent =
     `Generated ${new Date(data.generatedAt).toLocaleString("en-GB")} from local run artifacts and curated P2/P1 VM report data. ` +
     "Raw runs are gitignored. Production capacity has not been run.";
@@ -187,8 +186,7 @@ function renderPhases() {
       (row) => `
       <tr>
         <td class="nowrap"><strong>${esc(row.phase)}</strong></td>
-        <td class="num">${esc(row.implementation)}</td>
-        <td class="num">${esc(row.evidence)}</td>
+        <td>${esc(row.status)}</td>
         <td class="muted">${esc(row.residual)}</td>
       </tr>`,
     )
@@ -211,7 +209,7 @@ function renderCapacity() {
   const { capacity } = state.data;
   $("#capacity-meta").textContent = `${capacity.points.length} tested points · ${capacity.configs.length} shapes · curated P2 report`;
 
-  const axisTicks = [0, 40, 80, 120, 160, 200];
+  const axisTicks = [0, 40, 80, 120, 160, 200, 220];
   $("#capacity-lanes").innerHTML = capacity.configs
     .map((config) => {
       const points = capacity.points
@@ -235,7 +233,7 @@ function renderCapacity() {
           </div>
           <div>
             <div class="lane-track">${dots}</div>
-            <div class="lane-axis">${axisTicks.map((tick) => `<span>${tick}</span>`).join("")}</div>
+            <div class="lane-axis">${axisTicks.map((tick) => `<span style="left:${(tick / 220) * 100}%">${tick}</span>`).join("")}</div>
           </div>
           <div class="lane-note">${esc(config.limitingFactor)}</div>
         </div>`;
@@ -243,7 +241,7 @@ function renderCapacity() {
     .join("");
 
   $("#capacity-note").textContent =
-    "A confirmed pass is a lower bound when the next tested rate failed; the table shows the pass / mixed / fail interval, not a precise ceiling. Mixed means the three executions disagreed and is never collapsed to the best run.";
+    "A confirmed pass is a lower bound when the next tested rate failed; the table shows the pass / mixed / fail interval, not a precise ceiling. Mixed means the three executions disagreed. D at 200/s is a short probe and is excluded from the confirmed fail column.";
 
   $("#capacity-table tbody").innerHTML = capacity.configs
     .map(
@@ -422,7 +420,9 @@ function renderCapacityCharts() {
     .filter((point) => Number.isFinite(point.mixedFailureP95))
     .map((point) => ({
       ...point,
+      x: point.rate,
       y: point.mixedFailureP95,
+      p95Ms: point.mixedFailureP95,
       result: "fail",
       note: `mixed: ${point.mixedPassCount} pass / ${point.mixedFailCount} fail; failure p95 ${fmtMs(point.mixedFailureP95)}`,
     }));
@@ -946,6 +946,8 @@ function setView(view, { updateHash = true } = {}) {
   $(`#view-${view}`)?.classList.add("is-active");
   $$(".tab").forEach((tab) => {
     tab.classList.toggle("is-active", tab.dataset.view === view);
+    if (tab.dataset.view === view) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
   });
   renderView(view);
   if (updateHash) {
@@ -959,6 +961,25 @@ function renderAllCharts() {
   renderCorrectness();
 }
 
+function preparePrint() {
+  $$("details").forEach((detail) => {
+    if (!("wasOpen" in detail.dataset))
+      detail.dataset.wasOpen = String(detail.open);
+    detail.open = true;
+  });
+  document.body.classList.add("printing");
+  $$(".view").forEach((section) => section.classList.add("is-active"));
+}
+
+function restorePrint() {
+  document.body.classList.remove("printing");
+  $$("details[data-was-open]").forEach((detail) => {
+    detail.open = detail.dataset.wasOpen === "true";
+    delete detail.dataset.wasOpen;
+  });
+  setView(state.view, { updateHash: false });
+}
+
 function setupEvents() {
   $$(".tab").forEach((tab) => {
     tab.addEventListener("click", () => setView(tab.dataset.view));
@@ -968,25 +989,19 @@ function setupEvents() {
     renderRuns();
   });
   $("#print-button").addEventListener("click", async () => {
-    document.body.classList.add("printing");
-    $$(".view").forEach((section) => section.classList.add("is-active"));
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    preparePrint();
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
     renderAllCharts();
     window.print();
-    setTimeout(() => {
-      document.body.classList.remove("printing");
-      setView(state.view, { updateHash: false });
-    }, 500);
+    restorePrint();
   });
   window.addEventListener("beforeprint", () => {
-    document.body.classList.add("printing");
-    $$(".view").forEach((section) => section.classList.add("is-active"));
+    preparePrint();
     renderAllCharts();
   });
-  window.addEventListener("afterprint", () => {
-    document.body.classList.remove("printing");
-    setView(state.view, { updateHash: false });
-  });
+  window.addEventListener("afterprint", restorePrint);
   window.addEventListener("hashchange", () => {
     const view = location.hash.replace("#", "") || "overview";
     if (view !== state.view) setView(view, { updateHash: false });

@@ -87,11 +87,11 @@ test("an observed deployment keeps replicas, limits, image and revision", () => 
   assert.equal(observed.node.allocatable.cpu, "4");
 });
 
-test("the image tag is the fallback revision when the annotation is absent", () => {
-  const raw = deployment({ image: "example/api:sha-abc123" });
+test("a SHA image tag supplies the application revision independently of rollout annotations", () => {
+  const raw = deployment({ image: "example/api:sha-abc1234" });
   delete raw.metadata.annotations;
   const observed = normalizeObservedDeployment({ deployment: raw });
-  assert.equal(observed.revision, "sha-abc123");
+  assert.equal(observed.revision, "sha-abc1234");
 });
 
 test("an unobserved target stays unverified instead of guessing", () => {
@@ -142,6 +142,8 @@ test("a verified deployment keeps its image and observation time in the manifest
 
   const manifest = buildManifest({
     config,
+    git: { sha: 'harness-commit' },
+    generator: { name: 'lab-host', cpuset: '12-19', runtime: 'docker' },
     deployment: {
       verified: true,
       replicas: 2,
@@ -152,6 +154,10 @@ test("a verified deployment keeps its image and observation time in the manifest
     },
   });
 
+  assert.equal(manifest.commit.sha, 'harness-commit');
+  assert.equal(manifest.deployment.revision, 'sha-2351096');
+  assert.equal(manifest.generator.name, 'lab-host');
+  assert.equal(manifest.generator.cpuset, '12-19');
   assert.equal(manifest.deployment.verified, true);
   assert.equal(manifest.deployment.replicas, 2);
   assert.equal(
@@ -265,4 +271,61 @@ test("the deployment observer emits the DEPLOYMENT_JSON contract from a file", (
   assert.equal(observed.verified, true);
   assert.equal(observed.replicas, 2);
   assert.equal(observed.revision, "sha-2351096");
+});
+
+test('a digest, mutable tag and registry port never become an application revision', () => {
+  for (const image of ['registry:5000/api', 'registry/api:latest', 'registry/api@sha256:abcdef']) {
+    const result = normalizeObservedDeployment({ deployment: deployment({ image }) });
+    assert.equal(result.revision, null);
+    assert.equal(result.revisionSource, null);
+    assert.equal(result.deploymentRevision, '42');
+  }
+});
+
+function runningPods(raw) {
+  raw.metadata.generation = 5;
+  raw.status.observedGeneration = 5;
+  raw.spec.selector = { matchLabels: { app: 'api' } };
+  return { items: Array.from({ length: raw.spec.replicas }, (_, i) => ({
+    metadata: { name: `api-${i}` },
+    spec: { ...raw.spec.template.spec, nodeName: 'lab' },
+    status: {
+      conditions: [{ type: 'Ready', status: 'True' }],
+      containerStatuses: [{ name: 'api', ready: true, state: { running: {} }, imageID: 'docker-pullable://registry/api@sha256:123', restartCount: 0 }],
+    },
+  })) };
+}
+
+test('running image IDs establish readiness and detect incomplete or mixed rollouts', () => {
+  const raw = deployment();
+  const pods = runningPods(raw);
+  assert.equal(normalizeObservedDeployment({ deployment: raw, pods }).rolloutReady, true);
+  const variants = [
+    (d) => { d.status.observedGeneration = 4; },
+    (_d, p) => { p.items.pop(); },
+    (_d, p) => { p.items[0].metadata.deletionTimestamp = '2026-12-13T00:00:00Z'; },
+    (_d, p) => { p.items[0].status.containerStatuses[0].imageID = 'docker-pullable://registry/api@sha256:456'; },
+    (_d, p) => { p.items[0].status.containerStatuses[0].ready = false; },
+    (_d, p) => { p.items[0].spec = structuredClone(p.items[0].spec); p.items[0].spec.containers[0].image = 'old'; },
+  ];
+  for (const change of variants) {
+    const d = structuredClone(raw); const p = structuredClone(pods);
+    change(d, p);
+    const result = normalizeObservedDeployment({ deployment: d, pods: p });
+    assert.equal(result.rolloutReady, false);
+    assert.ok(result.rolloutIssues.length > 0);
+  }
+});
+
+test('the observer refuses a partial rollout before emitting experiment metadata', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'tn-rollout-'));
+  const raw = deployment(); const pods = runningPods(raw);
+  const deploymentFile = path.join(dir, 'deployment.json'); const podsFile = path.join(dir, 'pods.json');
+  writeFileSync(deploymentFile, JSON.stringify(raw)); writeFileSync(podsFile, JSON.stringify(pods));
+  const args = [OBSERVE_SCRIPT, '--target', 'local', '--deployment-json', deploymentFile, '--pods-json', podsFile, '--require-ready', '--json'];
+  const result = JSON.parse(execFileSync(process.execPath, args, { encoding: 'utf8' }));
+  assert.equal(result.podImages.length, 2);
+  assert.equal(result.rolloutReady, true);
+  pods.items.pop(); writeFileSync(podsFile, JSON.stringify(pods));
+  assert.throws(() => execFileSync(process.execPath, args, { encoding: 'utf8', stdio: 'pipe' }), /not ready for an experiment/);
 });

@@ -54,12 +54,19 @@ worker_ready=$(kubectl -n travelnest get deploy worker -o jsonpath="{.status.rea
   exit 1
 }
 
-image=$(kubectl -n travelnest get deploy api -o jsonpath="{.spec.template.spec.containers[0].image}")
-mem=$(kubectl -n travelnest get deploy api -o jsonpath="{.spec.template.spec.containers[0].resources.limits.memory}")
-rev=$(git -C "$REPO" rev-parse HEAD)
-export DEPLOYMENT_JSON="$(jq -nc --argjson replicas "$REPLICAS" --arg image "$image" \
-  --arg cpu "$CPU" --arg memory "$mem" --arg revision "$rev" \
-  '{verified:true, replicas:$replicas, resources:{cpu:$cpu, memory:$memory}, image:$image, revision:$revision}')"
+# Observe the running application independently of the harness checkout commit.
+# The manifest's commit block already records the harness; an unknown image
+# source revision must stay null, never become `git rev-parse HEAD` here.
+api_observation=$(node "$REPO/loadtest/scripts/observe-deployment.mjs" \
+  --target local --kubernetes --require-ready --json)
+worker_observation=$(node "$REPO/loadtest/scripts/observe-deployment.mjs" \
+  --target local --kubernetes --require-ready --deployment worker --json)
+export DEPLOYMENT_JSON="$(jq -nc --argjson api "$api_observation" --argjson worker "$worker_observation" \
+  '$api + {worker: $worker}')"
+# Container allocation is declared separately from sampled CPU/RSS telemetry.
+export LOADTEST_GENERATOR_JSON="$(jq -nc --arg name "$(hostname)" --arg cpuset "$DOCKER_CPUSET" \
+  --arg location 'lab host, separate CPU set from VM' \
+  '{name:$name, cpuset:$cpuset, location:$location, runtime:"docker"}')"
 
 scp -q -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
   "$REPO/loadtest/scripts/vm-metrics-scraper.sh" ubuntu@127.0.0.1:/home/ubuntu/vm-metrics-scraper.sh

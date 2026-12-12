@@ -60,3 +60,19 @@ describe('analytics ingestion buffer', () => {
     expect(pendingCount()).toBe(0);
   });
 });
+
+it('can disable ingestion for a declared diagnostic ablation without affecting requests', async () => {
+  const previous = process.env.ANALYTICS_INGESTION_ENABLED;
+  try {
+    process.env.ANALYTICS_INGESTION_ENABLED = 'false';
+    const calls = enqueueIngestionBatch.mock.calls.length;
+    bufferSearchLog({ search_id: 'diagnostic' });
+    bufferHotelViewEvent({ event_id: 'diagnostic' });
+    await flushIngestionBuffer();
+    expect(enqueueIngestionBatch.mock.calls.length).toBe(calls);
+    expect(pendingCount()).toBe(0);
+  } finally {
+    if (previous === undefined) delete process.env.ANALYTICS_INGESTION_ENABLED;
+    else process.env.ANALYTICS_INGESTION_ENABLED = previous;
+  }
+});

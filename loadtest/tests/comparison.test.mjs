@@ -168,3 +168,31 @@ test('describeRun separates a passing rate from a failed one', () => {
   assert.equal(passing.sustainableRate, 10);
   assert.equal(inconclusive.sustainableRate, null);
 });
+
+test('different application images block a scaling comparison even with the same harness commit', () => {
+  const entries = ['digest-a', 'digest-b'].map((image, index) => ({
+    manifest: manifest({ runId: `image-${index}`, deployment: { verified: true, image } }),
+    summary: summary({ runId: `image-${index}` }),
+  }));
+  const result = compareRuns(entries);
+  assert.equal(result.ok, false);
+  assert.ok(result.blockers.some((entry) => entry.field === 'API image'));
+  assert.equal(compareRuns(entries, { override: true }).overridden, true);
+});
+
+test('a mutable tag resolving to different worker images cannot hide a deployment change', () => {
+  const entries = ['digest-a', 'digest-b'].map((imageID, index) => ({
+    manifest: manifest({ runId: `worker-${index}`, deployment: { worker: { image: 'worker:latest', podImages: [{ imageID }] } } }),
+    summary: summary({ runId: `worker-${index}` }),
+  }));
+  assert.ok(compareRuns(entries).blockers.some((entry) => entry.field === 'worker runtime images'));
+});
+
+test('diagnostic analytics settings cannot be mixed into normal-operation capacity evidence', () => {
+  const entries = [true, false].map((enabled, index) => ({
+    manifest: manifest({ runId: `diagnostic-${index}` }),
+    summary: summary({ runId: `diagnostic-${index}` }),
+    environment: { observed: { api: { env: { ANALYTICS_INGESTION_ENABLED: enabled } } } },
+  }));
+  assert.ok(compareRuns(entries).blockers.some((entry) => entry.field === 'analytics configuration'));
+});

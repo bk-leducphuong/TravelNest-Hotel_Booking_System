@@ -242,3 +242,21 @@ data runner; `seeders/images.js` is the direct image-upload runner.
 ---
 
 📖 See the **[Wiki: Backend Development](https://github.com/bk-leducphuong/Trestay/wiki/Backend-Development)** and **[Wiki: API Reference](https://github.com/bk-leducphuong/Trestay/wiki/API-Reference)** for more details.
+
+### Analytics contention controls
+
+Analytics ingestion remains asynchronous and best-effort. The API buffers up to
+`ANALYTICS_INGESTION_BATCH_SIZE` events (default 100) or
+`ANALYTICS_INGESTION_FLUSH_MS` (default 1000 ms). Trending cache refreshes are
+coalesced within and across API replicas, with a bounded stale-list fallback.
+
+Retention is paced and bounded per table by `ANALYTICS_PURGE_BATCH_SIZE` (1000),
+`ANALYTICS_PURGE_MAX_BATCHES` (200), `ANALYTICS_PURGE_MAX_DURATION_MS` (30000),
+and `ANALYTICS_PURGE_BATCH_DELAY_MS` (50). The elapsed-time budget is checked
+between statements, not a SQL cancellation timeout. Monitor `moreMayRemain`
+and the age of expired rows; capped passes must eventually catch up.
+
+`ANALYTICS_INGESTION_ENABLED=false` (API) and
+`ANALYTICS_PURGE_ENABLED=false` (worker) are diagnostic ablation controls. Both
+are enabled by default and must be enabled for normal-operation capacity claims.
+See [the lab validation protocol](../loadtest/experiments/analytics-contention.md).

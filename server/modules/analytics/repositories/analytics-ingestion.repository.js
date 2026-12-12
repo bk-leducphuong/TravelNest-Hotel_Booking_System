@@ -37,7 +37,7 @@ async function insertHotelViewEvent(row) {
 
 async function purgeSearchLogsBefore(before, batch = DEFAULT_PURGE_BATCH) {
   const deleted = await sequelize.query(
-    'DELETE FROM analytics_search_logs WHERE search_time < :before LIMIT :batch',
+    'DELETE FROM analytics_search_logs WHERE search_time < :before ORDER BY search_time, search_id LIMIT :batch',
     {
       replacements: { before, batch: Math.max(1, Number(batch) || DEFAULT_PURGE_BATCH) },
       type: QueryTypes.BULKDELETE,
@@ -49,7 +49,7 @@ async function purgeSearchLogsBefore(before, batch = DEFAULT_PURGE_BATCH) {
 
 async function purgeHotelViewEventsBefore(before, batch = DEFAULT_PURGE_BATCH) {
   const deleted = await sequelize.query(
-    'DELETE FROM analytics_hotel_view_events WHERE viewed_at < :before LIMIT :batch',
+    'DELETE FROM analytics_hotel_view_events WHERE viewed_at < :before ORDER BY viewed_at, event_id LIMIT :batch',
     {
       replacements: { before, batch: Math.max(1, Number(batch) || DEFAULT_PURGE_BATCH) },
       type: QueryTypes.BULKDELETE,

@@ -1,3 +1,5 @@
+const { randomUUID } = require('node:crypto');
+
 const logger = require('@platform/logging');
 const redisClient = require('@platform/redis');
 
@@ -42,6 +44,7 @@ class AnalyticsService {
       DEFAULT_TRENDING_DESTINATIONS_TTL_MS
     ),
   } = {}) {
+    this.inFlight = new Map();
     this.repository = repository;
     this.cache = cache;
     this.hotelsTtlMs = hotelsTtlMs;
@@ -73,50 +76,74 @@ class AnalyticsService {
     }
   }
 
+  /** One refresh per key per process, and a Redis lease across API replicas. */
+  cachedTrending(key, load, ttlMs) {
+    if (this.inFlight.has(key)) return this.inFlight.get(key);
+    const task = this.refreshTrending(key, load, ttlMs).finally(() => this.inFlight.delete(key));
+    this.inFlight.set(key, task);
+    return task;
+  }
+
+  async refreshTrending(key, load, ttlMs) {
+    const cached = await this.readCache(key);
+    if (cached) return cached;
+    const staleKey = `${key}:stale`;
+    const lockKey = `${key}:refresh`;
+    const owner = randomUUID();
+    let leased = false;
+    try {
+      if (this.cache.isReady !== false) {
+        try {
+          leased = (await this.cache.set(lockKey, owner, { NX: true, PX: 60000 })) === 'OK';
+          // Another replica refreshes this optional widget; never fan out to MySQL.
+          if (!leased) return (await this.readCache(staleKey)) ?? [];
+        } catch (error) {
+          logger.warn({ key, error: error.message }, 'Analytics refresh lease unavailable');
+          // Redis failure still permits at most one refresh per process/key.
+        }
+      }
+      // A peer may have filled the cache while this process acquired the lease.
+      const filled = await this.readCache(key);
+      if (filled) return filled;
+      const rows = await load();
+      await this.writeCache(staleKey, rows, ttlMs * 2);
+      await this.writeCache(key, rows, ttlMs);
+      return rows;
+    } catch (error) {
+      logger.warn({ key, error: error.message }, 'Trending read failed; serving last cached list');
+      return (await this.readCache(staleKey)) ?? [];
+    } finally {
+      if (leased) {
+        try {
+          await this.cache.eval(
+            "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
+            { keys: [lockKey], arguments: [owner] }
+          );
+        } catch (error) {
+          logger.warn({ key, error: error.message }, 'Analytics refresh lease release failed');
+        }
+      }
+    }
+  }
+
   async getTrendingHotels({ limit = 10, days = 2 } = {}) {
     const safeLimit = clamp(limit, 10, 1, 100);
     const safeDays = clamp(days, 2, 1, 365);
-    const key = trendingHotelsKey(safeLimit, safeDays);
-    const cached = await this.readCache(key);
-    if (cached) return cached;
-
-    try {
-      const rows = await this.repository.getTrendingHotels({
-        limit: safeLimit,
-        days: safeDays,
-      });
-      await this.writeCache(key, rows, this.hotelsTtlMs);
-      return rows;
-    } catch (error) {
-      logger.warn(
-        { error: error.message, limit: safeLimit, days: safeDays },
-        'Trending hotels read failed; serving empty list'
-      );
-      return [];
-    }
+    return this.cachedTrending(
+      trendingHotelsKey(safeLimit, safeDays),
+      () => this.repository.getTrendingHotels({ limit: safeLimit, days: safeDays }),
+      this.hotelsTtlMs
+    );
   }
 
   async getTrendingDestinations({ limit = 5, days = 30 } = {}) {
     const safeLimit = clamp(limit, 5, 1, 100);
     const safeDays = clamp(days, 30, 1, 365);
-    const key = trendingDestinationsKey(safeLimit, safeDays);
-    const cached = await this.readCache(key);
-    if (cached) return cached;
-
-    try {
-      const rows = await this.repository.getTrendingDestinations({
-        limit: safeLimit,
-        days: safeDays,
-      });
-      await this.writeCache(key, rows, this.destinationsTtlMs);
-      return rows;
-    } catch (error) {
-      logger.warn(
-        { error: error.message, limit: safeLimit, days: safeDays },
-        'Trending destinations read failed; serving empty list'
-      );
-      return [];
-    }
+    return this.cachedTrending(
+      trendingDestinationsKey(safeLimit, safeDays),
+      () => this.repository.getTrendingDestinations({ limit: safeLimit, days: safeDays }),
+      this.destinationsTtlMs
+    );
   }
 
   async getSearchDemand({ nextDays = 90, limit = 50 } = {}) {

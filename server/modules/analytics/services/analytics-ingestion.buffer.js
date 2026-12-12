@@ -8,7 +8,7 @@ function positiveInteger(value, fallback) {
 }
 
 const BATCH_SIZE = positiveInteger(process.env.ANALYTICS_INGESTION_BATCH_SIZE, 100);
-const FLUSH_MS = positiveInteger(process.env.ANALYTICS_INGESTION_FLUSH_MS, 250);
+const FLUSH_MS = positiveInteger(process.env.ANALYTICS_INGESTION_FLUSH_MS, 1000);
 
 let pending = { searchLogs: [], viewEvents: [] };
 let timer = null;
@@ -71,7 +71,8 @@ function flushIngestionBuffer() {
 }
 
 function push(kind, row) {
-  if (!row) return;
+  // Diagnostic ablation only; enabled by default in normal operation.
+  if (!row || process.env.ANALYTICS_INGESTION_ENABLED === 'false') return;
   pending[kind].push(row);
   if (pendingCount() >= BATCH_SIZE) flushIngestionBuffer();
   else scheduleFlush();

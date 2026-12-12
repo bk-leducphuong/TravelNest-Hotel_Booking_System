@@ -6,7 +6,8 @@
  *   make loadtest-matrix TARGET=prod VARIANT=A ...
  *
  * For prod it reads the Deployment through `ssh hetzner` (there is no prod
- * kubeconfig on this machine); elsewhere it returns an unverified record rather
+ * kubeconfig on this machine); --kubernetes explicitly opts into the local context.
+ * Other targets return an unverified record rather
  * than substituting the checked-in manifest. It never applies or scales anything.
  *
  * The emitted object matches the shape run.sh validates and the manifest keeps:
@@ -19,17 +20,19 @@ import { execFileSync } from "node:child_process";
 import { parseFlags, printAndExit, writeJson } from "../lib/runtime.mjs";
 import {
   normalizeObservedDeployment,
+  deploymentSelector,
   unobservedDeployment,
 } from "../lib/deployment.mjs";
 
-const BOOLEANS = ["help", "json"];
+const BOOLEANS = ["help", "json", "kubernetes", "require-ready"];
 
 function usage() {
   printAndExit(
     [
       "usage: observe-deployment.mjs --target prod [--out FILE] [--namespace travelnest]",
       "       [--deployment api] [--ssh-host hetzner] [--json]",
-      "       [--deployment-json FILE] [--node-json FILE]   # offline, for reports/tests",
+      "       [--kubernetes --require-ready] # explicit local Kubernetes observation",
+      "       [--deployment-json FILE] [--node-json FILE] [--pods-json FILE] # offline",
       "",
       "prints the fields DEPLOYMENT_JSON expects; never mutates the cluster",
     ].join("\n"),
@@ -48,11 +51,13 @@ function kubectlJson(namespace, args, sshHost) {
         [sshHost, `sudo kubectl ${command.map(shellQuote).join(" ")}`],
         {
           encoding: "utf8",
+          timeout: 15000,
           maxBuffer: 20 * 1024 * 1024,
         },
       )
     : execFileSync("kubectl", command, {
         encoding: "utf8",
+        timeout: 15000,
         maxBuffer: 20 * 1024 * 1024,
       });
   return JSON.parse(output);
@@ -77,9 +82,14 @@ function asDeploymentJson(observed) {
       memory: observed.resources.limits.memory,
     },
     revision: observed.revision,
+    revisionSource: observed.revisionSource,
+    deploymentRevision: observed.deploymentRevision,
+    podImages: observed.podImages,
+    rolloutReady: observed.rolloutReady,
+    rolloutIssues: observed.rolloutIssues,
     image: observed.image,
     observedAt: observed.observedAt,
-    note: null,
+    note: observed.revision ? null : 'Application source revision unknown; image identity is observed independently of the harness commit.',
   };
 }
 
@@ -105,9 +115,10 @@ function main(argv) {
     observed = normalizeObservedDeployment({
       deployment,
       node,
+      pods: flags['pods-json'] ? JSON.parse(readFileSync(flags['pods-json'], 'utf8')) : null,
       source: "file",
     });
-  } else if (target === "prod") {
+  } else if (target === "prod" || flags.kubernetes) {
     const deployment = kubectlJson(
       namespace,
       ["get", "deploy", deploymentName, "-o", "json"],
@@ -124,17 +135,17 @@ function main(argv) {
     } catch {
       node = null;
     }
-    observed = normalizeObservedDeployment({
-      deployment,
-      node,
-      source: "kubectl",
-    });
+    const pods = kubectlJson(namespace, ['get', 'pods', '-l', deploymentSelector(deployment), '-o', 'json'], sshHost);
+    observed = normalizeObservedDeployment({ deployment, node, pods, source: "kubectl" });
   } else {
     observed = unobservedDeployment(
       `deployment state is observed for target "prod"; target "${target}" is not a Kubernetes deployment`,
     );
   }
 
+  if (flags['require-ready'] && !observed.rolloutReady) {
+    throw new Error(`deployment is not ready for an experiment: ${(observed.rolloutIssues ?? [observed.note]).join('; ')}`);
+  }
   const output = asDeploymentJson(observed);
   if (flags.out) writeJson(path.resolve(flags.out), output);
 

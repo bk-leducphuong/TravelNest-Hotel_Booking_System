@@ -46,7 +46,119 @@
           <div class="section-meta" id="overview-meta"></div>
         </div>
 
-        <div class="fact-grid" id="facts"></div>
+        <div class="finding-grid">
+          <article class="panel">
+            <h3>1 · Capacity depends on duration</h3>
+            <p>
+              160 requests/s passed short confirmations, then failed two-hour
+              tests. At 120/s the original image recovered from a transient,
+              with some dropped requests.
+            </p>
+            <a href="#capacity">Compare short and long tests →</a>
+          </article>
+          <article class="panel">
+            <h3>2 · Tested business checks passed</h3>
+            <p>
+              Room holds were released and refunds/payouts reconciled under the
+              tested concurrency and restarts. These are bounded tests, not a
+              guarantee for every workload.
+            </p>
+            <a href="#correctness">Inspect correctness checks →</a>
+          </article>
+          <article class="panel">
+            <h3>3 · Sustained load remains a risk</h3>
+            <p>
+              Analytics writes contend with browsing on shared MySQL. The
+              rebuilt image has not demonstrated sustained traffic above 100/s.
+              Production has not been tested.
+            </p>
+            <a href="#incidents">Inspect failures and recovery →</a>
+          </article>
+        </div>
+        <article class="panel reading-guide">
+          <h3>How to read this evidence</h3>
+          <p>
+            Start with the test method below, compare capacity results, then
+            inspect recovery and correctness. Follow the source reports to audit
+            each conclusion.
+          </p>
+          <dl class="glossary">
+            <div>
+              <dt>p95 latency</dt>
+              <dd>95% of requests finished within this time.</dd>
+            </div>
+            <div>
+              <dt>Offered / achieved rate</dt>
+              <dd>
+                Requests scheduled / completed per second. This is not a count
+                of concurrent users.
+              </dd>
+            </div>
+            <div>
+              <dt>Dropped iteration</dt>
+              <dd>A scheduled request the load generator could not start.</dd>
+            </div>
+            <div>
+              <dt>Evidence pass</dt>
+              <dd>
+                The run captured enough evidence to assess it. Performance can
+                still fail.
+              </dd>
+            </div>
+            <div>
+              <dt>Hold / drain time</dt>
+              <dd>
+                A temporary room reservation / time to clear the expired-hold
+                backlog.
+              </dd>
+            </div>
+            <div>
+              <dt>API instance (pod)</dt>
+              <dd>
+                One running API copy. A connection pool is its reusable set of
+                database connections; waiters are work queued for one.
+              </dd>
+            </div>
+          </dl>
+        </article>
+        <article class="panel reading-guide">
+          <h3>How we tested anonymous browsing</h3>
+          <p>
+            <strong>Workload:</strong> search 30%, hotel details 25%, rooms 20%,
+            availability 20%, trending destinations 5%. One browsing iteration
+            sends one request; this does not simulate a complete booking
+            journey.
+          </p>
+          <p>
+            <strong>Lab:</strong> one k3s VM, 12 vCPU backed by 6 physical
+            P-cores, 16 GiB RAM; API and database share resources. k6 runs
+            separately on the host E-cores. Dataset: 5,040 hotels and 20,066
+            rooms.
+          </p>
+          <p>
+            <strong>Method:</strong> short discovery ladders identify candidate
+            rates. Capacity boundaries use 10-minute confirmations, usually
+            three at each boundary; two-hour soaks test endurance. The original
+            capacity blocks use fresh state per block, not per execution.
+          </p>
+          <p>
+            <strong>Passing criteria:</strong> endpoint p95 below 2 s for
+            search, 1.5 s for details/rooms and 1 s for availability/trending;
+            checks &gt;99%, HTTP failures &lt;1%, no rate limiting and zero
+            dropped iterations. Search p95 alone cannot establish a pass.
+            Historical run artifacts retain the criteria used at execution.
+          </p>
+          <p>
+            <a
+              href="./report.html?path=loadtest%2Freports%2F2026-12-08-p2-vm-discovery.md"
+              >Read the capacity method and limitations →</a
+            >
+          </p>
+        </article>
+        <details class="panel evidence-details">
+          <summary>Eight detailed findings</summary>
+          <div class="fact-grid" id="facts"></div>
+        </details>
 
         <div class="two-col">
           <article class="panel panel-green">
@@ -59,7 +171,8 @@
           </article>
         </div>
 
-        <div class="panel">
+        <details class="panel evidence-details">
+          <summary>Run index · inspect individual experiments</summary>
           <div class="panel-head">
             <div>
               <h3>Run index</h3>
@@ -86,32 +199,46 @@
               <tbody></tbody>
             </table>
           </div>
-        </div>
+        </details>
 
-        <div class="two-col">
-          <article class="panel">
-            <h3>Program phases</h3>
-            <div class="table-wrap">
-              <table class="data-table compact" id="phases-table">
-                <thead>
-                  <tr><th>Phase</th><th>Implementation</th><th>Evidence</th><th>Residual</th></tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </article>
-          <article class="panel">
-            <h3>Completion checklist</h3>
-            <div class="table-wrap">
-              <table class="data-table compact" id="checklist-table">
-                <thead>
-                  <tr><th>Item</th><th>Evidence</th></tr>
-                </thead>
-                <tbody></tbody>
-              </table>
-            </div>
-          </article>
-        </div>
+        <details class="panel evidence-details">
+          <summary>Program coverage and evidence checklist</summary>
+          <div class="two-col">
+            <article class="panel">
+              <h3>Program phases</h3>
+              <p class="panel-sub">
+                Coverage describes what was tested, not a percentage score.
+                Remaining limits are listed alongside it.
+              </p>
+              <div class="table-wrap">
+                <table class="data-table compact" id="phases-table">
+                  <thead>
+                    <tr>
+                      <th>Phase</th>
+                      <th>Coverage</th>
+                      <th>Residual</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+            <article class="panel">
+              <h3>Completion checklist</h3>
+              <div class="table-wrap">
+                <table class="data-table compact" id="checklist-table">
+                  <thead>
+                    <tr>
+                      <th>Item</th>
+                      <th>Evidence</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </details>
       </section>
 
       <section id="view-capacity" class="view" aria-labelledby="capacity-title">
@@ -119,16 +246,78 @@
           <div>
             <p class="eyebrow">P2 · controlled scaling</p>
             <h2 id="capacity-title">Where the boundary is</h2>
-            <p class="section-sub">Only 10-minute confirmation blocks count. Green = confirmed passing, red = confirmed non-passing, amber = mixed. The rate axis is requests per second.</p>
+            <p class="section-sub">
+              Original-image lab results: A–D vary the number of API instances
+              and CPU per instance. Boundary confirmations last 10 minutes; D at
+              200/s is a separate 3-minute probe, not a confirmed boundary.
+            </p>
           </div>
           <div class="section-meta" id="capacity-meta"></div>
         </div>
 
+        <article class="panel reading-guide">
+          <h3>Why 160/s can pass here and fail endurance</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Experiment</th>
+                  <th>Conditions</th>
+                  <th>Result and meaning</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>10-minute confirmation</td>
+                  <td>
+                    Original image; C = 2 instances × 1 CPU; MySQL 1 CPU / 128
+                    MiB buffer pool
+                  </td>
+                  <td>
+                    160/s passed 3/3 executions; search p95 69–93 ms.
+                    Demonstrates short-window capacity only.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Two-hour endurance</td>
+                  <td>
+                    Original image; C; MySQL CPU/buffer-pool tuning compared
+                  </td>
+                  <td>
+                    160/s failed: 138–147/s achieved, 8.6–13.4% dropped. At
+                    120/s: 119.58/s, 74 ms search p95, 0.32% dropped; zero-drop
+                    criterion failed.
+                  </td>
+                </tr>
+                <tr>
+                  <td>Rebuilt image with batched analytics</td>
+                  <td>
+                    Separate 120/s pool matrix and endurance tests; changed
+                    software and database settings
+                  </td>
+                  <td>
+                    A short 120/s sanity pass did not establish endurance.
+                    Mitigation soak achieved about 96/s with 25% dropped. Do not
+                    merge these conditions into the original capacity curve.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <a
+            href="./report.html?path=loadtest%2Freports%2F2026-12-10-p7-endurance-soak.md"
+            >Read endurance results and image differences →</a
+          >
+        </article>
         <div class="legend" aria-label="Legend">
           <span class="legend-item"><span class="dot pass"></span> confirmed pass</span>
           <span class="legend-item"><span class="dot mixed"></span> mixed</span>
-          <span class="legend-item"><span class="dot fail"></span> confirmed non-pass</span>
-          <span class="legend-item"><span class="dot untested"></span> not tested</span>
+          <span class="legend-item"
+            ><span class="dot fail"></span> non-pass (check duration)</span
+          >
+          <span class="legend-item"
+            ><span class="dot untested"></span> not tested</span
+          >
         </div>
 
         <div class="panel">
@@ -163,8 +352,14 @@
         <div class="two-col">
           <article class="panel">
             <h3>p95 latency vs offered rate</h3>
-            <p class="panel-sub">Log scale. The 2 s search threshold is dashed. Points are tested rates, not a fitted curve.</p>
-            <div class="chart-box chart-tall"><canvas id="capacity-p95"></canvas></div>
+            <p class="panel-sub">
+              Log scale. The dashed line is the search threshold only; other
+              endpoints can fail below it. Red diamonds show search p95 from
+              failed executions in mixed blocks. D at 200/s is a 3-minute probe.
+            </p>
+            <div class="chart-box chart-tall">
+              <canvas id="capacity-p95"></canvas>
+            </div>
           </article>
           <article class="panel">
             <h3>Achieved rate vs offered rate</h3>
@@ -177,7 +372,11 @@
           <div class="panel-head">
             <div>
               <h3>Connection pool matrix at 120/s</h3>
-              <p class="panel-sub">Same fixed image and shared rate. Pool size is not the lever; the single API process is.</p>
+              <p class="panel-sub">
+                Separate rebuilt-image experiment at 120/s; MySQL 2 CPU / 512
+                MiB buffer pool. This tests connection-pool sizing, not the
+                original-image boundary above.
+              </p>
             </div>
           </div>
           <div class="table-wrap">
@@ -356,7 +555,13 @@
           </div>
           <div class="table-wrap">
             <table class="data-table" id="telemetry-table">
-              <thead><tr><th>Source</th><th>Local pipeline</th><th>VM capacity run</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Local pipeline</th>
+                  <th>VM telemetry incident</th>
+                </tr>
+              </thead>
               <tbody></tbody>
             </table>
           </div>

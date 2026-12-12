@@ -33,7 +33,11 @@ data:
   # Analytics retention purge (hourly in the worker).
   ANALYTICS_SEARCH_RETENTION_DAYS: "730"
   ANALYTICS_VIEW_RETENTION_DAYS: "90"
-  ANALYTICS_PURGE_BATCH_SIZE: "5000"
+  ANALYTICS_PURGE_ENABLED: "true"
+  ANALYTICS_PURGE_BATCH_SIZE: "1000"
+  ANALYTICS_PURGE_MAX_BATCHES: "200"
+  ANALYTICS_PURGE_MAX_DURATION_MS: "30000"
+  ANALYTICS_PURGE_BATCH_DELAY_MS: "50"
   # Notification emails are rendered in the worker, so the public app origins
   # must be available here (not only on the API) or links fall back to localhost.
   CLIENT_HOST: http://localhost:5173

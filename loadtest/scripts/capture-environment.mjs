@@ -125,12 +125,28 @@ const mysql = get("statefulset", "mysql");
 const redis = get("statefulset", "redis");
 const nodes = get("nodes");
 
+// Resolve only ConfigMaps referenced by these workloads; never fetch Secrets.
+const configMaps = {};
+for (const workload of [api, worker]) {
+  if (!workload.ok) continue;
+  const container = workload.value.spec?.template?.spec?.containers?.[0] ?? {};
+  const names = [
+    ...(container.envFrom ?? []).map((entry) => entry.configMapRef?.name),
+    ...(container.env ?? []).map((entry) => entry.valueFrom?.configMapKeyRef?.name),
+  ].filter(Boolean);
+  for (const name of names) {
+    if (name in configMaps) continue;
+    const result = get('configmap', name);
+    configMaps[name] = result.ok ? result.value : null;
+  }
+}
+
 const observed = {
   api: api.ok
-    ? summarizeWorkload(api.value)
+    ? summarizeWorkload(api.value, configMaps)
     : { status: "unavailable", detail: api.detail },
   worker: worker.ok
-    ? summarizeWorkload(worker.value)
+    ? summarizeWorkload(worker.value, configMaps)
     : { status: "unavailable", detail: worker.detail },
   mysql: mysql.ok
     ? summarizeStatefulWorkload(mysql.value)

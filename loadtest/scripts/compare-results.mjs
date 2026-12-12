@@ -44,6 +44,8 @@ function loadRun(input) {
     runDir,
     manifest: JSON.parse(readFileSync(manifestPath, 'utf8')),
     summary: JSON.parse(readFileSync(summaryPath, 'utf8')),
+    environment: existsSync(path.join(runDir, 'environment.json'))
+      ? JSON.parse(readFileSync(path.join(runDir, 'environment.json'), 'utf8')) : null,
   };
 }
 

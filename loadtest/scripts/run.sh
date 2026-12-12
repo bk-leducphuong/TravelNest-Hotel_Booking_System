@@ -141,9 +141,12 @@ if [[ "${preflight}" == "true" ]]; then
 fi
 
 mkdir -p "${result_dir}"
+record_args=(begin --run-dir "${result_dir}" --config - --cache-policy "${CACHE_POLICY:-unknown}")
+if [[ -n "${LOADTEST_GENERATOR_JSON:-}" ]]; then
+  record_args+=(--generator-json "${LOADTEST_GENERATOR_JSON}")
+fi
 printf '%s' "${resolved}" | jq -c '.config' |
-  node "${SCRIPT_DIR}/run-record.mjs" begin --run-dir "${result_dir}" --config - \
-    --cache-policy "${CACHE_POLICY:-unknown}" >/dev/null
+  node "${SCRIPT_DIR}/run-record.mjs" "${record_args[@]}" >/dev/null
 
 # Verified deployment state (replicas, limits, image digest, git SHA) for scaling
 # comparisons: DEPLOYMENT_JSON='{"verified":true,"replicas":1,...}'.

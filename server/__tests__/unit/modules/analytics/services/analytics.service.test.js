@@ -9,9 +9,15 @@ function createCache(initial = {}) {
   return {
     store,
     get: jest.fn(async (key) => (store.has(key) ? store.get(key) : null)),
-    set: jest.fn(async (key, value) => {
+    set: jest.fn(async (key, value, options) => {
+      if (options?.NX && store.has(key)) return null;
       store.set(key, value);
       return 'OK';
+    }),
+    eval: jest.fn(async (_script, { keys, arguments: args }) => {
+      if (store.get(keys[0]) !== args[0]) return 0;
+      store.delete(keys[0]);
+      return 1;
     }),
   };
 }
@@ -129,5 +135,83 @@ describe('analytics read service', () => {
     });
 
     await expect(service.getUserSearchSummary('user-1')).resolves.toBe(summary);
+  });
+});
+
+describe('trending refresh contention', () => {
+  it('coalesces simultaneous misses within one process', async () => {
+    let resolve;
+    const query = new Promise((done) => {
+      resolve = done;
+    });
+    const repository = createRepository({ getTrendingHotels: jest.fn(() => query) });
+    const service = new AnalyticsService({ repository, cache: createCache() });
+    const requests = Array.from({ length: 50 }, () => service.getTrendingHotels());
+    resolve([{ hotelId: 'h1', views: 4 }]);
+    const results = await Promise.all(requests);
+    expect(repository.getTrendingHotels).toHaveBeenCalledTimes(1);
+    expect(results.every((value) => value[0].hotelId === 'h1')).toBe(true);
+  });
+
+  it('uses one refresh across API replicas and serves stale data while another owns it', async () => {
+    const key = 'analytics:trending:hotels:limit=10:days=2';
+    const cache = createCache({ [`${key}:stale`]: JSON.stringify([{ hotelId: 'stale' }]) });
+    let finish;
+    let started;
+    const active = new Promise((resolve) => {
+      started = resolve;
+    });
+    const repository = createRepository({
+      getTrendingHotels: jest.fn(() => {
+        started();
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      }),
+    });
+    const owner = new AnalyticsService({ repository, cache });
+    const peer = new AnalyticsService({ repository, cache });
+    const first = owner.getTrendingHotels();
+    await active;
+    await expect(peer.getTrendingHotels()).resolves.toEqual([{ hotelId: 'stale' }]);
+    expect(repository.getTrendingHotels).toHaveBeenCalledTimes(1);
+    finish([{ hotelId: 'new' }]);
+    await first;
+    await expect(peer.getTrendingHotels()).resolves.toEqual([{ hotelId: 'new' }]);
+  });
+
+  it('preserves stale data after a failed refresh and permits a later retry', async () => {
+    const key = 'analytics:trending:hotels:limit=10:days=2';
+    const cache = createCache({ [`${key}:stale`]: JSON.stringify([{ hotelId: 'old' }]) });
+    const repository = createRepository({
+      getTrendingHotels: jest
+        .fn()
+        .mockRejectedValueOnce(new Error('db busy'))
+        .mockResolvedValueOnce([{ hotelId: 'new' }]),
+    });
+    const service = new AnalyticsService({ repository, cache });
+    await expect(service.getTrendingHotels()).resolves.toEqual([{ hotelId: 'old' }]);
+    expect(service.inFlight.size).toBe(0);
+    await expect(service.getTrendingHotels()).resolves.toEqual([{ hotelId: 'new' }]);
+  });
+
+  it('does not release a lease that expired and was acquired by another process', async () => {
+    const key = 'analytics:trending:hotels:limit=10:days=2';
+    const cache = createCache();
+    const repository = createRepository({
+      getTrendingHotels: jest.fn(async () => {
+        cache.store.set(`${key}:refresh`, 'new-owner');
+        return [];
+      }),
+    });
+    await new AnalyticsService({ repository, cache }).getTrendingHotels();
+    expect(cache.store.get(`${key}:refresh`)).toBe('new-owner');
+  });
+
+  it('keeps requests coalesced when Redis is unavailable', async () => {
+    const repository = createRepository();
+    const service = new AnalyticsService({ repository, cache: { isReady: false } });
+    await Promise.all(Array.from({ length: 20 }, () => service.getTrendingDestinations()));
+    expect(repository.getTrendingDestinations).toHaveBeenCalledTimes(1);
   });
 });

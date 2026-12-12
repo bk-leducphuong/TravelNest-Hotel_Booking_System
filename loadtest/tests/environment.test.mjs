@@ -296,3 +296,39 @@ test("capture CLI degrades to unavailable instead of failing the run", () => {
   assert.equal(record.observed.api.status, "unavailable");
   assert.equal(validateEnvironment(record).ok, true);
 });
+
+test('ConfigMap analytics knobs are captured without secrets and explicit env takes precedence', () => {
+  const raw = deployment({ env: [
+    { name: 'ANALYTICS_PURGE_BATCH_SIZE', value: '500' },
+    { name: 'ANALYTICS_INGESTION_FLUSH_MS', valueFrom: { configMapKeyRef: { name: 'settings', key: 'FLUSH_MS' } } },
+    { name: 'DB_PASSWORD', valueFrom: { secretKeyRef: { name: 'private', key: 'password' } } },
+    { name: 'DB_POOL_MAX', valueFrom: { configMapKeyRef: { name: 'missing', key: 'pool' } } },
+  ] });
+  raw.spec.template.spec.containers[0].envFrom = [{ configMapRef: { name: 'settings' } }];
+  const result = summarizeWorkload(raw, { settings: { data: {
+    ANALYTICS_PURGE_BATCH_SIZE: '1000', ANALYTICS_PURGE_ENABLED: 'false',
+    DB_POOL_MAX: '20', FLUSH_MS: '1000', DB_PASSWORD: 'never-publish',
+  } } });
+  assert.equal(result.env.ANALYTICS_PURGE_BATCH_SIZE, 500);
+  assert.equal(result.env.ANALYTICS_PURGE_ENABLED, false);
+  assert.equal(result.env.ANALYTICS_INGESTION_FLUSH_MS, 1000);
+  assert.equal(result.env.DB_POOL_MAX, undefined);
+  assert.ok(result.configurationUnavailable.length > 0);
+  assert.ok(!JSON.stringify(result).includes('never-publish'));
+});
+
+test('missing numeric configuration is not recorded as zero', () => {
+  const result = summarizeWorkload(deployment({ env: [
+    { name: 'DB_POOL_MAX', valueFrom: { secretKeyRef: { name: 'settings', key: 'pool' } } },
+    { name: 'ANALYTICS_PURGE_MAX_BATCHES', value: '' },
+  ] }));
+  assert.deepEqual(result.env, {});
+});
+
+test('a missing cluster layer leaves environment capture partial', () => {
+  const record = buildEnvironmentRecord({
+    observed: { api: { status: 'observed' }, generator: { status: 'observed' } },
+    sources: { kubernetes: { status: 'observed' }, generator: { status: 'observed' } },
+  });
+  assert.equal(record.status, 'partial');
+});

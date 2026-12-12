@@ -53,7 +53,7 @@
       "fault": "none",
       "impact": "119.58/s, p95 74 ms, 0.32% dropped, one 5-min transient",
       "recovery": "stable outside the transient",
-      "verdict": "capacity evidence; not a production claim",
+      "verdict": "performance fail: dropped requests; recovered",
       "note": "A repeat with queued analytics writes exposed MySQL probe restarts and contention; see the endurance report.",
       "report": "loadtest/reports/2026-12-10-p7-endurance-soak.md"
     }

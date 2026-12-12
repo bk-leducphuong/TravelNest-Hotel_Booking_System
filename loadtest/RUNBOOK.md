@@ -219,7 +219,13 @@ TN_VM_SSH="ssh -n -p 2222 ubuntu@127.0.0.1" TN_REPO="$HOME/travelnest-loadtest" 
 ```
 
 It refuses to start when the API shape (replicas/CPU) does not match or the
-worker is not ready. A source that the collector could not reach appears as
+worker is not ready. It also checks observed deployment generations, updated
+replicas and running pod image identities for API and worker before starting.
+The harness checkout commit is separate from the application image revision;
+unknown application revisions remain null. See
+[`experiments/analytics-contention.md`](experiments/analytics-contention.md) for
+the analytics controls, bounded-retention settings and diagnostic rerun protocol.
+A source that the collector could not reach appears as
 `unavailable` with a reason in `telemetry/summary.json`, never as zero.
 
 For a local fault/recovery experiment, sample the local processes every 2 s:

@@ -28,20 +28,18 @@ function quantity(value) {
 export function normalizeObservedDeployment({
   deployment,
   node = null,
+  pods = null,
   observedAt = new Date().toISOString(),
   source = "kubectl",
 }) {
   const container = pickContainer(deployment);
   const status = deployment?.status ?? {};
   const image = container?.image ?? null;
-  const tag =
-    image && image.includes(":")
-      ? image.slice(image.lastIndexOf(":") + 1)
-      : null;
-  // Prefer the immutable application tag (CI promotes `sha-<commit>`): scaling
-  // comparisons must hold the application revision constant, and the k8s
-  // Deployment revision number means nothing across variants.
+  // A registry port, digest or rollout counter is not an application commit.
+  const tag = image && !image.includes('@') && image.split('/').at(-1).includes(':')
+    ? image.split('/').at(-1).split(':').at(-1) : null;
   const applicationSha = tag && /^sha-[0-9a-f]{7,40}$/i.test(tag) ? tag : null;
+  const runtime = observedPodImages(deployment, pods);
 
   return {
     schemaVersion: DEPLOYMENT_SCHEMA_VERSION,
@@ -51,12 +49,11 @@ export function normalizeObservedDeployment({
     name: deployment?.metadata?.name ?? null,
     namespace: deployment?.metadata?.namespace ?? null,
     image,
-    revision:
-      applicationSha ??
-      deployment?.metadata?.annotations?.[
-        "deployment.kubernetes.io/revision"
-      ] ??
-      tag,
+    revision: applicationSha,
+    revisionSource: applicationSha ? 'image-tag' : null,
+    podImages: runtime.podImages,
+    rolloutReady: runtime.ready,
+    rolloutIssues: runtime.issues,
     deploymentRevision:
       deployment?.metadata?.annotations?.[
         "deployment.kubernetes.io/revision"
@@ -100,6 +97,64 @@ export function normalizeObservedDeployment({
       : null,
     note: null,
   };
+}
+
+/** Check running containers, not just a ready-replica counter during a rollout. */
+export function observedPodImages(deployment, pods) {
+  const expected = pickContainer(deployment);
+  const desired = deployment?.spec?.replicas;
+  const issues = [];
+  const items = pods?.items ?? [];
+  if (!pods) issues.push('running pod identities were not captured');
+  if (!Number.isInteger(desired) || desired < 1) issues.push('deployment has no positive replica count');
+  for (const field of ['readyReplicas', 'availableReplicas', 'updatedReplicas']) {
+    if (deployment?.status?.[field] !== desired) issues.push(`${field} differs from desired replicas`);
+  }
+  if (deployment?.metadata?.generation == null ||
+      deployment?.status?.observedGeneration < deployment.metadata.generation ||
+      deployment?.status?.observedGeneration == null) issues.push('deployment generation is not observed');
+  if (items.length !== desired) issues.push('pod count differs from desired replicas');
+  const podImages = items.map((pod) => {
+    const container = pod.spec?.containers?.find((entry) => entry.name === expected?.name);
+    const status = pod.status?.containerStatuses?.find((entry) => entry.name === expected?.name);
+    const ready = !pod.metadata?.deletionTimestamp && status?.ready === true &&
+      Boolean(status.state?.running) && pod.status?.conditions?.some((condition) => condition.type === 'Ready' && condition.status === 'True');
+    if (!ready) issues.push(`pod ${pod.metadata?.name} is not ready or is terminating`);
+    if (container?.image !== expected?.image) issues.push(`pod ${pod.metadata?.name} runs a different image`);
+    if (!status?.imageID) issues.push(`pod ${pod.metadata?.name} has no resolved image ID`);
+    for (const field of ['cpu', 'memory']) {
+      if (container?.resources?.limits?.[field] !== expected?.resources?.limits?.[field]) {
+        issues.push(`pod ${pod.metadata?.name} has different ${field} limits`);
+      }
+    }
+    return {
+      pod: pod.metadata?.name ?? null,
+      node: pod.spec?.nodeName ?? null,
+      image: container?.image ?? null,
+      imageID: status?.imageID ?? null,
+      ready: Boolean(ready),
+      restartCount: status?.restartCount ?? null,
+    };
+  });
+  const identities = new Set(podImages.map((pod) => pod.imageID).filter(Boolean));
+  if (identities.size > 1) issues.push('pods resolve to different image identities');
+  return { podImages, ready: issues.length === 0, issues };
+}
+
+/** Kubernetes label selector, including expressions; empty selectors are refused. */
+export function deploymentSelector(deployment) {
+  const selector = deployment?.spec?.selector;
+  const parts = Object.entries(selector?.matchLabels ?? {}).map(([key, value]) => `${key}=${value}`);
+  for (const expression of selector?.matchExpressions ?? []) {
+    const { key, operator, values = [] } = expression;
+    if (operator === 'In') parts.push(`${key} in (${values.join(',')})`);
+    else if (operator === 'NotIn') parts.push(`${key} notin (${values.join(',')})`);
+    else if (operator === 'Exists') parts.push(key);
+    else if (operator === 'DoesNotExist') parts.push(`!${key}`);
+    else throw new Error('unsupported deployment selector');
+  }
+  if (!parts.length) throw new Error('deployment has no pod selector');
+  return parts.join(',');
 }
 
 /** An unverified placeholder, for targets where there is no observed cluster. */

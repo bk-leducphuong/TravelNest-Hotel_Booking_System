@@ -33,6 +33,7 @@ const isObject = (value) =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
 function numberOrNull(value) {
+  if (value === undefined || value === null || value === "") return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }
@@ -82,15 +83,49 @@ export function summarizeNumericEnv(container = {}) {
   for (const item of container.env ?? []) {
     if (!item || typeof item.name !== "string") continue;
     if (SECRET_KEY.test(item.name)) continue;
-    if (!/pool|connection|conn|limit|timeout/i.test(item.name)) continue;
+    if (!/pool|connection|conn|limit|timeout|^ANALYTICS_/i.test(item.name)) continue;
+    if (/^ANALYTICS_(INGESTION|PURGE)_ENABLED$/.test(item.name) && ['true', 'false'].includes(item.value)) {
+      entries[item.name] = item.value === 'true';
+      continue;
+    }
     const value = numberOrNull(item.value);
     if (value !== null) entries[item.name] = value;
   }
   return entries;
 }
 
+/** Resolve non-secret workload configuration, retaining gaps instead of inventing defaults. */
+export function workloadConfiguration(raw, configMaps = {}) {
+  const container = raw?.spec?.template?.spec?.containers?.[0] ?? {};
+  const values = new Map();
+  const unavailable = [];
+  for (const source of container.envFrom ?? []) {
+    if (source.secretRef) { values.clear(); unavailable.push('Secret envFrom values not read'); continue; }
+    if (!source.configMapRef) continue;
+    const name = source.configMapRef.name;
+    const data = configMaps[name]?.data;
+    if (!data) { unavailable.push(`ConfigMap ${name} unavailable`); continue; }
+    for (const [key, value] of Object.entries(data)) values.set(`${source.prefix ?? ''}${key}`, value);
+  }
+  for (const entry of container.env ?? []) {
+    values.delete(entry.name); // An unresolved explicit env must not inherit a lower-precedence value.
+    if (entry.value !== undefined) values.set(entry.name, entry.value);
+    else if (entry.valueFrom?.configMapKeyRef) {
+      const { name, key } = entry.valueFrom.configMapKeyRef;
+      const value = configMaps[name]?.data?.[key];
+      if (value !== undefined) values.set(entry.name, value);
+      else unavailable.push(`ConfigMap setting ${entry.name} unavailable`);
+    } else if (entry.valueFrom?.secretKeyRef) unavailable.push(`Secret setting ${entry.name} not read`);
+  }
+  return {
+    env: summarizeNumericEnv({ env: [...values].map(([name, value]) => ({ name, value })) }),
+    configurationSource: 'workload spec and current ConfigMaps; Secret values and process environment are not read',
+    configurationUnavailable: unavailable,
+  };
+}
+
 /** Map one Deployment (raw `kubectl -o json`) to the observed API/worker shape. */
-export function summarizeWorkload(raw) {
+export function summarizeWorkload(raw, configMaps = {}) {
   const container = raw?.spec?.template?.spec?.containers?.[0] ?? {};
   const ready = raw?.status?.readyReplicas ?? null;
   return {
@@ -98,7 +133,7 @@ export function summarizeWorkload(raw) {
     replicas: raw?.spec?.replicas ?? null,
     readyReplicas: ready,
     ...summarizeContainer(container),
-    env: summarizeNumericEnv(container),
+    ...workloadConfiguration(raw, configMaps),
   };
 }
 
@@ -210,7 +245,8 @@ export function buildEnvironmentRecord({
     (entry) => entry.status === "observed",
   ).length;
   const status =
-    observedCount === Object.keys(normalizedSources).length
+    observedCount === Object.keys(normalizedSources).length &&
+    Object.values(normalizedObserved).every((layer) => layer.status === 'observed')
       ? "complete"
       : observedCount === 0
         ? "unavailable"
@@ -244,6 +280,8 @@ export function environmentDifferences(declared = {}, observed = {}) {
       api.resources?.limits?.memory,
     ],
     ["image", declared.image, api.image],
+    ["worker.image", declared.worker?.image, observed.worker?.image],
+    ["worker.replicas", declared.worker?.replicas, observed.worker?.replicas],
   ];
 
   return pairs

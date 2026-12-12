@@ -106,7 +106,9 @@ export function buildManifest({
     },
     k6: { image: config.k6.image },
     generator: {
-      name: config.generator.name,
+      name: generator.name ?? config.generator.name,
+      cpuset: generator.cpuset ?? null,
+      runtime: generator.runtime ?? null,
       location: generator.location ?? null,
       serverType: generator.serverType ?? null,
       cpu: generator.cpu ?? null,
@@ -119,10 +121,15 @@ export function buildManifest({
       resources: deployment.resources ?? null,
       revision: deployment.revision ?? null,
       image: deployment.image ?? null,
+      revisionSource: deployment.revisionSource ?? null,
+      deploymentRevision: deployment.deploymentRevision ?? null,
+      podImages: deployment.podImages ?? null,
+      rolloutReady: deployment.rolloutReady ?? null,
+      worker: deployment.worker ?? null,
       observedAt: deployment.observedAt ?? null,
       note:
-        deployment.note ??
-        "not observed by this run; do not read checked-in manifests as observed deployment state",
+        deployment.note ?? (deployment.verified === true ? null :
+        "not observed by this run; do not read checked-in manifests as observed deployment state"),
     },
     artifacts: {
       resultDir: config.paths.runDir,

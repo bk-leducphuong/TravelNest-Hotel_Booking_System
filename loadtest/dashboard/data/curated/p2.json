@@ -67,9 +67,9 @@
       "totalCpu": 4,
       "totalPool": 40,
       "passRate": 120,
-      "failRate": 200,
+      "failRate": null,
       "mixedRate": 160,
-      "result": "120/s pass; 160/s mixed (1 of 3); 200/s fail",
+      "result": "120/s pass; 160/s mixed (1 of 3); 200/s probe failed",
       "limitingFactor": "shared 1-CPU MySQL at 160/s; 10 s p95, 748 waiters; MySQL 2 CPU removes the collapse",
       "runIds": [
         "capacity-p2-confirm-D-20261208T060007Z"
@@ -268,7 +268,8 @@
       "achieved": 123.4,
       "droppedPct": 57.3,
       "failedPct": 7.2,
-      "note": "3-minute probe experiments; throughput unchanged, API is the failing side"
+      "note": "3-minute probe experiments; throughput unchanged, API is the failing side",
+      "evidenceType": "probe"
     }
   ],
   "poolMatrix": [

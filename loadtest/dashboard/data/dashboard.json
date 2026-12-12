@@ -6,19 +6,19 @@
     "title": "TravelNest load-test evidence",
     "updated": "2026-12-12",
     "scope": "Lab results only. Production capacity has not been run.",
-    "summary": "The lab demonstrates 120 requests/s of anonymous browsing as a stable rate; 160/s is not durable. Hold expiry, refunds, payouts and a mixed browsing + holds + refunds workload all keep their business invariants; one real cancellation deadlock was found and fixed. The remaining risk is sustained traffic above ~100/s when analytics writes share the same MySQL instance.",
+    "summary": "Short tests and endurance tests answer different questions. Two API instances passed 160 requests/s for 10 minutes, but could not sustain it for two hours. Booking holds, refunds and payouts passed the tested correctness checks. All results are from the lab; production capacity is unknown.",
     "facts": [
       {
         "n": 1,
-        "text": "Stable browsing rate on the VM: 120/s. Two pods × 1 CPU passed cleanly; one pod × 2 CPU was marginal."
+        "text": "Endurance at 120 requests/s: 119.58/s achieved over two hours, search p95 74 ms. A five-minute transient caused 0.32% dropped requests; this is not a zero-drop pass."
       },
       {
         "n": 2,
-        "text": "160/s is not durable (138–147/s achieved, 8–13% dropped) regardless of connection pool size."
+        "text": "160 requests/s passed 3 × 10-minute confirmations on configuration C, but failed two-hour soaks: 138–147/s achieved and 8.6–13.4% dropped. A short-window pass is not an endurance guarantee."
       },
       {
         "n": 3,
-        "text": "The API pool size is not the lever; the single API process is."
+        "text": "In the rebuilt-image comparison at 120/s, two API instances performed better than one; increasing database connections alone did not resolve the bottleneck."
       },
       {
         "n": 4,
@@ -42,8 +42,8 @@
       }
     ],
     "canSay": [
-      "On the lab, 120/s browsing is repeatable; 160/s is not.",
-      "The MySQL liveness probe and analytics writes were the destructive failure modes, not the API pool.",
+      "Configuration C passed 160 requests/s in three 10-minute confirmations. Two-hour tests at that rate failed; 120/s recovered from a transient but still breached the zero-drop rule.",
+      "The limiting resource depends on the experiment: API saturation, shared MySQL contention and probe behaviour all appear in the reports.",
       "Hold expiry, refunds and payouts are correct under the tested cohorts, concurrency and restarts.",
       "The telemetry pipeline captures API, worker, MySQL, Redis, containers, pods and generator, and names missing sources instead of reporting zero."
     ],
@@ -57,57 +57,48 @@
     "phases": [
       {
         "phase": "P0 audit",
-        "implementation": "100%",
-        "evidence": "100%",
-        "residual": "Historical audit preserved"
+        "residual": "Historical audit preserved",
+        "status": "Historical audit"
       },
       {
         "phase": "P1 telemetry/verdicts",
-        "implementation": "100%",
-        "evidence": "95%",
-        "residual": "VM run is a 10-minute evidence capture; node source unavailable"
+        "residual": "VM run is a 10-minute evidence capture; node source unavailable",
+        "status": "Partial coverage"
       },
       {
         "phase": "P2 scaling/MySQL",
-        "implementation": "95%",
-        "evidence": "90%",
-        "residual": "Optional fresh-overlay rotation and exact 2×2 boundary repeats"
+        "residual": "Optional fresh-overlay rotation and exact 2×2 boundary repeats",
+        "status": "Bounded lab evidence"
       },
       {
         "phase": "P3 fixtures/provider",
-        "implementation": "100%",
-        "evidence": "100%",
-        "residual": "Real Connect transfer remains simulator-only"
+        "residual": "Real Connect transfer remains simulator-only",
+        "status": "Test-mode coverage"
       },
       {
         "phase": "P4 worker",
-        "implementation": "100%",
-        "evidence": "95%",
-        "residual": "Concurrency profiling beyond 100 vs 250 is optional"
+        "residual": "Concurrency profiling beyond 100 vs 250 is optional",
+        "status": "Tested cohorts"
       },
       {
         "phase": "P5 refunds",
-        "implementation": "100%",
-        "evidence": "90%",
-        "residual": "Increasing-rate volume sweep is optional"
+        "residual": "Increasing-rate volume sweep is optional",
+        "status": "Tested concurrency"
       },
       {
         "phase": "P6 payouts",
-        "implementation": "100%",
-        "evidence": "95%",
-        "residual": "Admin HTTP/scheduler latency not claimed"
+        "residual": "Admin HTTP/scheduler latency not claimed",
+        "status": "Component coverage"
       },
       {
         "phase": "P7 endurance/faults",
-        "implementation": "100%",
-        "evidence": "90%",
-        "residual": "Sustained >100/s with analytics writes needs storage isolation"
+        "residual": "Sustained >100/s with analytics writes needs storage isolation",
+        "status": "Mixed outcomes"
       },
       {
         "phase": "P8 reports/rollout",
-        "implementation": "100%",
-        "evidence": "90%",
-        "residual": "Production plan unsigned"
+        "residual": "Production plan unsigned",
+        "status": "Lab reports ready"
       }
     ],
     "checklist": [
@@ -288,9 +279,9 @@
         "totalCpu": 4,
         "totalPool": 40,
         "passRate": 120,
-        "failRate": 200,
+        "failRate": null,
         "mixedRate": 160,
-        "result": "120/s pass; 160/s mixed (1 of 3); 200/s fail",
+        "result": "120/s pass; 160/s mixed (1 of 3); 200/s probe failed",
         "limitingFactor": "shared 1-CPU MySQL at 160/s; 10 s p95, 748 waiters; MySQL 2 CPU removes the collapse",
         "runIds": [
           "capacity-p2-confirm-D-20261208T060007Z"
@@ -304,7 +295,7 @@
         "rate": 60,
         "result": "pass",
         "p95Ms": 55,
-        "achieved": 60,
+        "achieved": 60.0,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "1 × 10 min",
@@ -315,7 +306,7 @@
         "rate": 75,
         "result": "pass",
         "p95Ms": 89,
-        "achieved": 75,
+        "achieved": 75.0,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "1 × 10 min",
@@ -330,7 +321,7 @@
           358,
           711
         ],
-        "achieved": 90,
+        "achieved": 90.0,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "3 × 10 min; p95 range 358–711 ms",
@@ -356,7 +347,7 @@
         "rate": 120,
         "result": "pass",
         "p95Ms": 66,
-        "achieved": 120,
+        "achieved": 120.0,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "1 × 10 min",
@@ -371,7 +362,7 @@
           65,
           70
         ],
-        "achieved": 140,
+        "achieved": 140.0,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "3 × 10 min",
@@ -397,7 +388,7 @@
         "rate": 120,
         "result": "pass",
         "p95Ms": 40,
-        "achieved": 120,
+        "achieved": 120.0,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "1 × 10 min",
@@ -408,7 +399,7 @@
         "rate": 140,
         "result": "pass",
         "p95Ms": 46,
-        "achieved": 140,
+        "achieved": 140.0,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "1 × 10 min",
@@ -423,7 +414,7 @@
           69,
           93
         ],
-        "achieved": 160,
+        "achieved": 160.0,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "3 × 10 min",
@@ -438,7 +429,7 @@
           119,
           125
         ],
-        "achieved": 180,
+        "achieved": 180.0,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "2 pass / 1 latency-only fail at 1,002 ms; 0 dropped, 0 failed checks",
@@ -467,7 +458,7 @@
         "rate": 120,
         "result": "pass",
         "p95Ms": 39,
-        "achieved": 120,
+        "achieved": 120.0,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "3 × 10 min; flat 39–46 ms",
@@ -482,7 +473,7 @@
           37.8,
           9048
         ],
-        "achieved": 160,
+        "achieved": 160.0,
         "droppedPct": 9.4,
         "failedPct": 1.7,
         "note": "1 pass / 2 congestion collapses; failed p95 8,210–9,048 ms",
@@ -504,6 +495,7 @@
         "droppedPct": 57.3,
         "failedPct": 7.2,
         "note": "3-minute probe experiments; throughput unchanged, API is the failing side",
+        "evidenceType": "probe",
         "configLabel": "4 pods × 1 CPU"
       }
     ],
@@ -1542,7 +1534,7 @@
           "fault": "none",
           "impact": "119.58/s, p95 74 ms, 0.32% dropped, one 5-min transient",
           "recovery": "stable outside the transient",
-          "verdict": "capacity evidence; not a production claim",
+          "verdict": "performance fail: dropped requests; recovered",
           "note": "A repeat with queued analytics writes exposed MySQL probe restarts and contention; see the endurance report.",
           "report": "loadtest/reports/2026-12-10-p7-endurance-soak.md"
         }
@@ -1605,7 +1597,7 @@
       "phase": "P2",
       "suite": "capacity 4 pods × 1 CPU",
       "environment": "VM capacity",
-      "result": "120/s pass; 160/s mixed (1 of 3); 200/s fail",
+      "result": "120/s pass; 160/s mixed (1 of 3); 200/s probe failed",
       "verdict": "pass / mixed / fail",
       "incident": false,
       "source": "loadtest/reports/2026-12-08-p2-vm-discovery.md"
@@ -1736,7 +1728,7 @@
       "suite": "Two-hour soak",
       "environment": "local or VM lab",
       "result": "stable outside the transient",
-      "verdict": "capacity evidence; not a production claim",
+      "verdict": "performance fail: dropped requests; recovered",
       "incident": false,
       "source": "loadtest/reports/2026-12-10-p7-endurance-soak.md"
     },

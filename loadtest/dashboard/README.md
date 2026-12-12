@@ -29,7 +29,7 @@ needed.
 
 | View | Answers |
 | --- | --- |
-| **Overview** | Eight facts, what the lab can/cannot say, run index, phases and the 12-item checklist |
+| **Overview** | Three findings, method and glossary; expandable detailed findings, run index and evidence checklist |
 | **Capacity & latency** | Tested rates by API shape, confirmed boundaries, p95 vs offered rate, achieved vs offered rate, pool matrix |
 | **Incidents & recovery** | D@160 congestion collapse timeline, P1 VM telemetry capture, recovery experiments |
 | **Correctness** | Hold cohorts, payout cases, mixed run, refund reconciliation, Stripe test-mode checks, telemetry source coverage |
@@ -38,6 +38,21 @@ The capacity lanes and the D@160 timeline are **curated from the committed
 reports** because those raw runs live on the lab host. Local run artifacts
 (P4/P6/P7/P3/P1-local) are read directly. The dataset records which sources are
 `local`, `curated` or `missing`.
+
+## Reviewing the evidence
+
+The overview introduces the workload, passing criteria and terminology. The
+capacity view separates original-image 10-minute confirmations from two-hour
+endurance runs and rebuilt-image pool experiments. A 120/s soak with dropped
+iterations is explicitly not a zero-drop pass. D at 200/s is a short probe,
+excluded from the confirmed-fail boundary column.
+
+Report links open a local text-only Markdown reader (`report.html`). The server
+exposes only `RESULTS.md`, `loadtest/RUNBOOK.md`, the provider simulator README
+and Markdown files directly under `loadtest/reports/` through `/evidence/`.
+Raw results and environment files are not part of that evidence route. Restart
+an already-running dashboard server after updating its code. Hosting the files
+with another static server also requires publishing that documentation route.
 
 ## Build inputs
 

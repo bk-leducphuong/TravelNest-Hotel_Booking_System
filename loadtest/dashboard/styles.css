@@ -588,8 +588,8 @@ main {
   margin-top: -0.25rem;
 }
 .lane-axis {
-  display: flex;
-  justify-content: space-between;
+  position: relative;
+  height: 1.2rem;
   color: #98a5b3;
   font-size: 0.65rem;
   margin-top: 0.2rem;
@@ -939,5 +939,78 @@ main {
   }
   .footer {
     display: none;
+  }
+}
+
+.lane-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.finding-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.finding-grid p,
+.reading-guide p {
+  font-size: 0.94rem;
+}
+.reading-guide,
+.evidence-details {
+  margin-bottom: 1.1rem;
+}
+.evidence-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.3rem 0;
+}
+.evidence-details[open] summary {
+  margin-bottom: 1rem;
+}
+.glossary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.glossary dt {
+  font-weight: 700;
+}
+.glossary dd {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+}
+.report-page {
+  max-width: 1100px;
+}
+.report-page pre {
+  overflow-x: auto;
+  background: var(--bg);
+  padding: 1rem;
+}
+.report-page code {
+  overflow-wrap: anywhere;
+}
+.report-page td {
+  vertical-align: top;
+  padding: 0.65rem;
+  border-bottom: 1px solid var(--line);
+}
+.report-page th {
+  text-align: left;
+  padding: 0.65rem;
+}
+@media (max-width: 760px) {
+  .finding-grid,
+  .glossary {
+    grid-template-columns: 1fr;
+  }
+}
+@media print {
+  details > * {
+    display: block !important;
+  }
+  .finding-grid {
+    grid-template-columns: 1fr;
   }
 }
