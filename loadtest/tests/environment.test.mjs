@@ -10,14 +10,14 @@ import {
   findSecretLikePaths,
   summarizeWorkload,
   validateEnvironment,
-} from "../lib/environment.mjs";
+} from "../lib/telemetry/environment.mjs";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..");
 const CAPTURE = path.join(
   REPO_ROOT,
   "loadtest",
   "scripts",
-  "capture-environment.mjs",
+  "telemetry/capture-environment.mjs",
 );
 
 function deployment({

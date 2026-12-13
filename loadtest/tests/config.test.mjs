@@ -6,7 +6,7 @@ import {
   probeTarget,
   resolveConfig,
   toK6Env,
-} from '../lib/config.mjs';
+} from '../lib/config/config.mjs';
 
 const NOW = new Date('2026-12-01T00:00:00.000Z');
 const LOADTEST_DIR = '/repo/loadtest';

@@ -4,13 +4,13 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { validatePayoutFixture } from "../lib/payout-fixture.mjs";
+import { validatePayoutFixture } from "../lib/fixtures/payout-fixture.mjs";
 
 const SCRIPT = path.resolve(
   import.meta.dirname,
   "..",
   "scripts",
-  "run-payout.mjs",
+  "run/run-payout.mjs",
 );
 
 const valid = {

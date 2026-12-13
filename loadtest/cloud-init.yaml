@@ -4,7 +4,7 @@
 # get-token.sh) and rsync, plus the pinned k6 image so the box is ready the
 # moment `cloud-init status --wait` returns.
 #
-# __K6_IMAGE__ is substituted by scripts/run-on-hetzner.sh.
+# __K6_IMAGE__ is substituted by scripts/infra/run-on-hetzner.sh.
 package_update: true
 packages:
   - docker.io

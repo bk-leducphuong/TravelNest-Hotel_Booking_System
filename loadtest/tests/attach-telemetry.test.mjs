@@ -15,7 +15,7 @@ const SCRIPT = path.resolve(
   import.meta.dirname,
   "..",
   "scripts",
-  "attach-telemetry.mjs",
+  "telemetry/attach-telemetry.mjs",
 );
 
 test("attach copies collector files, summarizes the run window and links the artifact", () => {

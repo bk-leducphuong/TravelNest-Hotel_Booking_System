@@ -4,13 +4,13 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { buildMatrix, mixedRates, parseRunsTsv } from "../lib/matrix.mjs";
+import { buildMatrix, mixedRates, parseRunsTsv } from "../lib/analysis/matrix.mjs";
 
 const SCRIPT = path.resolve(
   import.meta.dirname,
   "..",
   "scripts",
-  "matrix-summary.mjs",
+  "analysis/matrix-summary.mjs",
 );
 
 const tsv = [

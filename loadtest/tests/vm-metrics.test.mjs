@@ -7,7 +7,7 @@ import {
   selectWindow,
   summarizeMetrics,
   summarizeMysql,
-} from "../lib/vm-metrics.mjs";
+} from "../lib/telemetry/vm-metrics.mjs";
 
 const MB = 1024 * 1024;
 

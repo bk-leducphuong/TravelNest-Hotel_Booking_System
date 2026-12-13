@@ -3,7 +3,7 @@
  *
  * WRITE-CAPABLE and fixture-driven. It does not search or pick hotels: every
  * competitor hits the same controlled room/date tuple from the fixture created by
- * `scripts/prepare-fixtures.sh`, so the measured thing is the inventory
+ * `scripts/fixtures/prepare-fixtures.sh`, so the measured thing is the inventory
  * invariant, not dataset luck.
  *
  * Cases (`--case`):
@@ -24,7 +24,7 @@
  * the run, and it runs even when k6 fails.
  *
  * Authentication, fixture discovery and the prepared hold/booking happen outside
- * the timed window (scripts/contention-prepare.mjs). Attempts start on a shared
+ * the timed window (scripts/fixtures/contention-prepare.mjs). Attempts start on a shared
  * timestamp with a recorded window; k6 is not a distributed barrier.
  */
 
@@ -35,7 +35,7 @@ import exec from 'k6/execution';
 import { cfg, guard } from './lib/config.js';
 import { createClient, json } from './lib/http.js';
 import { makeHandleSummary } from './lib/summary.js';
-import { HOLD_CASES, casePlan } from '../lib/contention.mjs';
+import { HOLD_CASES, casePlan } from '../lib/fixtures/contention.mjs';
 
 guard();
 

@@ -23,13 +23,49 @@ k6 runs from the `grafana/k6:2.4.0` container, so nothing needs installing.
 
 ## The harness
 
-Every entry point goes through `scripts/run.sh`, which resolves and validates the
-run **before** any request is sent:
+There are two execution paths:
+
+- **k6 performance runs:** `scripts/run.sh` resolves configuration, then runs
+  browsing, booking-funnel, contention, or cancellation traffic in Docker.
+- **Controlled correctness and recovery cases:** Node runners under
+  `scripts/run/` coordinate payout, refund, hold-expiry, and mixed scenarios.
+  Some call backend services directly; these are component checks rather than
+  HTTP throughput measurements.
+
+The k6 entry point resolves and validates the run before sending requests:
 
 ```
-run.sh → resolve-experiment.mjs → config.mjs (one precedence contract)
+scripts/run.sh → scripts/run/resolve-experiment.mjs → lib/config/config.mjs
        → manifest.json (before k6) → k6 in Docker → summary.json → manifest.json (finished)
 ```
+
+### Where to find code
+
+| Task                                                | Location                                                                     |
+| --------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Start a k6 run                                      | `scripts/run.sh`; public commands remain in the root Makefile                |
+| Coordinate a matrix, correctness case, or mixed run | `scripts/run/`                                                               |
+| Create, reset, or clean up test-owned data          | `scripts/fixtures/`, including SQL templates in `sql/`                       |
+| Check database and financial invariants             | `scripts/verify/` and `lib/verify/`                                          |
+| Analyze results, compare runs, or compute verdicts  | `scripts/analysis/` and `lib/analysis/`                                      |
+| Capture deployment state and telemetry              | `scripts/telemetry/` and `lib/telemetry/`                                    |
+| Authenticate or provision a remote generator        | `scripts/infra/`                                                             |
+| Resolve configuration or validate experiments       | `lib/config/`                                                                |
+| Validate fixture formats and build fixture SQL      | `lib/fixtures/`                                                              |
+| Change generated HTTP traffic                       | `k6/*.js` and `k6/workloads/`                                                |
+| Change the load shape                               | `k6/profiles/`                                                               |
+| Simulate provider outcomes and webhook behavior     | `provider-sim/`                                                              |
+| Read findings or inspect run artifacts              | `reports/` for committed findings; `results/<run-id>/` for ignored artifacts |
+| Read the dashboard                                  | `dashboard/`                                                                 |
+
+`lib/runtime.mjs` contains Node CLI and local database helpers. Small shared
+contracts such as `dates.mjs`, `mix.mjs`, and `thresholds.mjs` stay at the lib
+root. k6 imports only runtime-compatible code; do not introduce Node imports
+into its shared dependency chain.
+
+When debugging, start with the public Make command, follow its runner, then
+inspect the relevant `lib/` implementation and the run's artifacts. A failed
+HTTP threshold and a failed financial invariant are separate findings.
 
 - **Profiles** — `smoke` (20 s plumbing), `baseline` (the original ramping-VU
   shape), `capacity` (constant arrival rate), `soak`, `spike`, `recovery`.
@@ -56,7 +92,7 @@ make loadtest-capacity TARGET=local RATE=20 DURATION=10m
 make loadtest-matrix TARGET=local
 make loadtest-hold-expiry FIXTURE=... COUNT=100
 make loadtest-refund FIXTURE=...
-node loadtest/scripts/compare-results.mjs results/run-a results/run-b
+node loadtest/scripts/analysis/compare-results.mjs results/run-a results/run-b
 ```
 
 Harness tests use Node's built-in runner and need no cloud:
@@ -65,6 +101,9 @@ Harness tests use Node's built-in runner and need no cloud:
 node --test "loadtest/tests/*.test.mjs"
 LOADTEST_E2E=1 node --test --test-name-pattern="end to end" loadtest/tests/runner.test.mjs
 ```
+
+The root shortcut is `yarn test:loadtest`. These tests validate the harness;
+they do not establish application capacity or replace a real-stack run.
 
 The opt-in end-to-end test serves a fixture API from Node and runs a real k6
 smoke through Docker, including the failed-threshold exit code (99).
@@ -153,8 +192,8 @@ successful shell exit.
 Comparison refuses unlike runs:
 
 ```bash
-node loadtest/scripts/compare-results.mjs results/run-a results/run-b
-node loadtest/scripts/compare-results.mjs --matrix results/capacity-*/r*
+node loadtest/scripts/analysis/compare-results.mjs results/run-a results/run-b
+node loadtest/scripts/analysis/compare-results.mjs --matrix results/capacity-*/r*
 ```
 
 Differences in suite, profile, workload mix, dataset, target or generator are
@@ -181,7 +220,7 @@ question is not "can the API answer" but "is the inventory invariant true".
 make loadtest-fixtures ROOMS=5 GUESTS=20           # create the fixture once
 make loadtest-contention TARGET=local FIXTURE=loadtest/fixtures/generated/<id>.json CASE=last-room
 make loadtest-contention TARGET=local FIXTURE=... CASE=all
-./loadtest/scripts/cleanup.sh --fixture loadtest/fixtures/generated/<id>.json --yes
+./loadtest/scripts/fixtures/cleanup.sh --fixture loadtest/fixtures/generated/<id>.json --yes
 ```
 
 Fixtures are local-only and contain generated identity passwords
@@ -320,12 +359,12 @@ obligation with the wrong provider configuration.
 ## Faults and mixed runs
 
 ```bash
-node loadtest/scripts/record-fault.mjs --run-dir results/<id> \
+node loadtest/scripts/telemetry/record-fault.mjs --run-dir results/<id> \
   --action "restart one api replica" --target deployment/api \
   --expected-impact "one replica unavailable for <60s"
-node loadtest/scripts/record-fault.mjs --run-dir results/<id> \
+node loadtest/scripts/telemetry/record-fault.mjs --run-dir results/<id> \
   --id <fault-id> --outcome observed --detail "readiness returned in 12s"
-node loadtest/scripts/run-mixed.mjs --target local --browsing-rate 20 \
+node loadtest/scripts/run/run-mixed.mjs --target local --browsing-rate 20 \
   --browsing-duration 10m --hold-expiry-fixture ... --count 100
 ```
 
@@ -396,8 +435,8 @@ equivalent:
 ```bash
 export LOADTEST_USERNAME=loadtest@trestay.com
 read -rs LOADTEST_PASSWORD && export LOADTEST_PASSWORD
-loadtest/scripts/get-token.sh --verify     # sub / email / email_verified
-AUTH_TOKEN="$(loadtest/scripts/get-token.sh)" make loadtest-funnel
+loadtest/scripts/infra/get-token.sh --verify     # sub / email / email_verified
+AUTH_TOKEN="$(loadtest/scripts/infra/get-token.sh)" make loadtest-funnel
 ```
 
 `KEYCLOAK_URL=http://localhost:8080` points the script at the local Keycloak.
@@ -502,7 +541,7 @@ meaningless curve.
 
 ## Running from a throwaway Hetzner server
 
-`scripts/run-on-hetzner.sh` creates a `cx23` in `hel1`, waits for cloud-init
+`scripts/infra/run-on-hetzner.sh` creates a `cx23` in `hel1`, waits for cloud-init
 (Docker + jq + rsync + the k6 image), syncs the suite (`k6/`, `lib/`,
 `scripts/`), checks the generator's CPU/RAM/disk into the manifest, mints a token
 for write suites, runs it, pulls the artifacts back — **even when the run fails**
@@ -510,13 +549,13 @@ for write suites, runs it, pulls the artifacts back — **even when the run fail
 
 ```bash
 export BYPASS_TOKEN=...          # from the api-secret
-./loadtest/scripts/run-on-hetzner.sh                 # read path, 12 VUs
-./loadtest/scripts/run-on-hetzner.sh --vus 25
-./loadtest/scripts/run-on-hetzner.sh --target staging --profile capacity --rate 20 --duration 10m
-LOADTEST_PASSWORD=... ./loadtest/scripts/run-on-hetzner.sh --funnel --duration 5m
+./loadtest/scripts/infra/run-on-hetzner.sh                 # read path, 12 VUs
+./loadtest/scripts/infra/run-on-hetzner.sh --vus 25
+./loadtest/scripts/infra/run-on-hetzner.sh --target staging --profile capacity --rate 20 --duration 10m
+LOADTEST_PASSWORD=... ./loadtest/scripts/infra/run-on-hetzner.sh --funnel --duration 5m
 ```
 
-Every experiment option is resolved by the same `scripts/resolve-experiment.mjs`
+Every experiment option is resolved by the same `scripts/run/resolve-experiment.mjs`
 as `run.sh`; `--keep`, `--type`, `--location`, `--name` and `--skip-preflight`
 belong to the runner itself.
 

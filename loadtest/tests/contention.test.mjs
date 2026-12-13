@@ -9,19 +9,19 @@ import {
   fixtureMarker,
   fixtureNights,
   validateFixture,
-} from '../lib/fixture.mjs';
-import { casePlan, CONTENTION_CASE_NAMES, identitiesNeeded } from '../lib/contention.mjs';
+} from '../lib/fixtures/fixture.mjs';
+import { casePlan, CONTENTION_CASE_NAMES, identitiesNeeded } from '../lib/fixtures/contention.mjs';
 import {
   renderCleanupFixtureSql,
   renderPrepareFixtureSql,
   renderResetFixtureSql,
-} from '../lib/fixture-sql.mjs';
-import { evaluateVerification } from '../lib/verification.mjs';
-import { parsePhaseMarkers } from '../lib/phases.mjs';
+} from '../lib/fixtures/fixture-sql.mjs';
+import { evaluateVerification } from '../lib/verify/verification.mjs';
+import { parsePhaseMarkers } from '../lib/analysis/phases.mjs';
 
 const TESTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const LOADTEST_DIR = path.resolve(TESTS_DIR, '..');
-const SQL_DIR = path.join(LOADTEST_DIR, 'scripts/sql');
+const SQL_DIR = path.join(LOADTEST_DIR, 'scripts/fixtures/sql');
 
 function fixture(overrides = {}) {
   return {

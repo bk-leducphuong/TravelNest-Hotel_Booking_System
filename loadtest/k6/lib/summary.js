@@ -1,11 +1,11 @@
 /**
  * `handleSummary` for every suite: one artifact contract, one console table.
  *
- * The normalization lives in `lib/summary.mjs` so Node can test it and compare
+ * The normalization lives in `lib/analysis/summary.mjs` so Node can test it and compare
  * results with the exact code that wrote them.
  */
 
-import { formatSummaryConsole, normalizeSummary } from '../../lib/summary.mjs';
+import { formatSummaryConsole, normalizeSummary } from '../../lib/analysis/summary.mjs';
 import { ACCEPTANCE_POLICY_VERSION } from '../../lib/thresholds.mjs';
 import { cfg } from './config.js';
 

@@ -6,7 +6,7 @@
  *
  *   LOADTEST_PHASE <name> <epoch-ms> <iso>
  *
- * `scripts/extract-phases.mjs` turns those lines into `phases.json`, which gives
+ * `scripts/analysis/extract-phases.mjs` turns those lines into `phases.json`, which gives
  * a report real wall-clock phase boundaries instead of planned offsets.
  */
 

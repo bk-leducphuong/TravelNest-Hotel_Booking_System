@@ -17,13 +17,13 @@ import {
   buildPhaseWindows,
   repeatStats,
   steadyStateWindow,
-} from "../lib/analysis.mjs";
+} from "../lib/analysis/analysis.mjs";
 
 const SCRIPT = path.resolve(
   import.meta.dirname,
   "..",
   "scripts",
-  "analyze-run.mjs",
+  "analysis/analyze-run.mjs",
 );
 
 function promBody({ requests, seconds, bucketCounts, waiting = 0 }) {

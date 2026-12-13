@@ -14,7 +14,7 @@ The harness interfaces shown here already exist on this branch:
 - `DEPLOYMENT_JSON` — records the verified deployment in `manifest.json`.
 - `deploy/k8s/apps/api/overlays/vm-experiment` — digest-pinned image with an
   explicit replica/CPU patch.
-- `loadtest/scripts/vm-metrics-scraper.sh` — runs inside the VM, scrapes each API
+- `loadtest/scripts/telemetry/vm-metrics-scraper.sh` — runs inside the VM, scrapes each API
   pod on `:9464`, and writes JSONL.
 
 ## Architecture

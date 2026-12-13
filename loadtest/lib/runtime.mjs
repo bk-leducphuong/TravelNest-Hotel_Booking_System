@@ -4,7 +4,7 @@
  * The database is reached only through `server/scripts/infra/mysql.sh`, the
  * project's existing wrapper (it reads the same env file the API uses). Every
  * fixture value is validated before it reaches a SQL string; see
- * lib/fixture-sql.mjs.
+ * lib/fixtures/fixture-sql.mjs.
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { verifyPayoutRun } from "../lib/payout-verification.mjs";
+import { verifyPayoutRun } from "../lib/verify/payout-verification.mjs";
 
 const expectedBookings = [{ id: "b1" }, { id: "b2" }];
 

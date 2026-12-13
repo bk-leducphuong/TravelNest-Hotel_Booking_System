@@ -10,13 +10,13 @@ import {
   pendingFaults,
   startFault,
   validateFaults,
-} from "../lib/faults.mjs";
+} from "../lib/telemetry/faults.mjs";
 
 const SCRIPT = path.resolve(
   import.meta.dirname,
   "..",
   "scripts",
-  "record-fault.mjs",
+  "telemetry/record-fault.mjs",
 );
 
 test("a fault records its target, intended impact and start/end", () => {

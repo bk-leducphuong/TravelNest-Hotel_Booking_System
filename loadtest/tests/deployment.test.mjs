@@ -8,12 +8,12 @@ import {
   evaluateTrafficSpread,
   normalizeObservedDeployment,
   unobservedDeployment,
-} from "../lib/deployment.mjs";
+} from "../lib/telemetry/deployment.mjs";
 import { buildManifest } from "../lib/manifest.mjs";
 
 const SCRIPTS = path.resolve(import.meta.dirname, "..", "scripts");
-const TRAFFIC_SCRIPT = path.join(SCRIPTS, "check-traffic-spread.mjs");
-const OBSERVE_SCRIPT = path.join(SCRIPTS, "observe-deployment.mjs");
+const TRAFFIC_SCRIPT = path.join(SCRIPTS, "telemetry/check-traffic-spread.mjs");
+const OBSERVE_SCRIPT = path.join(SCRIPTS, "telemetry/observe-deployment.mjs");
 
 function deployment({
   replicas = 2,

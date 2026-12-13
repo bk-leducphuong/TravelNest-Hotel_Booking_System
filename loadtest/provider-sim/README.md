@@ -72,13 +72,13 @@ checks.
 
 ## Verifying a run
 
-`loadtest/lib/provider-journal.mjs` is independent of the app services. It
+`loadtest/lib/verify/provider-journal.mjs` is independent of the app services. It
 checks that every local obligation has exactly one provider effect, that amounts
 and currencies match, that no effect is unmatched, that one idempotency key never
 produced two objects, and that a lost-response effect still has an id.
 
 ```js
-import { parseJournal, verifyProviderEffects } from "../lib/provider-journal.mjs";
+import { parseJournal, verifyProviderEffects } from "../lib/verify/provider-journal.mjs";
 
 const journal = parseJournal(readFileSync(journalPath, "utf8"));
 const result = verifyProviderEffects({

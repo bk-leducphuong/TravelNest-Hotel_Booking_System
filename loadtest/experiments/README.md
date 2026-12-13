@@ -4,7 +4,7 @@ An experiment is a JSON description of a **matrix**: a warm-up, one
 constant-arrival-rate run per rate, and how to repeat the boundary rate. JSON, not
 YAML, so Node can validate it without adding a dependency.
 
-`scripts/run-matrix.sh` is the only consumer. It validates the file before
+`scripts/run/run-matrix.sh` is the only consumer. It validates the file before
 creating any VM or sending any request, and it never treats an experiment as a
 claim about supported capacity — only measured, repeated runs are.
 
@@ -51,7 +51,7 @@ claim about supported capacity — only measured, repeated runs are.
 ```bash
 make loadtest-matrix TARGET=local
 make loadtest-matrix TARGET=staging EXPERIMENT=loadtest/experiments/capacity.json
-./loadtest/scripts/run-matrix.sh --target local --dry-run    # resolve every rate, start nothing
+./loadtest/scripts/run/run-matrix.sh --target local --dry-run    # resolve every rate, start nothing
 ```
 
 Artifacts:

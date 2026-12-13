@@ -57,9 +57,9 @@ worker_ready=$(kubectl -n travelnest get deploy worker -o jsonpath="{.status.rea
 # Observe the running application independently of the harness checkout commit.
 # The manifest's commit block already records the harness; an unknown image
 # source revision must stay null, never become `git rev-parse HEAD` here.
-api_observation=$(node "$REPO/loadtest/scripts/observe-deployment.mjs" \
+api_observation=$(node "$REPO/loadtest/scripts/telemetry/observe-deployment.mjs" \
   --target local --kubernetes --require-ready --json)
-worker_observation=$(node "$REPO/loadtest/scripts/observe-deployment.mjs" \
+worker_observation=$(node "$REPO/loadtest/scripts/telemetry/observe-deployment.mjs" \
   --target local --kubernetes --require-ready --deployment worker --json)
 export DEPLOYMENT_JSON="$(jq -nc --argjson api "$api_observation" --argjson worker "$worker_observation" \
   '$api + {worker: $worker}')"
@@ -69,9 +69,9 @@ export LOADTEST_GENERATOR_JSON="$(jq -nc --arg name "$(hostname)" --arg cpuset "
   '{name:$name, cpuset:$cpuset, location:$location, runtime:"docker"}')"
 
 scp -q -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-  "$REPO/loadtest/scripts/vm-metrics-scraper.sh" ubuntu@127.0.0.1:/home/ubuntu/vm-metrics-scraper.sh
+  "$REPO/loadtest/scripts/telemetry/vm-metrics-scraper.sh" ubuntu@127.0.0.1:/home/ubuntu/vm-metrics-scraper.sh
 scp -q -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-  "$REPO/loadtest/scripts/vm-telemetry-collector.sh" ubuntu@127.0.0.1:/home/ubuntu/vm-telemetry-collector.sh
+  "$REPO/loadtest/scripts/telemetry/vm-telemetry-collector.sh" ubuntu@127.0.0.1:/home/ubuntu/vm-telemetry-collector.sh
 
 $VM_SSH "pkill -f '^bash /home/ubuntu/vm-metrics-scraper.sh\$' 2>/dev/null || true; \
   pkill -f '^bash /home/ubuntu/vm-telemetry-collector.sh\$' 2>/dev/null || true; \
@@ -98,7 +98,7 @@ telemetry="$($VM_SSH "ls -t /home/ubuntu/tn-telemetry/*.jsonl 2>/dev/null | head
 if [[ -n "$metrics" ]]; then
   scp -q -P 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
     "ubuntu@127.0.0.1:$metrics" "$out/telemetry-vm-api.jsonl"
-  node "$REPO/loadtest/scripts/summarize-vm-metrics.mjs" --run-dir "$out" "$out/telemetry-vm-api.jsonl" \
+  node "$REPO/loadtest/scripts/telemetry/summarize-vm-metrics.mjs" --run-dir "$out" "$out/telemetry-vm-api.jsonl" \
     > "$out/telemetry-summary.md" 2>/dev/null || true
 fi
 if [[ -n "$telemetry" ]]; then
@@ -110,11 +110,11 @@ attached=()
 [[ -n "$metrics" ]] && attached+=("$out/telemetry-vm-api.jsonl")
 [[ -n "$telemetry" ]] && attached+=("$out/telemetry-vm-all.jsonl")
 if [[ ${#attached[@]} -gt 0 ]]; then
-  node "$REPO/loadtest/scripts/attach-telemetry.mjs" --run-dir "$out" "${attached[@]}" || true
-  node "$REPO/loadtest/scripts/run-verdict.mjs" --run-dir "$out" >/dev/null 2>&1 || true
+  node "$REPO/loadtest/scripts/telemetry/attach-telemetry.mjs" --run-dir "$out" "${attached[@]}" || true
+  node "$REPO/loadtest/scripts/analysis/run-verdict.mjs" --run-dir "$out" >/dev/null 2>&1 || true
   summary_inputs=("${attached[@]}")
   [[ -f "$out/generator.jsonl" ]] && summary_inputs+=("$out/generator.jsonl")
-  node "$REPO/loadtest/scripts/summarize-telemetry.mjs" --run-dir "$out" "${summary_inputs[@]}" \
+  node "$REPO/loadtest/scripts/telemetry/summarize-telemetry.mjs" --run-dir "$out" "${summary_inputs[@]}" \
     > "$out/telemetry-summary.md" 2>/dev/null || true
 fi
 

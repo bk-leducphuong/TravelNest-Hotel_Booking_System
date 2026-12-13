@@ -150,7 +150,7 @@ raising the rate or by collecting server account the next run.
 ./loadtest/scripts/run.sh --target local --profile baseline --run-id baseline-local-full
 
 # full matrix
-./loadtest/scripts/run-matrix.sh --target local
+./loadtest/scripts/run/run-matrix.sh --target local
 
 # endurance
 ./loadtest/scripts/run.sh --target local --profile soak --rate 20 --duration 2m

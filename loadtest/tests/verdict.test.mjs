@@ -7,7 +7,7 @@ import test from "node:test";
 import {
   buildEnvironmentRecord,
   validateEnvironment,
-} from "../lib/environment.mjs";
+} from "../lib/telemetry/environment.mjs";
 import {
   buildVerdict,
   correctnessFromVerification,
@@ -15,13 +15,13 @@ import {
   evidenceFromEnvironment,
   evidenceFromSignals,
   performanceFromSummary,
-} from "../lib/verdict.mjs";
+} from "../lib/analysis/verdict.mjs";
 
 const SCRIPT = path.resolve(
   import.meta.dirname,
   "..",
   "scripts",
-  "run-verdict.mjs",
+  "analysis/run-verdict.mjs",
 );
 
 const summary = (status, reasons = []) => ({ verdict: { status, reasons } });

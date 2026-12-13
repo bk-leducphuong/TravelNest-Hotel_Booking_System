@@ -169,18 +169,18 @@ loadtest-capacity:
 		$(if $(TARGET),--target "$(TARGET)") $(if $(RATE),--rate "$(RATE)") $(RUN_ARGS)
 
 loadtest-matrix:
-	@./loadtest/scripts/run-matrix.sh \
+	@./loadtest/scripts/run/run-matrix.sh \
 		$(if $(TARGET),--target "$(TARGET)") $(if $(EXPERIMENT),--experiment "$(EXPERIMENT)") \
 		$(if $(VARIANT),--variant "$(VARIANT)") $(RUN_ARGS)
 
 loadtest-observe-deployment:
-	@./loadtest/scripts/observe-deployment.mjs --target "$(or $(TARGET),prod)" --json
+	@./loadtest/scripts/telemetry/observe-deployment.mjs --target "$(or $(TARGET),prod)" --json
 
 loadtest-traffic-spread:
-	@node ./loadtest/scripts/check-traffic-spread.mjs --run-dir "$(RUN)"
+	@node ./loadtest/scripts/telemetry/check-traffic-spread.mjs --run-dir "$(RUN)"
 
 loadtest-compare:
-	@node ./loadtest/scripts/compare-results.mjs $(ARGS) $(RESULTS)
+	@node ./loadtest/scripts/analysis/compare-results.mjs $(ARGS) $(RESULTS)
 
 # Endurance / overload. These require an explicit target, like capacity.
 loadtest-soak:
@@ -198,57 +198,57 @@ loadtest-recovery:
 
 # Contention: fixture first, then one case (or CASE=all).
 loadtest-fixtures:
-	@./loadtest/scripts/prepare-fixtures.sh $(if $(ROOMS),--rooms "$(ROOMS)") \
+	@./loadtest/scripts/fixtures/prepare-fixtures.sh $(if $(ROOMS),--rooms "$(ROOMS)") \
 		$(if $(GUESTS),--guests "$(GUESTS)") \
 		$(if $(FIXTURE),--out "$(FIXTURE)") $(ARGS)
 
 loadtest-contention:
-	@./loadtest/scripts/run-contention.sh \
+	@./loadtest/scripts/run/run-contention.sh \
 		$(if $(TARGET),--target "$(TARGET)") $(if $(FIXTURE),--fixture "$(FIXTURE)") \
 		$(if $(CASE),--case "$(CASE)") $(RUN_ARGS)
 
 # Hold-expiry worker/backlog. Burst: COUNT=100. Steady: RATE=5 DURATION=60s.
 loadtest-hold-expiry:
-	@node ./loadtest/scripts/run-hold-expiry.mjs \
+	@node ./loadtest/scripts/run/run-hold-expiry.mjs \
 		$(if $(FIXTURE),--fixture "$(FIXTURE)") $(if $(RATE),--rate "$(RATE)") \
 		$(if $(DURATION),--duration "$(DURATION)") $(if $(COUNT),--count "$(COUNT)") \
 		--base-url "$(BASE_URL)" $(ARGS)
 
 # Paid bookings for the refund suite (local provider simulator required).
 loadtest-financial-fixtures:
-	@node ./loadtest/scripts/prepare-financial-fixtures.mjs \
+	@node ./loadtest/scripts/fixtures/prepare-financial-fixtures.mjs \
 		$(if $(FIXTURE),--fixture "$(FIXTURE)") \
 		$(if $(BOOKINGS),--bookings "$(BOOKINGS)") \
 		$(if $(OUT),--out "$(OUT)") \
 		$(if $(PROVIDER_URL),--provider-url "$(PROVIDER_URL)") $(ARGS)
 
 loadtest-refund:
-	@./loadtest/scripts/run-refund.sh \
+	@./loadtest/scripts/run/run-refund.sh \
 		--target "$(or $(TARGET),local)" $(if $(FIXTURE),--fixture "$(FIXTURE)") $(RUN_ARGS)
 
 loadtest-refund-case:
-	@node ./loadtest/scripts/run-refund-cases.mjs --case "$(CASE)" \
+	@node ./loadtest/scripts/run/run-refund-cases.mjs --case "$(CASE)" \
 		$(if $(FIXTURE),--fixture "$(FIXTURE)") --base-url "$(BASE_URL)" \
 		$(if $(MYSQL_ENV_FILE),--mysql-env-file "$(MYSQL_ENV_FILE)") $(ARGS)
 
 loadtest-payout-fixtures:
-	@node ./loadtest/scripts/prepare-payout-fixtures.mjs \
+	@node ./loadtest/scripts/fixtures/prepare-payout-fixtures.mjs \
 		--financial-fixture "$(FINANCIAL_FIXTURE)" --owner-id "$(OWNER_ID)" \
 		--connected-account-id "$(ACCOUNT_ID)" --out "$(OUT)" $(ARGS)
 
 loadtest-payout:
-	@node ./loadtest/scripts/run-payout.mjs --fixture "$(FIXTURE)" \
+	@node ./loadtest/scripts/run/run-payout.mjs --fixture "$(FIXTURE)" \
 		$(if $(MODE),--mode "$(MODE)") $(if $(CONCURRENCY),--concurrency "$(CONCURRENCY)") \
 		$(if $(LIMIT),--limit "$(LIMIT)") $(ARGS)
 
 # Competing scans: add real scan-expired-holds jobs to the worker queue.
 loadtest-hold-scan:
-	@node ./loadtest/scripts/trigger-hold-scan.mjs \
+	@node ./loadtest/scripts/verify/trigger-hold-scan.mjs \
 		$(if $(COUNT),--count "$(COUNT)") $(if $(ENV_FILE),--env-file "$(ENV_FILE)") $(ARGS)
 
 # Multi-hotel payout fixtures and the P6 concurrency/reconciliation cases.
 loadtest-payout-batch-fixtures:
-	@node ./loadtest/scripts/prepare-payout-batch-fixtures.mjs \
+	@node ./loadtest/scripts/fixtures/prepare-payout-batch-fixtures.mjs \
 		--run-id "$(RUN_ID)" --out-dir "$(OUT_DIR)" \
 		--provider-url "$(PROVIDER_URL)" --provider-journal "$(PROVIDER_JOURNAL)" \
 		$(if $(HOTELS),--hotels "$(HOTELS)") \
@@ -256,7 +256,7 @@ loadtest-payout-batch-fixtures:
 		$(if $(MYSQL_ENV_FILE),--mysql-env-file "$(MYSQL_ENV_FILE)") $(ARGS)
 
 loadtest-payout-cases:
-	@node ./loadtest/scripts/run-payout-cases.mjs \
+	@node ./loadtest/scripts/run/run-payout-cases.mjs \
 		--fixtures "$(FIXTURES)" --case "$(or $(CASE),all)" \
 		$(if $(OUT_DIR),--out-dir "$(OUT_DIR)") \
 		$(if $(PROVIDER_URL),--provider-url "$(PROVIDER_URL)") \
@@ -265,7 +265,7 @@ loadtest-payout-cases:
 
 # Real Stripe test mode, explicit opt-in, $1 maximum.
 loadtest-stripe-check:
-	@LOADTEST_STRIPE_TEST_MODE=1 node ./loadtest/scripts/check-stripe-test-mode.mjs $(ARGS)
+	@LOADTEST_STRIPE_TEST_MODE=1 node ./loadtest/scripts/verify/check-stripe-test-mode.mjs $(ARGS)
 
 # Read-only results dashboard. Builds the curated dataset and serves it locally.
 loadtest-dashboard-build:
@@ -281,13 +281,13 @@ loadtest-provider:
 		--scenario "$(PROVIDER_SCENARIO)" $(ARGS)
 
 loadtest-cleanup-fixture:
-	@./loadtest/scripts/cleanup.sh --fixture "$(FIXTURE)" $(if $(YES),--yes)
+	@./loadtest/scripts/fixtures/cleanup.sh --fixture "$(FIXTURE)" $(if $(YES),--yes)
 
 loadtest-cleanup:
-	@./loadtest/scripts/cleanup.sh
+	@./loadtest/scripts/fixtures/cleanup.sh
 
 loadtest-cleanup-local:
-	@./loadtest/scripts/cleanup.sh --local
+	@./loadtest/scripts/fixtures/cleanup.sh --local
 
 # Back-compat aliases.
 load-test-read: loadtest

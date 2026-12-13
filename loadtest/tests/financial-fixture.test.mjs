@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateFinancialFixture } from "../lib/financial-fixture.mjs";
+import { validateFinancialFixture } from "../lib/fixtures/financial-fixture.mjs";
 
 const valid = {
   schemaVersion: 1,

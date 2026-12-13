@@ -9,7 +9,7 @@
  * deployment fields stay `null`; the checked-in manifest is never used as a
  * substitute for observed state.
  *
- * Pure: the CLI (`scripts/run-record.mjs`) gathers git and generator facts and
+ * Pure: the CLI (`scripts/run/run-record.mjs`) gathers git and generator facts and
  * passes them in, which keeps this testable without a repository or a cloud.
  */
 
@@ -136,17 +136,17 @@ export function buildManifest({
       summary: "summary.json",
       console: "console.log",
       verification: null,
-      // Written by `scripts/capture-environment.mjs` when the run opts in.
+      // Written by `scripts/telemetry/capture-environment.mjs` when the run opts in.
       environment: null,
-      // Written by `scripts/run-verdict.mjs` after k6 finishes.
+      // Written by `scripts/analysis/run-verdict.mjs` after k6 finishes.
       verdict: null,
-      // Collector files attached by `scripts/attach-telemetry.mjs`.
+      // Collector files attached by `scripts/telemetry/attach-telemetry.mjs`.
       telemetry: null,
       // Derived steady-state/recovery/repeat evidence.
       analysis: null,
       // Per-replica traffic evidence from Grafana.
       trafficSpread: null,
-      // Explicit lab faults recorded by `scripts/record-fault.mjs`.
+      // Explicit lab faults recorded by `scripts/telemetry/record-fault.mjs`.
       faults: null,
     },
     // Booleans only. Values live in the environment, never in an artifact.

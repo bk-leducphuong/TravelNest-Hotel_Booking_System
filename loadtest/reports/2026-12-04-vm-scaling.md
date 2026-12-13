@@ -49,8 +49,8 @@ and the only intended difference is the committed `vm-experiment` patch.
   (`candidateRepeats`), so each boundary has at least one replicate.
 - The API's live Deployment is verified before each run (replicas, CPU, image)
   and recorded in the run manifest; the runner refuses to start on a mismatch.
-- Server-side evidence comes from `scripts/vm-metrics-scraper.sh`, which samples
-  each API pod's `/metrics` every 5 s inside the VM. `scripts/summarize-vm-metrics.mjs`
+- Server-side evidence comes from `scripts/telemetry/vm-metrics-scraper.sh`, which samples
+  each API pod's `/metrics` every 5 s inside the VM. `scripts/telemetry/summarize-vm-metrics.mjs`
   turns that into requests, rps, CPU cores, event-loop p99, RSS and pool state,
   plus a p95 recomputed from the API's own histogram.
 
@@ -216,7 +216,7 @@ cd ~/travelnest-vm
 ./run-variant.sh <label> <replicas> <cpu> loadtest/experiments/vm-scaling.json
 
 # summarize server-side evidence for one rate
-node loadtest/scripts/summarize-vm-metrics.mjs <metrics.jsonl> --run-dir <rate-dir>
+node loadtest/scripts/telemetry/summarize-vm-metrics.mjs <metrics.jsonl> --run-dir <rate-dir>
 ```
 
 Commits that define the variants and ladders: `89a726ec`, `8ae36142` (B),

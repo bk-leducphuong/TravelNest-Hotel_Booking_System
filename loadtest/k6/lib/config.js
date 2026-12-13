@@ -2,7 +2,7 @@
  * k6-side configuration: read the resolved environment, validate it, and abort
  * before any request when something required is missing.
  *
- * The values come from `lib/config.mjs` (via `scripts/resolve-experiment.mjs`),
+ * The values come from `lib/config/config.mjs` (via `scripts/run/resolve-experiment.mjs`),
  * not from this script, so defaults and precedence live in one place. This file
  * is deliberately thin: parse, coerce, assert.
  */
@@ -101,7 +101,7 @@ export const cfg = {
 /** Fail fast, and say exactly which flag/environment value fixes it. */
 export function guard() {
   if (!cfg.baseUrl) {
-    exec.test.abort('BASE_URL is empty. Resolve the run with scripts/resolve-experiment.mjs.');
+    exec.test.abort('BASE_URL is empty. Resolve the run with scripts/run/resolve-experiment.mjs.');
   }
   if (!cfg.windows || cfg.windows.length === 0) {
     exec.test.abort('WINDOWS resolved empty; pass --check-in/--check-out or --dataset diverse.');
@@ -148,7 +148,7 @@ export function guard() {
       exec.test.abort('Refusing to run contention without ALLOW_WRITES=true.');
     }
     if (!cfg.fixture || !cfg.fixture.hotelId || !cfg.fixture.roomId) {
-      exec.test.abort('Missing FIXTURE_JSON. Create one with scripts/prepare-fixtures.sh.');
+      exec.test.abort('Missing FIXTURE_JSON. Create one with scripts/fixtures/prepare-fixtures.sh.');
     }
     if (!Array.isArray(cfg.authTokens) || cfg.authTokens.length < 1) {
       exec.test.abort('Contention needs at least one AUTH_TOKENS_JSON identity.');

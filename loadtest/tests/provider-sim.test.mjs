@@ -10,7 +10,7 @@ import { verifyWebhookSignature } from "../provider-sim/signature.mjs";
 import {
   parseJournal,
   verifyProviderEffects,
-} from "../lib/provider-journal.mjs";
+} from "../lib/verify/provider-journal.mjs";
 
 const require = createRequire(import.meta.url);
 

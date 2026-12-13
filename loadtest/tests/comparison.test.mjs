@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { capacityBoundary, compareRuns, describeRun, toMarkdown } from '../lib/compare.mjs';
+import { capacityBoundary, compareRuns, describeRun, toMarkdown } from '../lib/analysis/compare.mjs';
 
 function manifest(overrides = {}) {
   return {

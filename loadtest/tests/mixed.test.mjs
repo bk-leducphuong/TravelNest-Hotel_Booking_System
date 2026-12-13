@@ -7,7 +7,7 @@ const SCRIPT = path.resolve(
   import.meta.dirname,
   "..",
   "scripts",
-  "run-mixed.mjs",
+  "run/run-mixed.mjs",
 );
 
 test("the mixed runner plans declared child workloads and starts nothing on dry-run", () => {

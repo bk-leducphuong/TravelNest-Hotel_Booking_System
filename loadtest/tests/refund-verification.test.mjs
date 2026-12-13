@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { verifyRefundRun } from "../lib/refund-verification.mjs";
+import { verifyRefundRun } from "../lib/verify/refund-verification.mjs";
 
 const fixture = {
   bookings: [

@@ -201,9 +201,9 @@ status.
 
 | Layer                            | How                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------- |
-| API pods                         | `scripts/vm-metrics-scraper.sh` inside the VM (`/metrics` per pod)        |
-| Worker, MySQL, Redis, containers | `scripts/vm-telemetry-collector.sh` inside the VM                         |
-| Local API/worker/MySQL/Redis     | `scripts/local-telemetry-collector.sh` for a lab process on this machine   |
+| API pods                         | `scripts/telemetry/vm-metrics-scraper.sh` inside the VM (`/metrics` per pod)        |
+| Worker, MySQL, Redis, containers | `scripts/telemetry/vm-telemetry-collector.sh` inside the VM                         |
+| Local API/worker/MySQL/Redis     | `scripts/telemetry/local-telemetry-collector.sh` for a lab process on this machine   |
 | Generator                        | `LOADTEST_GENERATOR_SAMPLE=1`, sampled by `run.sh` into `generator.jsonl` |
 
 ### VM capacity runs with worker telemetry
@@ -231,12 +231,12 @@ A source that the collector could not reach appears as
 For a local fault/recovery experiment, sample the local processes every 2 s:
 
 ```bash
-./loadtest/scripts/local-telemetry-collector.sh --out /tmp/p7.jsonl \
+./loadtest/scripts/telemetry/local-telemetry-collector.sh --out /tmp/p7.jsonl \
   --api-url http://localhost:9470 --worker-url http://localhost:4001
 # ... run the load/fault ...
 touch /tmp/tn-local-telemetry.stop
-node loadtest/scripts/attach-telemetry.mjs --run-dir loadtest/results/<run> /tmp/p7.jsonl
-node loadtest/scripts/analyze-run.mjs --run-dir loadtest/results/<run>
+node loadtest/scripts/telemetry/attach-telemetry.mjs --run-dir loadtest/results/<run> /tmp/p7.jsonl
+node loadtest/scripts/analysis/analyze-run.mjs --run-dir loadtest/results/<run>
 ```
 
 The API URL is the dedicated metrics port (`METRICS_PORT`), not the public API
@@ -248,8 +248,8 @@ Collector files written **inside the VM** must be copied to the host first:
 
 ```bash
 scp ...:/home/ubuntu/tn-telemetry/*.jsonl /tmp/
-./loadtest/scripts/attach-telemetry.mjs --run-dir loadtest/results/<run> /tmp/*.jsonl
-./loadtest/scripts/run-verdict.mjs --run-dir loadtest/results/<run>
+./loadtest/scripts/telemetry/attach-telemetry.mjs --run-dir loadtest/results/<run> /tmp/*.jsonl
+./loadtest/scripts/analysis/run-verdict.mjs --run-dir loadtest/results/<run>
 ```
 
 `attach-telemetry.mjs` copies the files into `telemetry/`, summarizes them over
@@ -315,7 +315,7 @@ make loadtest-capacity TARGET=local RATE=20 DURATION=10m
 For the KVM/k3s experiment the API app uses
 `deploy/k8s/apps/api/overlays/vm-experiment` (digest-pinned image, explicit
 replica/CPU patch) and per-pod metrics are collected inside the VM with
-`loadtest/scripts/vm-metrics-scraper.sh`. The scraper also samples
+`loadtest/scripts/telemetry/vm-metrics-scraper.sh`. The scraper also samples
 `SHOW GLOBAL STATUS` from `mysql-0` every interval, so a run reports threads,
 qps, row-lock waits, buffer-pool hit ratio, max connections and restarts next to
 API pool waiting.
@@ -361,7 +361,7 @@ ssh hetzner 'sudo kubectl -n travelnest rollout status deploy/api --timeout=5m'
 ssh hetzner 'sudo kubectl -n argocd get application travelnest-api'
 
 # 2. Record the OBSERVED deployment; every run in the matrix gets it.
-export DEPLOYMENT_JSON="$(./loadtest/scripts/observe-deployment.mjs --target prod --json)"
+export DEPLOYMENT_JSON="$(./loadtest/scripts/telemetry/observe-deployment.mjs --target prod --json)"
 
 # 3. Measure the shared ladder (stops at the first failing rate).
 make loadtest-matrix TARGET=prod VARIANT=A \
@@ -369,7 +369,7 @@ make loadtest-matrix TARGET=prod VARIANT=A \
   ARGS="--remote"
 
 # 4. Confirm traffic reached every replica in each run window.
-node loadtest/scripts/check-traffic-spread.mjs --run-dir loadtest/results/<run-id>
+node loadtest/scripts/telemetry/check-traffic-spread.mjs --run-dir loadtest/results/<run-id>
 
 # 5. Revert the patch before starting the next variant.
 ```
@@ -578,7 +578,7 @@ make loadtest-hold-scan COUNT=3 ENV_FILE=/tmp/isolated.env
 flags through to the child. For a mixed browsing + hold run:
 
 ```bash
-BASE_URL=http://localhost:3200 node loadtest/scripts/run-mixed.mjs \
+BASE_URL=http://localhost:3200 node loadtest/scripts/run/run-mixed.mjs \
   --target local --browsing-rate 40 --browsing-duration 3m \
   --hold-expiry-fixture ... --count 500 --base-url http://localhost:3200 \
   --mysql-env-file /tmp/isolated.env --parent-id p4-mixed-500
@@ -627,10 +627,10 @@ the API/worker. They only exist on the simulator process.
 ### Faults and mixed workloads
 
 ```bash
-node loadtest/scripts/record-fault.mjs --run-dir results/<id> \
+node loadtest/scripts/telemetry/record-fault.mjs --run-dir results/<id> \
   --action "restart one api replica" --target deployment/api \
   --expected-impact "one replica unavailable for <60s"
-node loadtest/scripts/run-mixed.mjs --target local --browsing-rate 20 \
+node loadtest/scripts/run/run-mixed.mjs --target local --browsing-rate 20 \
   --browsing-duration 10m --hold-expiry-fixture ... --count 100
 ```
 
@@ -724,7 +724,7 @@ export KEYCLOAK_URL=https://keycloak.trestay.com
 export LOADTEST_USERNAME=loadtest@trestay.com
 export LOADTEST_PASSWORD=…                       # or prompt: read -rs LOADTEST_PASSWORD
 
-./loadtest/scripts/get-token.sh --verify         # prints the claims the API checks
+./loadtest/scripts/infra/get-token.sh --verify         # prints the claims the API checks
 ```
 
 Needs `{"email_verified": true, "aud": "travelnest-web", "azp": "travelnest-loadtest"}`.
@@ -1060,11 +1060,11 @@ the layer to suspect first** when overall p95 moves — it sits at 138 ms agains
 - A 5-minute funnel run creates ~20 bookings, a 10-minute one ~35. With
   `PAY_NOW` each one also writes `payments`, `transactions` and
   `ledger_entries`, and flips the booking to `confirmed`. Clean up with
-  [`scripts/cleanup-bookings.sql`](./scripts/cleanup-bookings.sql), which deletes
+  [`scripts/fixtures/cleanup-bookings.sql`](./scripts/fixtures/cleanup-bookings.sql), which deletes
   children before parents and is safe to re-run:
 
 ```bash
-scp loadtest/scripts/cleanup-bookings.sql hetzner:/tmp/cleanup.sql
+scp loadtest/scripts/fixtures/cleanup-bookings.sql hetzner:/tmp/cleanup.sql
 ssh hetzner 'sudo kubectl exec -i -n travelnest mysql-0 -- \
   sh -c '\''mysql -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -t < /dev/stdin'\'' < /tmp/cleanup.sql'
 ```
@@ -1090,36 +1090,36 @@ reused by later runs.
 | `loadtest/k6/booking-contention.js`               | competing holds/bookings/cancels for one fixture     |
 | `loadtest/k6/cancellation-refund.js`              | paid cancellation/refund workload                    |
 | `loadtest/provider-sim/`                          | durable lab payment provider + scenarios + journal   |
-| `loadtest/scripts/run-hold-expiry.mjs`            | hold producer, forced expiry and worker verification |
-| `loadtest/scripts/prepare-financial-fixtures.mjs` | paid bookings through the lab provider               |
-| `loadtest/scripts/run-refund.sh`                  | refund suite entry + independent verification        |
-| `loadtest/scripts/run-refund-cases.mjs`           | focused duplicate-cancellation case                  |
-| `loadtest/scripts/process-refund.mjs`             | one refund attempt for lease-race tests              |
-| `loadtest/scripts/prepare-payout-fixtures.mjs`    | verify owner/account prerequisites                   |
-| `loadtest/scripts/run-payout.mjs`                 | payout component benchmark + verification            |
-| `loadtest/scripts/run-mixed.mjs`                  | parent/child mixed workload orchestration            |
-| `loadtest/scripts/record-fault.mjs`               | explicit lab fault timeline                          |
-| `loadtest/scripts/local-telemetry-collector.sh`   | local API/worker/MySQL/Redis sampler                 |
-| `loadtest/scripts/analyze-run.mjs`                | `analysis.json` for one run                          |
-| `loadtest/scripts/analyze-matrix.mjs`             | per-rate repeat statistics                           |
+| `loadtest/scripts/run/run-hold-expiry.mjs`            | hold producer, forced expiry and worker verification |
+| `loadtest/scripts/fixtures/prepare-financial-fixtures.mjs` | paid bookings through the lab provider               |
+| `loadtest/scripts/run/run-refund.sh`                  | refund suite entry + independent verification        |
+| `loadtest/scripts/run/run-refund-cases.mjs`           | focused duplicate-cancellation case                  |
+| `loadtest/scripts/verify/process-refund.mjs`             | one refund attempt for lease-race tests              |
+| `loadtest/scripts/fixtures/prepare-payout-fixtures.mjs`    | verify owner/account prerequisites                   |
+| `loadtest/scripts/run/run-payout.mjs`                 | payout component benchmark + verification            |
+| `loadtest/scripts/run/run-mixed.mjs`                  | parent/child mixed workload orchestration            |
+| `loadtest/scripts/telemetry/record-fault.mjs`               | explicit lab fault timeline                          |
+| `loadtest/scripts/telemetry/local-telemetry-collector.sh`   | local API/worker/MySQL/Redis sampler                 |
+| `loadtest/scripts/analysis/analyze-run.mjs`                | `analysis.json` for one run                          |
+| `loadtest/scripts/analysis/analyze-matrix.mjs`             | per-rate repeat statistics                           |
 | `loadtest/scripts/run.sh`                         | resolve → manifest → k6 → phases → summary           |
-| `loadtest/scripts/run-contention.sh`              | fixture reset → k6 → verification                    |
-| `loadtest/scripts/prepare-fixtures.sh`            | local hotel/room/inventory + verified identities     |
-| `loadtest/scripts/expire-hold.mjs`                | force a fixture hold past expiry and wait            |
-| `loadtest/scripts/verify-bookings.mjs`            | read-only invariant reconciliation                   |
+| `loadtest/scripts/run/run-contention.sh`              | fixture reset → k6 → verification                    |
+| `loadtest/scripts/fixtures/prepare-fixtures.sh`            | local hotel/room/inventory + verified identities     |
+| `loadtest/scripts/fixtures/expire-hold.mjs`                | force a fixture hold past expiry and wait            |
+| `loadtest/scripts/verify/verify-bookings.mjs`            | read-only invariant reconciliation                   |
 | `loadtest/fixtures/`                              | fixture example, README, gitignored generated/       |
-| `loadtest/scripts/run-on-hetzner.sh`              | ephemeral create → run → collect → delete            |
-| `loadtest/scripts/run-matrix.sh`                  | warm-up + rate sweep + boundary repeats              |
-| `loadtest/scripts/resolve-experiment.mjs`         | one configuration contract (precedence, validation)  |
-| `loadtest/scripts/compare-results.mjs`            | comparability refusal + capacity boundary report     |
-| `loadtest/scripts/observe-deployment.mjs`         | read-only prod deployment → `DEPLOYMENT_JSON`        |
-| `loadtest/scripts/check-traffic-spread.mjs`       | per-replica traffic evidence from Grafana            |
+| `loadtest/scripts/infra/run-on-hetzner.sh`              | ephemeral create → run → collect → delete            |
+| `loadtest/scripts/run/run-matrix.sh`                  | warm-up + rate sweep + boundary repeats              |
+| `loadtest/scripts/run/resolve-experiment.mjs`         | one configuration contract (precedence, validation)  |
+| `loadtest/scripts/analysis/compare-results.mjs`            | comparability refusal + capacity boundary report     |
+| `loadtest/scripts/telemetry/observe-deployment.mjs`         | read-only prod deployment → `DEPLOYMENT_JSON`        |
+| `loadtest/scripts/telemetry/check-traffic-spread.mjs`       | per-replica traffic evidence from Grafana            |
 | `loadtest/experiments/prod-scaling-shared.json`   | A/B/C/D shared ladder for prod                       |
 | `loadtest/experiments/`                           | JSON matrix definitions                              |
 | `loadtest/reports/`                               | curated reports and the template                     |
 | `loadtest/results/`                               | per-run artifacts (gitignored)                       |
 | `loadtest/tests/`                                 | Node test runner suites                              |
-| `loadtest/scripts/get-token.sh`                   | Keycloak password grant + claim check                |
+| `loadtest/scripts/infra/get-token.sh`                   | Keycloak password grant + claim check                |
 | `loadtest/cloud-init.yaml`                        | generator bootstrap (Docker, jq, rsync, k6 image)    |
 | `deploy/k8s/monitoring/dashboards/`               | the three dashboard JSONs                            |
 | `deploy/k8s/monitoring/alerts/README.md`          | rule definitions and threshold provenance            |

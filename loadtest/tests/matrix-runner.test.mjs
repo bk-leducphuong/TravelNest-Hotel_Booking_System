@@ -74,7 +74,7 @@ test("the matrix runner confirms both sides of the first failing rate", () => {
   );
 
   execFileSync(
-    path.join(loadtest, "scripts", "run-matrix.sh"),
+    path.join(loadtest, "scripts", "run/run-matrix.sh"),
     ["--target", "local", "--experiment", experiment],
     { cwd: root, stdio: "pipe" },
   );

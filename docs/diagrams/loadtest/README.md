@@ -4,11 +4,11 @@ Architecture, component and run-lifecycle views of the TravelNest load-testing
 program, updated 2026-12-12. They describe the **lab** setup and harness; they
 are not a production deployment claim. Production capacity has not been run.
 
-| Diagram | Editable source | Rendered |
-| --- | --- | --- |
-| Lab architecture | [architecture.mmd](architecture.mmd) | [SVG](architecture.svg) · [PNG](architecture.png) |
-| Harness components | [components.mmd](components.mmd) | [SVG](components.svg) · [PNG](components.png) |
-| One run lifecycle | [run-lifecycle.mmd](run-lifecycle.mmd) | [SVG](run-lifecycle.svg) · [PNG](run-lifecycle.png) |
+| Diagram            | Editable source                        | Rendered                                            |
+| ------------------ | -------------------------------------- | --------------------------------------------------- |
+| Lab architecture   | [architecture.mmd](architecture.mmd)   | [SVG](architecture.svg) · [PNG](architecture.png)   |
+| Harness components | [components.mmd](components.mmd)       | [SVG](components.svg) · [PNG](components.png)       |
+| One run lifecycle  | [run-lifecycle.mmd](run-lifecycle.mmd) | [SVG](run-lifecycle.svg) · [PNG](run-lifecycle.png) |
 
 The one-page results are in [`../../../RESULTS.md`](../../../RESULTS.md);
 detailed evidence is under [`../../../loadtest/reports/`](../../../loadtest/reports/).
@@ -62,15 +62,15 @@ This is a **responsibility map**, not a call graph. Five layers:
 
 Key harness files:
 
-- `loadtest/scripts/run.sh`, `run-matrix.sh`, `run-mixed.mjs`
-- `loadtest/scripts/resolve-experiment.mjs`, `loadtest/lib/config.mjs`
+- `loadtest/scripts/run.sh`, `loadtest/scripts/run/run-matrix.sh`, `loadtest/scripts/run/run-mixed.mjs`
+- `loadtest/scripts/run/resolve-experiment.mjs`, `loadtest/lib/config/config.mjs`
 - `loadtest/k6/{read-path,booking-funnel,booking-contention,cancellation-refund}.js`
-- `loadtest/scripts/{run-hold-expiry,trigger-hold-scan,run-payout-cases}.mjs`
-- `loadtest/scripts/{prepare-fixtures,prepare-financial-fixtures,prepare-payout-fixtures,prepare-payout-batch-fixtures}.mjs`
+- `loadtest/scripts/run/{run-hold-expiry,run-payout-cases}.mjs`, `loadtest/scripts/verify/trigger-hold-scan.mjs`
+- `loadtest/scripts/fixtures/{prepare-fixtures,prepare-financial-fixtures,prepare-payout-fixtures,prepare-payout-batch-fixtures}.mjs`
 - `loadtest/provider-sim/`
-- `loadtest/scripts/{vm-metrics-scraper,vm-telemetry-collector,local-telemetry-collector}.sh`
-- `loadtest/lib/{verification,refund-verification,payout-verification,worker-analysis,provider-journal}.mjs`
-- `loadtest/scripts/{attach-telemetry,analysis,run-verdict}.mjs`
+- `loadtest/scripts/telemetry/{vm-metrics-scraper,vm-telemetry-collector,local-telemetry-collector}.sh`
+- `loadtest/lib/verify/{verification,refund-verification,payout-verification,worker-analysis,provider-journal}.mjs`
+- `loadtest/scripts/telemetry/attach-telemetry.mjs`, `loadtest/scripts/analysis/{analyze-run,run-verdict}.mjs`
 
 ## Run lifecycle
 

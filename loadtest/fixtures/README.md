@@ -5,7 +5,7 @@ verified guest identities, so every competitor hits the same inventory. That is
 what a fixture file describes.
 
 - `contention.example.json` — the shape, with no real secrets.
-- `generated/` — created by `scripts/prepare-fixtures.sh`, gitignored, mode 0600,
+- `generated/` — created by `scripts/fixtures/prepare-fixtures.sh`, gitignored, mode 0600,
   and it **does** contain generated identity passwords.
 
 ## Create one
@@ -13,7 +13,7 @@ what a fixture file describes.
 ```bash
 make loadtest-fixtures ROOMS=5 GUESTS=20
 # or explicitly:
-./loadtest/scripts/prepare-fixtures.sh --rooms 5 --guests 20 \
+./loadtest/scripts/fixtures/prepare-fixtures.sh --rooms 5 --guests 20 \
   --out loadtest/fixtures/generated/run.json
 ```
 
@@ -45,8 +45,8 @@ other's holds. The reset is scoped to the fixture hotel/room.
 ## Remove it
 
 ```bash
-./loadtest/scripts/cleanup.sh --fixture loadtest/fixtures/generated/run.json        # preview
-./loadtest/scripts/cleanup.sh --fixture loadtest/fixtures/generated/run.json --yes  # apply
+./loadtest/scripts/fixtures/cleanup.sh --fixture loadtest/fixtures/generated/run.json        # preview
+./loadtest/scripts/fixtures/cleanup.sh --fixture loadtest/fixtures/generated/run.json --yes  # apply
 ```
 
 Cleanup deletes only rows whose `hotel_id` is the fixture's, verifies the hotel
@@ -65,7 +65,7 @@ same convention the booking funnel already uses).
 | `duplicate-booking`, `cancellation-retry` | nothing beyond the local API and MySQL                |
 | `duplicate-payment-event` | `STRIPE_SECRET_KEY` (`sk_test_...`) and `STRIPE_WEBHOOK_SECRET` (`whsec_...`) |
 
-`hold-expiry` does not wait 15 minutes: `scripts/expire-hold.mjs` moves the
+`hold-expiry` does not wait 15 minutes: `scripts/fixtures/expire-hold.mjs` moves the
 prepared hold's `expires_at` into the past and then waits for the worker to
 release it. That is the same state a natural expiry produces, and the release
 still runs through the real worker path. If the hold is still active after

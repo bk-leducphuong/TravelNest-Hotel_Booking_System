@@ -57,4 +57,4 @@ test refund; no production key, simulator or live money was involved.
 ## Evidence
 
 - `loadtest/results/stripe-test-mode-20261211/summary.json`
-- Command: `LOADTEST_STRIPE_TEST_MODE=1 node loadtest/scripts/check-stripe-test-mode.mjs`
+- Command: `LOADTEST_STRIPE_TEST_MODE=1 node loadtest/scripts/verify/check-stripe-test-mode.mjs`

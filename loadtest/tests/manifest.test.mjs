@@ -16,7 +16,7 @@ const RUN_RECORD = path.join(
   REPO_ROOT,
   "loadtest",
   "scripts",
-  "run-record.mjs",
+  "run/run-record.mjs",
 );
 
 function config(runDir = "/tmp/run-x") {

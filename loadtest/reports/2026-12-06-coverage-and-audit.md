@@ -65,7 +65,7 @@ Telemetry coverage (what a report can use to explain a boundary):
 
 | Layer                                                      | Status                                                      |
 | ---------------------------------------------------------- | ----------------------------------------------------------- |
-| API per-pod `/metrics` (CPU, event loop, pool, histograms) | observed via `vm-metrics-scraper.sh` + `lib/vm-metrics.mjs` |
+| API per-pod `/metrics` (CPU, event loop, pool, histograms) | observed via `vm-metrics-scraper.sh` + `lib/telemetry/vm-metrics.mjs` |
 | Worker metrics                                             | not collected                                               |
 | MySQL (threads, buffer pool, I/O, restarts)                | hand-inspected during the D incident; not collected per run |
 | Redis                                                      | not collected                                               |
@@ -121,7 +121,7 @@ yet.
 
 ## Changes in this slice
 
-- `lib/environment.mjs` + `scripts/capture-environment.mjs`: observed
+- `lib/telemetry/environment.mjs` + `scripts/telemetry/capture-environment.mjs`: observed
   environment capture with per-source `observed`/`unavailable` status, declared
   vs observed mismatch reporting, and refusal to write secret-like fields.
 - `run.sh`: opt-in capture (`LOADTEST_CAPTURE_ENV=1`) that writes
@@ -136,7 +136,7 @@ yet.
 
 ## Second slice: separated verdicts
 
-`lib/verdict.mjs` + `scripts/run-verdict.mjs` produce `verdict.json` with four
+`lib/analysis/verdict.mjs` + `scripts/analysis/run-verdict.mjs` produce `verdict.json` with four
 independent verdicts and an overall status:
 
 | dimension   | source                                   | failure rule                                                                       |
@@ -173,7 +173,7 @@ contention run currently needs `run-verdict.mjs --run-dir ...` invoked explicitl
 
 ## Third slice: worker / MySQL / Redis / container telemetry
 
-`scripts/vm-telemetry-collector.sh` samples, every 5 s inside the VM:
+`scripts/telemetry/vm-telemetry-collector.sh` samples, every 5 s inside the VM:
 
 | source     | capture                                     | verified live                                                        |
 | ---------- | ------------------------------------------- | -------------------------------------------------------------------- |
@@ -182,7 +182,7 @@ contention run currently needs `run-verdict.mjs --run-dir ...` invoked explicitl
 | Redis      | `INFO`                                      | 16.3 MB, 62 clients                                                  |
 | containers | `kubectl top pods`                          | 12 pods, worst 21m CPU                                               |
 
-`lib/telemetry.mjs` converts counters to rates, detects MySQL restarts when
+`lib/telemetry/telemetry.mjs` converts counters to rates, detects MySQL restarts when
 `Uptime` goes backwards, keeps the worst gauge sample, and marks a source
 `unavailable` with a reason when it produced no samples or only errors. An
 absent queue metric is `null` ("metric absent"), not an empty queue.

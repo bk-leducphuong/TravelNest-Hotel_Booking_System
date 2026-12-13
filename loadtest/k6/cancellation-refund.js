@@ -6,7 +6,7 @@
  *   DELETE /bookings/:id { quoteId }
  *   poll GET /bookings/:id/refund until the refund obligation settles
  *
- * The fixture (scripts/prepare-financial-fixtures.mjs) holds only bookings that
+ * The fixture (scripts/fixtures/prepare-financial-fixtures.mjs) holds only bookings that
  * were paid through the controlled provider. A booking is used once; the
  * shared-iterations executor caps the run at the fixture size, so this measures
  * independent cancellations rather than duplicate-cancel replays.

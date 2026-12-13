@@ -8,7 +8,7 @@ import {
   parseWorkerMetrics,
   summarizeTelemetry,
   telemetryStatuses,
-} from "../lib/telemetry.mjs";
+} from "../lib/telemetry/telemetry.mjs";
 
 const workerBody = ({
   cpu = 10,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatSummaryConsole, normalizeSummary } from '../lib/summary.mjs';
+import { formatSummaryConsole, normalizeSummary } from '../lib/analysis/summary.mjs';
 import { BROWSING_ENDPOINTS } from '../lib/mix.mjs';
 
 /**

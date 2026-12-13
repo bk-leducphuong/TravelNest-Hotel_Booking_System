@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   summarizeHoldReleases,
   verifyHoldExpiry,
-} from "../lib/worker-analysis.mjs";
+} from "../lib/verify/worker-analysis.mjs";
 
 const due = (seconds) =>
   new Date(Date.UTC(2026, 11, 6, 10, 0, seconds)).toISOString();

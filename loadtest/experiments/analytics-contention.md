@@ -45,8 +45,8 @@ migrations and prior queues to settle, then apply the same warm-up each time.
 Capture a read-only observation before each run:
 
 ```bash
-node loadtest/scripts/observe-deployment.mjs --target local --kubernetes --require-ready --json
-node loadtest/scripts/observe-deployment.mjs --target local --kubernetes --require-ready --deployment worker --json
+node loadtest/scripts/telemetry/observe-deployment.mjs --target local --kubernetes --require-ready --json
+node loadtest/scripts/telemetry/observe-deployment.mjs --target local --kubernetes --require-ready --deployment worker --json
 ```
 
 `lab/run-soak.sh` performs these checks automatically. It records API and worker

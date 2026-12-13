@@ -88,7 +88,7 @@ function tempDir() {
 }
 
 test('the resolver prints a machine-readable, secret-free run description', () => {
-  const result = node([path.join(SCRIPTS, 'resolve-experiment.mjs'), '--local', '--smoke']);
+  const result = node([path.join(SCRIPTS, 'run/resolve-experiment.mjs'), '--local', '--smoke']);
   assert.equal(result.status, 0, result.stderr);
 
   const payload = JSON.parse(result.stdout);
@@ -113,7 +113,7 @@ test('secrets are never printed by the resolver or by --describe', () => {
   const credentialsFile = path.join(dir, 'credentials.json');
 
   const resolved = node(
-    [path.join(SCRIPTS, 'resolve-experiment.mjs'), '--local', '--credentials-file', credentialsFile],
+    [path.join(SCRIPTS, 'run/resolve-experiment.mjs'), '--local', '--credentials-file', credentialsFile],
     { env }
   );
   assert.equal(resolved.status, 0, resolved.stderr);
@@ -130,7 +130,7 @@ test('secrets are never printed by the resolver or by --describe', () => {
   assert.equal(credentials.stripeKey, 'sk_test_secret_value');
   assert.equal((statSync(credentialsFile).mode & 0o777).toString(8), '600');
 
-  const described = node([path.join(SCRIPTS, 'resolve-experiment.mjs'), '--local', '--describe'], { env });
+  const described = node([path.join(SCRIPTS, 'run/resolve-experiment.mjs'), '--local', '--describe'], { env });
   assert.equal(described.status, 0, described.stderr);
   assert.match(described.stdout, /dry run: nothing was started/);
   for (const secret of Object.values(env)) {
@@ -149,7 +149,7 @@ test('the prod fallback maps RATE_LIMIT_BYPASS_TOKEN to BYPASS_TOKEN', () => {
 
   const result = node(
     [
-      path.join(SCRIPTS, 'resolve-experiment.mjs'),
+      path.join(SCRIPTS, 'run/resolve-experiment.mjs'),
       '--target',
       'prod',
       '--profile',
@@ -182,7 +182,7 @@ test('an exported BYPASS_TOKEN still wins over the prod fallback', () => {
 
   const result = node(
     [
-      path.join(SCRIPTS, 'resolve-experiment.mjs'),
+      path.join(SCRIPTS, 'run/resolve-experiment.mjs'),
       '--target',
       'prod',
       '--profile',
@@ -203,19 +203,19 @@ test('an exported BYPASS_TOKEN still wins over the prod fallback', () => {
 });
 
 test('an invalid configuration exits 2 before any network activity', () => {
-  const noTarget = node([path.join(SCRIPTS, 'resolve-experiment.mjs'), '--profile', 'capacity', '--rate', '5']);
+  const noTarget = node([path.join(SCRIPTS, 'run/resolve-experiment.mjs'), '--profile', 'capacity', '--rate', '5']);
   assert.equal(noTarget.status, 2);
   const payload = JSON.parse(noTarget.stdout);
   assert.equal(payload.ok, false);
   assert.ok(payload.errors.some((error) => error.code === 'target-required'));
 
-  const unknownFlag = node([path.join(SCRIPTS, 'resolve-experiment.mjs'), '--local', '--nope']);
+  const unknownFlag = node([path.join(SCRIPTS, 'run/resolve-experiment.mjs'), '--local', '--nope']);
   assert.equal(unknownFlag.status, 2);
 });
 
 test('staging refuses to fall back to production', () => {
   const result = node([
-    path.join(SCRIPTS, 'resolve-experiment.mjs'),
+    path.join(SCRIPTS, 'run/resolve-experiment.mjs'),
     '--target',
     'staging',
     '--profile',
@@ -258,13 +258,13 @@ test('run-record writes a manifest and finalizes it', () => {
   const dir = tempDir();
   const runDir = path.join(dir, 'read-baseline-test');
 
-  const resolved = node([path.join(SCRIPTS, 'resolve-experiment.mjs'), '--local', '--run-id', 'read-baseline-test']);
+  const resolved = node([path.join(SCRIPTS, 'run/resolve-experiment.mjs'), '--local', '--run-id', 'read-baseline-test']);
   assert.equal(resolved.status, 0, resolved.stderr);
   const configFile = path.join(dir, 'config.json');
   writeFileSync(configFile, JSON.stringify(JSON.parse(resolved.stdout).config));
 
   const begin = node([
-    path.join(SCRIPTS, 'run-record.mjs'),
+    path.join(SCRIPTS, 'run/run-record.mjs'),
     'begin',
     '--run-dir',
     runDir,
@@ -286,7 +286,7 @@ test('run-record writes a manifest and finalizes it', () => {
   assert.equal(manifest.secrets.bypassToken, false);
 
   const update = node([
-    path.join(SCRIPTS, 'run-record.mjs'),
+    path.join(SCRIPTS, 'run/run-record.mjs'),
     'update',
     '--run-dir',
     runDir,
@@ -296,7 +296,7 @@ test('run-record writes a manifest and finalizes it', () => {
   assert.equal(update.status, 0, update.stderr);
 
   const finish = node([
-    path.join(SCRIPTS, 'run-record.mjs'),
+    path.join(SCRIPTS, 'run/run-record.mjs'),
     'finish',
     '--run-dir',
     runDir,
@@ -362,11 +362,11 @@ test('compare-results refuses incomparable runs unless overridden', () => {
   writeRun(a, { runId: 'run-a', rate: 10 });
   writeRun(b, { runId: 'run-b', rate: 20, target: 'staging' });
 
-  const refused = node([path.join(SCRIPTS, 'compare-results.mjs'), a, b]);
+  const refused = node([path.join(SCRIPTS, 'analysis/compare-results.mjs'), a, b]);
   assert.equal(refused.status, 1);
   assert.match(refused.stdout, /NOT COMPARABLE/);
 
-  const overridden = node([path.join(SCRIPTS, 'compare-results.mjs'), '--override', a, b]);
+  const overridden = node([path.join(SCRIPTS, 'analysis/compare-results.mjs'), '--override', a, b]);
   assert.equal(overridden.status, 0);
   assert.match(overridden.stdout, /OVERRIDE/);
 });
@@ -376,7 +376,7 @@ test('fixture preparation has a side-effect-free dry run', () => {
   const out = path.join(dir, 'fixture.json');
 
   const result = node([
-    path.join(SCRIPTS, 'prepare-fixtures.mjs'),
+    path.join(SCRIPTS, 'fixtures/prepare-fixtures.mjs'),
     '--out',
     out,
     '--rooms',
@@ -395,7 +395,7 @@ test('fixture preparation has a side-effect-free dry run', () => {
 
 test('the committed capacity experiment validates', () => {
   const result = node([
-    path.join(SCRIPTS, 'validate-experiment.mjs'),
+    path.join(SCRIPTS, 'run/validate-experiment.mjs'),
     path.join(LOADTEST_DIR, 'experiments/capacity.json'),
   ]);
   assert.equal(result.status, 0, result.stderr);
@@ -409,7 +409,7 @@ test('an invalid experiment is rejected', () => {
   const file = path.join(dir, 'bad.json');
   writeFileSync(file, JSON.stringify({ schemaVersion: 1, name: 'x', suite: 'read', profile: 'capacity', target: 'local', rates: [] }));
 
-  const result = node([path.join(SCRIPTS, 'validate-experiment.mjs'), file]);
+  const result = node([path.join(SCRIPTS, 'run/validate-experiment.mjs'), file]);
   assert.equal(result.status, 2);
   assert.match(result.stderr, /rates/);
 });
@@ -417,12 +417,12 @@ test('an invalid experiment is rejected', () => {
 test('every modified shell script parses', () => {
   for (const script of [
     'run.sh',
-    'run-on-hetzner.sh',
-    'run-matrix.sh',
-    'run-contention.sh',
-    'prepare-fixtures.sh',
-    'get-token.sh',
-    'cleanup.sh',
+    'infra/run-on-hetzner.sh',
+    'run/run-matrix.sh',
+    'run/run-contention.sh',
+    'fixtures/prepare-fixtures.sh',
+    'infra/get-token.sh',
+    'fixtures/cleanup.sh',
   ]) {
     const result = bash(['-n', path.join(SCRIPTS, script)]);
     assert.equal(result.status, 0, `${script}: ${result.stderr}`);

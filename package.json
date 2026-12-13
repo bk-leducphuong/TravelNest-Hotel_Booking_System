@@ -26,6 +26,7 @@
     "lint:fix": "yarn workspaces foreach -A run lint:fix",
     "format": "yarn workspaces foreach -A run format",
     "test": "yarn workspaces foreach -A run test",
+    "test:loadtest": "node --test loadtest/tests/*.test.mjs",
     "clean": "yarn workspaces foreach -A exec rm -rf node_modules && rm -rf node_modules",
     "clean:build": "rm -rf client/dist admin-client/.output superadmin-client/.output",
     "db:migrate": "yarn workspace @travelnest/server migrate",

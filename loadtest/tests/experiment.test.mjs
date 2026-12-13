@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { plannedRuns, validateExperiment } from "../lib/experiment.mjs";
+import { plannedRuns, validateExperiment } from "../lib/config/experiment.mjs";
 
 const LOADTEST_ROOT = path.resolve(import.meta.dirname, "..");
 

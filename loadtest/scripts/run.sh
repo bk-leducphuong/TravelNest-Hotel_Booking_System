@@ -14,7 +14,7 @@
 #   ./loadtest/scripts/run.sh --target local --profile capacity --rate 20 --dry-run
 #
 # Configuration precedence: flags > exported environment > .env.<target> >
-# .env > defaults. The resolver (`scripts/resolve-experiment.mjs`) implements it;
+# .env > defaults. The resolver (`scripts/run/resolve-experiment.mjs`) implements it;
 # this script only consumes its JSON, so `make X=1` and `run.sh --x 1` agree.
 #
 # Exit status is k6's: 0 pass, 99 failed threshold, 108 aborted. It is preserved
@@ -27,7 +27,7 @@ LOADTEST_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 for arg in "$@"; do
   case "${arg}" in
-    -h | --help) exec node "${SCRIPT_DIR}/resolve-experiment.mjs" --help ;;
+    -h | --help) exec node "${SCRIPT_DIR}/run/resolve-experiment.mjs" --help ;;
   esac
 done
 
@@ -39,10 +39,10 @@ creds_file="${tmp_dir}/credentials.json"
 trap 'rm -rf "${tmp_dir}"' EXIT
 
 # Resolve + validate before anything touches the network. A failure here exits 2.
-resolved="$(node "${SCRIPT_DIR}/resolve-experiment.mjs" "$@" --credentials-file "${creds_file}")"
+resolved="$(node "${SCRIPT_DIR}/run/resolve-experiment.mjs" "$@" --credentials-file "${creds_file}")"
 
 if [[ "$(jqget '.config.dryRun')" == "true" ]]; then
-  node "${SCRIPT_DIR}/resolve-experiment.mjs" --describe "$@"
+  node "${SCRIPT_DIR}/run/resolve-experiment.mjs" --describe "$@"
   exit 0
 fi
 
@@ -77,15 +77,15 @@ keycloak_url="$(creds '.keycloakUrl')"
 # Remote runs own their own manifest (they know the generator details) and reuse
 # the resolved configuration through the same resolver.
 if [[ "${suite}" == "contention" ]]; then
-  exec "${SCRIPT_DIR}/run-contention.sh" "$@"
+  exec "${SCRIPT_DIR}/run/run-contention.sh" "$@"
 fi
 
 if [[ "${suite}" == "refund" ]]; then
-  exec "${SCRIPT_DIR}/run-refund.sh" "$@"
+  exec "${SCRIPT_DIR}/run/run-refund.sh" "$@"
 fi
 
 if [[ "${generator}" == "hetzner" ]]; then
-  exec "${SCRIPT_DIR}/run-on-hetzner.sh" "$@"
+  exec "${SCRIPT_DIR}/infra/run-on-hetzner.sh" "$@"
 fi
 
 if [[ "${suite}" == "funnel" ]]; then
@@ -99,7 +99,7 @@ if [[ "${suite}" == "funnel" ]]; then
     auth_token="$(
       KEYCLOAK_URL="${keycloak_url}" KEYCLOAK_REALM="${realm}" CLIENT_ID="${client_id}" \
         LOADTEST_USERNAME="${username}" LOADTEST_PASSWORD="${password}" \
-        "${SCRIPT_DIR}/get-token.sh"
+        "${SCRIPT_DIR}/infra/get-token.sh"
     )"
   fi
 fi
@@ -146,7 +146,7 @@ if [[ -n "${LOADTEST_GENERATOR_JSON:-}" ]]; then
   record_args+=(--generator-json "${LOADTEST_GENERATOR_JSON}")
 fi
 printf '%s' "${resolved}" | jq -c '.config' |
-  node "${SCRIPT_DIR}/run-record.mjs" "${record_args[@]}" >/dev/null
+  node "${SCRIPT_DIR}/run/run-record.mjs" "${record_args[@]}" >/dev/null
 
 # Verified deployment state (replicas, limits, image digest, git SHA) for scaling
 # comparisons: DEPLOYMENT_JSON='{"verified":true,"replicas":1,...}'.
@@ -155,7 +155,7 @@ if [[ -n "${DEPLOYMENT_JSON:-}" ]]; then
     printf 'DEPLOYMENT_JSON is not valid JSON\n' >&2
     exit 2
   fi
-  node "${SCRIPT_DIR}/run-record.mjs" update --run-dir "${result_dir}" \
+  node "${SCRIPT_DIR}/run/run-record.mjs" update --run-dir "${result_dir}" \
     --patch-json "{\"deployment\": ${DEPLOYMENT_JSON}}" >/dev/null
 fi
 
@@ -179,7 +179,7 @@ if [[ "${LOADTEST_CAPTURE_ENV:-0}" == "1" ]]; then
   if [[ -n "${LOADTEST_TELEMETRY_JSON:-}" ]]; then
     capture_args+=(--telemetry "${LOADTEST_TELEMETRY_JSON}")
   fi
-  if node "${SCRIPT_DIR}/capture-environment.mjs" "${capture_args[@]}"; then
+  if node "${SCRIPT_DIR}/telemetry/capture-environment.mjs" "${capture_args[@]}"; then
     :
   else
     printf 'warning: environment capture failed; the run continues without it\n' >&2
@@ -227,7 +227,7 @@ cleanup() {
     local outcome="failed"
     [[ ${status} -eq 130 || ${status} -eq 143 ]] && outcome="interrupted"
     [[ ${status} -eq 2 ]] && outcome="aborted"
-    node "${SCRIPT_DIR}/run-record.mjs" finish --run-dir "${result_dir}" \
+    node "${SCRIPT_DIR}/run/run-record.mjs" finish --run-dir "${result_dir}" \
       --status "${outcome}" --exit-code "${status}" >/dev/null
   fi
   rm -rf "${tmp_dir}"
@@ -242,7 +242,7 @@ trap 'exit 130' INT TERM
 generator_sampler_pid=""
 generator_sampler_stop="${tmp_dir}/generator.stop"
 if [[ "${LOADTEST_GENERATOR_SAMPLE:-0}" == "1" ]]; then
-  bash "${SCRIPT_DIR}/generator-sampler.sh" --out "${result_dir}/generator.jsonl" \
+  bash "${SCRIPT_DIR}/telemetry/generator-sampler.sh" --out "${result_dir}/generator.jsonl" \
     --container "${k6_container}" --interval "${LOADTEST_GENERATOR_INTERVAL:-2}" \
     --stop-file "${generator_sampler_stop}" >/dev/null 2>&1 &
   generator_sampler_pid=$!
@@ -255,7 +255,7 @@ set -e
 
 # Phase markers (soak/spike/recovery) become a first-class artifact. Profiles
 # without markers simply produce an empty list.
-node "${SCRIPT_DIR}/extract-phases.mjs" --console "${result_dir}/console.log" \
+node "${SCRIPT_DIR}/analysis/extract-phases.mjs" --console "${result_dir}/console.log" \
   --out "${result_dir}/phases.json" >/dev/null || true
 
 if [[ -n "${generator_sampler_pid}" ]]; then
@@ -271,7 +271,7 @@ fi
 # contain a space.
 if [[ -n "${LOADTEST_TELEMETRY_JSONL:-}" ]]; then
   read -r -a telemetry_files <<<"${LOADTEST_TELEMETRY_JSONL}"
-  if node "${SCRIPT_DIR}/attach-telemetry.mjs" --run-dir "${result_dir}" \
+  if node "${SCRIPT_DIR}/telemetry/attach-telemetry.mjs" --run-dir "${result_dir}" \
     "${telemetry_files[@]}" >/dev/null; then
     :
   else
@@ -282,14 +282,14 @@ fi
 # Close the manifest window first so the analysis can use finishedAt; the
 # artifact updates below only add links and never change the status.
 finished="true"
-node "${SCRIPT_DIR}/run-record.mjs" finish --run-dir "${result_dir}" \
+node "${SCRIPT_DIR}/run/run-record.mjs" finish --run-dir "${result_dir}" \
   --status "$([[ ${status} -eq 0 ]] && echo completed || echo failed)" \
   --exit-code "${status}" >/dev/null
 
 # Derived evidence: steady-state window, per-interval API series, repeat
 # statistics and recovery timing. Missing inputs are recorded as unavailable;
 # this never changes the k6 exit status.
-node "${SCRIPT_DIR}/analyze-run.mjs" --run-dir "${result_dir}" >/dev/null 2>&1 || {
+node "${SCRIPT_DIR}/analysis/analyze-run.mjs" --run-dir "${result_dir}" >/dev/null 2>&1 || {
   printf 'warning: analysis.json was not written\n' >&2
 }
 
@@ -297,7 +297,7 @@ node "${SCRIPT_DIR}/analyze-run.mjs" --run-dir "${result_dir}" >/dev/null 2>&1 |
 # verification.json, environment from environment.json, evidence from the
 # telemetry status. Missing artifacts are classified, and a failure here never
 # changes the k6 exit status.
-node "${SCRIPT_DIR}/run-verdict.mjs" --run-dir "${result_dir}" >/dev/null 2>&1 || {
+node "${SCRIPT_DIR}/analysis/run-verdict.mjs" --run-dir "${result_dir}" >/dev/null 2>&1 || {
   printf 'warning: verdict.json was not written\n' >&2
 }
 
