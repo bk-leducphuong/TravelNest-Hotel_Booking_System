@@ -58,7 +58,13 @@ function getUtcDateFromZonedParts(parts, timezone) {
 }
 
 function getHotelCheckInDateTime(checkInDate, checkInTime = '14:00:00', timezone = 'UTC') {
-  const [year, month, day] = String(checkInDate).split('-').map(Number);
+  // Joi.date() parses ISO date strings into Date objects. A Date represents the
+  // same calendar day at UTC midnight, so use its UTC parts rather than
+  // stringifying it (which yields an unparsable locale string).
+  const [year, month, day] =
+    checkInDate instanceof Date
+      ? [checkInDate.getUTCFullYear(), checkInDate.getUTCMonth() + 1, checkInDate.getUTCDate()]
+      : String(checkInDate).split('-').map(Number);
   const [hour, minute, second] = String(checkInTime || '14:00:00')
     .split(':')
     .map(Number);

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   canProcessPayout,
   isAccountPayoutReady,
+  isPayoutNotification,
   onboardingStatusTagType,
   payoutStatusTagType,
   payoutTransitions,
@@ -68,6 +69,21 @@ describe("payout helpers", () => {
       expect(isAccountPayoutReady({ payouts_enabled: true, onboarding_status: "completed" })).toBe(true);
       expect(isAccountPayoutReady({ payouts_enabled: true, onboarding_status: "pending" })).toBe(false);
       expect(isAccountPayoutReady(null)).toBe(false);
+    });
+  });
+
+  describe("isPayoutNotification", () => {
+    it("matches only terminal payout notifications", () => {
+      expect(
+        isPayoutNotification({ notification_type: "payout_completed" })
+      ).toBe(true);
+      expect(isPayoutNotification({ notification_type: "payout_failed" })).toBe(
+        true
+      );
+      expect(
+        isPayoutNotification({ notification_type: "booking_confirmed" })
+      ).toBe(false);
+      expect(isPayoutNotification(null)).toBe(false);
     });
   });
 });

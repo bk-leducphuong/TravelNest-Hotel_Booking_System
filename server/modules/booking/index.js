@@ -14,6 +14,7 @@ const { createBookingFromHold } = require('./services/createBookingFromHold');
 const { previewPromotion } = require('./services/previewPromotion');
 const { createPaymentIntentForBooking } = require('./services/createPaymentIntentForBooking');
 const { expirePendingBookings } = require('./services/expiry/expirePendingBookings');
+const { publishBookingCreated } = require('./services/booking-events');
 
 /**
  * Booking module - public interface.
@@ -79,6 +80,9 @@ module.exports = {
   createBookingFromHold,
   previewPromotion,
   createPaymentIntentForBooking,
+
+  // Realtime hint for property consoles (best-effort; notifications are durable).
+  publishBookingCreated,
 
   // Background expiry (worker entrypoint).
   expirePendingBookings,

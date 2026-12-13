@@ -15,6 +15,7 @@ jest.mock('@modules/inventory', () => ({
   holdRooms: jest.fn(),
   releaseHoldRooms: jest.fn(),
   getInventoryForDateRange: jest.fn(),
+  publishAvailabilityChangedAfterCommit: jest.fn(),
 }));
 jest.mock('@modules/promotion', () => ({
   resolveQuotePromotion: jest.fn(async () => ({
@@ -116,6 +117,10 @@ describe('HoldService', () => {
       });
       expect(holdRepository.create).toHaveBeenCalled();
       expect(inventoryService.holdRooms).toHaveBeenCalled();
+      expect(inventoryService.publishAvailabilityChangedAfterCommit).toHaveBeenCalledWith(
+        mockTransaction,
+        expect.objectContaining({ reason: 'hold_created' })
+      );
       expect(mockTransaction.commit).toHaveBeenCalled();
       expect(result).toHaveProperty('holdId', mockResponse.holdId);
       expect(result).toHaveProperty('checkInDate', payload.checkInDate);

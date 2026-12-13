@@ -63,6 +63,12 @@ async function expireBookingIfDue(bookingId) {
         },
         { transaction }
       );
+      inventoryModule.publishAvailabilityChangedAfterCommit(transaction, {
+        hotelId: bookingData.hotel_id,
+        roomIds: bookingRooms.map((room) => room.room_id),
+        dates: [bookingData.check_in_date, bookingData.check_out_date],
+        reason: 'booking_expired',
+      });
     }
 
     await bookingRepository.update(

@@ -6,6 +6,7 @@ const transactionRepository = require('../../repositories/transaction.repository
 const paymentRepository = require('../../repositories/payment.repository');
 
 const { fromMinorUnits } = require('../../rules/money');
+const { publishBookingUpdated } = require('../booking-updates');
 
 /**
  * Handle a `payment_intent.payment_failed` webhook. Idempotent.
@@ -25,7 +26,10 @@ async function handlePaymentFailed(context) {
 
   logger.info('Processing payment failed', { paymentIntentId });
 
-  return sequelize.transaction(async (transaction) => {
+  let bookingId = context.bookingId || null;
+  let bookingStatus = 'pending_payment';
+
+  const result = await sequelize.transaction(async (transaction) => {
     const options = { transaction, lock: transaction.LOCK.UPDATE };
     let existing = transactionId
       ? await transactionRepository.findById(transactionId, options)
@@ -88,8 +92,10 @@ async function handlePaymentFailed(context) {
       // failure: the guest can retry until the payment window closes. Only
       // legacy/non-pending bookings keep the old terminal status.
       const bookings = await bookingModule.getBookingsByCode(bookingCode, options);
+      bookingId = bookingId || bookings[0]?.id || null;
       const stillPayable = bookings.some((booking) => booking.status === 'pending_payment');
       if (!stillPayable && bookings.some((booking) => booking.status === 'pending')) {
+        bookingStatus = 'payment_failed';
         await bookingModule.updateBookingsByCode(
           bookingCode,
           {
@@ -117,6 +123,19 @@ async function handlePaymentFailed(context) {
 
     return { success: true };
   });
+
+  if (!result.alreadyProcessed) {
+    await publishBookingUpdated({
+      bookingId,
+      buyerId,
+      bookingCode: bookingCode || null,
+      status: bookingStatus,
+      paymentStatus: 'failed',
+      eventId: `booking-updated-payment-failed-${paymentIntentId || bookingCode}`,
+    });
+  }
+
+  return result;
 }
 
 module.exports = { handlePaymentFailed };

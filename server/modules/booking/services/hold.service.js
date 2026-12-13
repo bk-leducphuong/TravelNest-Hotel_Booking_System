@@ -9,6 +9,15 @@ const pricingService = require('./pricing.service');
 /** Default hold duration in minutes (e.g. time to complete payment) */
 const HOLD_DURATION_MINUTES = 15;
 
+function publishHoldAvailability(transaction, hold, rooms, reason) {
+  return inventoryModule.publishAvailabilityChangedAfterCommit(transaction, {
+    hotelId: hold.hotel_id || hold.hotelId,
+    roomIds: (rooms || []).map((room) => room.room_id || room.roomId),
+    dates: [hold.check_in_date || hold.checkInDate, hold.check_out_date || hold.checkOutDate],
+    reason,
+  });
+}
+
 /**
  * Hold Service
  * Creates temporary room holds during checkout; releases on cancel or expiry
@@ -116,6 +125,8 @@ class HoldService {
         },
         { transaction }
       );
+
+      publishHoldAvailability(transaction, hold, holdRooms, 'hold_created');
 
       await transaction.commit();
 
@@ -251,6 +262,8 @@ class HoldService {
         { transaction }
       );
 
+      publishHoldAvailability(transaction, hold, hold.holdRooms, 'hold_released');
+
       await holdRepository.updateStatus(
         holdId,
         {
@@ -307,6 +320,8 @@ class HoldService {
         },
         { transaction }
       );
+
+      publishHoldAvailability(transaction, hold, hold.holdRooms, 'hold_expired');
 
       const expiredAt = new Date();
 

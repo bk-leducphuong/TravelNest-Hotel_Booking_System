@@ -1,6 +1,7 @@
 <script>
   import FeedbackMessage from '@/components/common/FeedbackMessage.vue';
   import { BookingService } from '@/services/booking.service';
+  import { getUserSocket } from '@/services/userSocket';
   import { normalizeBooking, guestMoney, promotionBadgeDescriptor, promotionDisplayName } from '@/utils/guestPresentation';
   import { stayNights, formatStayDate } from '@/utils/stay';
   import { formatDateTime as formatDateTimeValue } from '@/utils/datetime';
@@ -12,7 +13,15 @@
     components: { MediaImage, FeedbackMessage, RefundTracker },
     props: { code: { type: String, default: '' } },
     data() {
-      return { booking: null, loading: false, failure: '', version: 0 };
+      return {
+        booking: null,
+        loading: false,
+        failure: '',
+        version: 0,
+        socket: null,
+        fallbackTimer: null,
+        fallbackStartedAt: 0,
+      };
     },
     computed: {
       cancellable() {
@@ -40,8 +49,12 @@
         },
       },
     },
+    async mounted() {
+      await this.connectRealtime();
+    },
     beforeUnmount() {
       this.version++;
+      this.disconnectRealtime();
     },
     methods: {
       guestMoney,
@@ -59,11 +72,70 @@
       printBooking() {
         window.print();
       },
-      async load() {
+      async connectRealtime() {
+        try {
+          const socket = await getUserSocket();
+          this.socket = socket;
+          socket.on('booking:updated', this.handleBookingUpdated);
+          socket.on('connect', this.handleSocketReconnect);
+        } catch {
+          this.socket = null;
+        }
+      },
+      disconnectRealtime() {
+        this.stopFallbackPolling();
+        if (!this.socket) return;
+        this.socket.off('booking:updated', this.handleBookingUpdated);
+        this.socket.off('connect', this.handleSocketReconnect);
+        this.socket = null;
+      },
+      handleSocketReconnect() {
+        if (this.booking) this.load({ silent: true });
+      },
+      handleBookingUpdated(payload) {
+        if (!payload) return;
+        const currentId = this.booking?.id == null ? null : String(this.booking.id);
+        const matchesId =
+          payload.bookingId != null && currentId && String(payload.bookingId) === currentId;
+        const matchesCode =
+          payload.bookingCode &&
+          (payload.bookingCode === this.booking?.booking_code || payload.bookingCode === this.code);
+        if (matchesId || matchesCode) this.load({ silent: true });
+      },
+      startFallbackPolling() {
+        const pending = ['pending_payment', 'payment_failed'].includes(this.booking?.status);
+        if (!pending) {
+          this.stopFallbackPolling();
+          return;
+        }
+        if (this.fallbackTimer) return;
+        this.fallbackStartedAt = Date.now();
+        this.fallbackTimer = setInterval(() => {
+          const elapsed = Date.now() - this.fallbackStartedAt;
+          if (
+            elapsed > 30000 ||
+            !['pending_payment', 'payment_failed'].includes(this.booking?.status)
+          ) {
+            this.stopFallbackPolling();
+            return;
+          }
+          this.load({ silent: true });
+        }, 5000);
+      },
+      stopFallbackPolling() {
+        if (this.fallbackTimer) {
+          clearInterval(this.fallbackTimer);
+          this.fallbackTimer = null;
+        }
+      },
+      async load({ silent = false } = {}) {
         const version = ++this.version;
-        this.booking = null;
-        this.failure = '';
-        this.loading = true;
+        if (!silent) {
+          this.stopFallbackPolling();
+          this.booking = null;
+          this.failure = '';
+          this.loading = true;
+        }
         if (!this.code) {
           this.failure = 'guest.bookingNotFound';
           this.loading = false;
@@ -73,9 +145,14 @@
           const response = await BookingService.getBookingByCode(this.code);
           if (version !== this.version) return;
           this.booking = normalizeBooking(response?.data);
-          if (!this.booking?.booking_code) this.failure = 'guest.bookingNotFound';
+          if (!this.booking?.booking_code) {
+            if (!silent) this.failure = 'guest.bookingNotFound';
+          } else {
+            this.failure = '';
+            this.startFallbackPolling();
+          }
         } catch (error) {
-          if (version !== this.version) return;
+          if (version !== this.version || silent) return;
           const status = error.response?.status;
           this.failure =
             status === 404
@@ -182,7 +259,9 @@
               </dd>
             </div>
             <div class="record-discount">
-              <dt>{{ $t('guest.checkout.discount', { name: promotionLabel(booking.promotion) }) }}</dt>
+              <dt>
+                {{ $t('guest.checkout.discount', { name: promotionLabel(booking.promotion) }) }}
+              </dt>
               <dd>−{{ guestMoney(booking.discountAmount, booking.currency, $i18n.locale) }}</dd>
             </div>
           </dl>

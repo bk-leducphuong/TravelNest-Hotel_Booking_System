@@ -15,11 +15,16 @@ jest.mock('@modules/booking/repositories/booking.repository', () => ({
 }));
 jest.mock('@modules/booking/services/hold.service', () => ({ releaseHold: jest.fn() }));
 jest.mock('@modules/booking/services/pricing.service', () => ({ quote: jest.fn() }));
-jest.mock('@modules/inventory', () => ({ reserveRooms: jest.fn() }));
+jest.mock('@modules/inventory', () => ({
+  reserveRooms: jest.fn(),
+  publishAvailabilityChangedAfterCommit: jest.fn(),
+}));
 jest.mock('@modules/promotion', () => ({
   reservePromotion: jest.fn(),
   redeemPromotion: jest.fn(),
 }));
+jest.mock('@modules/notification', () => ({ recordDomainEvent: jest.fn() }));
+jest.mock('@modules/booking/services/booking-events', () => ({ publishBookingCreated: jest.fn() }));
 jest.mock('@platform/database/connection', () => ({ transaction: jest.fn() }));
 jest.mock('@modules/booking/rules/booking-code', () => ({ generateBookingCode: () => 'CODE1' }));
 
@@ -30,6 +35,8 @@ const bookingRepository = require('@modules/booking/repositories/booking.reposit
 const holdService = require('@modules/booking/services/hold.service');
 const pricingService = require('@modules/booking/services/pricing.service');
 const inventoryModule = require('@modules/inventory');
+const notificationModule = require('@modules/notification');
+const { publishBookingCreated } = require('@modules/booking/services/booking-events');
 const sequelize = require('@platform/database/connection');
 const { hashRequest } = require('@modules/booking/rules/request-hash');
 const { createBookingFromHold } = require('@modules/booking/services/createBookingFromHold');
@@ -257,6 +264,8 @@ describe('booking/services/createBookingFromHold', () => {
       { transaction: {} }
     );
     expect(paymentModule.failIdempotencyRecord).not.toHaveBeenCalled();
+    expect(notificationModule.recordDomainEvent).not.toHaveBeenCalled();
+    expect(publishBookingCreated).not.toHaveBeenCalled();
   });
 
   it('confirms pay-at-property bookings without a payment window', async () => {
@@ -300,6 +309,33 @@ describe('booking/services/createBookingFromHold', () => {
         requiresPayment: false,
         paymentDueAt: confirmedBooking.payment_due_at,
         paymentPolicySnapshot: payAtPropertyQuote.paymentPolicy,
+      })
+    );
+    expect(notificationModule.recordDomainEvent).toHaveBeenCalledWith(
+      'booking-created-50',
+      'booking.created',
+      expect.objectContaining({
+        bookingId: 50,
+        hotelId: 10,
+        bookingCode: 'CODE1',
+        source: 'guest_pay_at_property',
+      }),
+      { transaction: {} }
+    );
+    expect(publishBookingCreated).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookingId: 50,
+        hotelId: 10,
+        bookingCode: 'CODE1',
+        source: 'guest_pay_at_property',
+      })
+    );
+    expect(inventoryModule.publishAvailabilityChangedAfterCommit).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        hotelId: 10,
+        roomIds: [5],
+        reason: 'booking_confirmed',
       })
     );
   });

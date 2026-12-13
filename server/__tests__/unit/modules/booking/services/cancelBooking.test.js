@@ -3,7 +3,10 @@ jest.mock('@modules/booking/repositories/booking.repository', () => ({
   findCancellationContextByIdAndBuyerId: jest.fn(),
   update: jest.fn(),
 }));
-jest.mock('@modules/inventory', () => ({ releaseRooms: jest.fn() }));
+jest.mock('@modules/inventory', () => ({
+  releaseRooms: jest.fn(),
+  publishAvailabilityChangedAfterCommit: jest.fn(),
+}));
 jest.mock('@modules/promotion', () => ({
   releasePromotionInTransaction: jest.fn(),
 }));

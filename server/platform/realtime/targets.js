@@ -26,6 +26,7 @@ const rooms = Object.freeze({
   propertyUser: (userId) => `property_user_${requireId(userId, 'userId')}`,
   admin: (userId) => `admin_${requireId(userId, 'userId')}`,
   hotel: (hotelId) => `hotel_${requireId(hotelId, 'hotelId')}`,
+  hotelPage: (hotelId) => `hotel_page_${requireId(hotelId, 'hotelId')}`,
   conversation: (conversationId) => `conversation_${requireId(conversationId, 'conversationId')}`,
 });
 

@@ -79,3 +79,18 @@ export function isAccountPayoutReady(
 ): boolean {
   return Boolean(account?.payouts_enabled) && account?.onboarding_status === "completed";
 }
+
+const PAYOUT_NOTIFICATION_TYPES = new Set([
+  "payout_completed",
+  "payout_failed",
+]);
+
+/** True when a realtime notification should refresh the payouts views. */
+export function isPayoutNotification(
+  notification: { notification_type?: string } | null | undefined
+): boolean {
+  return Boolean(
+    notification?.notification_type &&
+    PAYOUT_NOTIFICATION_TYPES.has(notification.notification_type)
+  );
+}

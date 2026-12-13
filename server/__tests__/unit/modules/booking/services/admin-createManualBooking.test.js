@@ -11,6 +11,7 @@ jest.mock('@platform/events', () => ({
 jest.mock('@modules/inventory', () => ({
   checkAvailability: jest.fn(),
   reserveRooms: jest.fn(),
+  publishAvailabilityChangedAfterCommit: jest.fn(),
 }));
 
 jest.mock('@modules/catalog', () => ({
@@ -20,6 +21,9 @@ jest.mock('@modules/catalog', () => ({
 jest.mock('@modules/identity', () => ({
   findUserByEmail: jest.fn(),
 }));
+
+jest.mock('@modules/notification', () => ({ recordDomainEvent: jest.fn() }));
+jest.mock('@modules/booking/services/booking-events', () => ({ publishBookingCreated: jest.fn() }));
 
 jest.mock('@modules/booking/repositories/booking.repository', () => ({
   create: jest.fn(),
@@ -47,6 +51,8 @@ const identity = require('@modules/identity');
 const bookingRepository = require('@modules/booking/repositories/booking.repository');
 const bookingAdminRepository = require('@modules/booking/repositories/booking-admin.repository');
 const pricingService = require('@modules/booking/services/pricing.service');
+const notificationModule = require('@modules/notification');
+const { publishBookingCreated } = require('@modules/booking/services/booking-events');
 
 const { createManualBooking } = require('@modules/booking/services/createManualBooking');
 
@@ -166,6 +172,32 @@ describe('booking/services/createManualBooking', () => {
       'booking.created',
       expect.objectContaining({ bookingId: 'b1' })
     );
+    expect(notificationModule.recordDomainEvent).toHaveBeenCalledWith(
+      'booking-created-b1',
+      'booking.created',
+      expect.objectContaining({
+        bookingId: 'b1',
+        hotelId: 'h1',
+        actorUserId: 7,
+        source: 'admin',
+      }),
+      { transaction: 'tx' }
+    );
+    expect(publishBookingCreated).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookingId: 'b1',
+        hotelId: 'h1',
+        source: 'admin',
+      })
+    );
+    expect(inventory.publishAvailabilityChangedAfterCommit).toHaveBeenCalledWith(
+      'tx',
+      expect.objectContaining({
+        hotelId: 'h1',
+        roomIds: ['r1'],
+        reason: 'manual_booking',
+      })
+    );
     expect(result).toEqual({ booking: { id: 'b1', status: 'confirmed' } });
   });
 
@@ -186,6 +218,44 @@ describe('booking/services/createManualBooking', () => {
 
     expect(bookingRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({ total_price: 150 }),
+      { transaction: 'tx' }
+    );
+  });
+
+  it('normalizes Joi Date values before pricing and notifications', async () => {
+    catalog.getRoomForHotel.mockResolvedValue({ id: 'r1' });
+    inventory.checkAvailability.mockResolvedValue(true);
+    pricingService.quote.mockResolvedValue(quote);
+    bookingRepository.create.mockResolvedValue({
+      id: 'b1',
+      booking_code: 'TN-DATE-1',
+    });
+    bookingAdminRepository.findByIdWithRelations.mockResolvedValue({ id: 'b1' });
+
+    await createManualBooking(
+      'h1',
+      {
+        roomId: 'r1',
+        checkInDate: new Date('2026-11-01T00:00:00.000Z'),
+        checkOutDate: new Date('2026-11-03T00:00:00.000Z'),
+        buyerId: 'u1',
+      },
+      { actorUserId: 7 }
+    );
+
+    expect(pricingService.quote).toHaveBeenCalledWith(
+      expect.objectContaining({
+        checkInDate: '2026-11-01',
+        checkOutDate: '2026-11-03',
+      })
+    );
+    expect(notificationModule.recordDomainEvent).toHaveBeenCalledWith(
+      'booking-created-b1',
+      'booking.created',
+      expect.objectContaining({
+        checkInDate: '2026-11-01',
+        checkOutDate: '2026-11-03',
+      }),
       { transaction: 'tx' }
     );
   });

@@ -14,6 +14,8 @@ import {
   monthBounds,
   monthMatrix,
 } from "~/utils/inventory";
+import { connectChatSocket } from "~/services/chatSocket";
+import type { Socket } from "socket.io-client";
 
 const auth = useAuthStore();
 const { can } = usePermissions();
@@ -213,6 +215,33 @@ watch(activeTab, (tab) => {
   if (tab === "calendar" && calendarBookings.value.length === 0) {
     loadCalendar();
   }
+});
+
+let reservationSocket: Socket | null = null;
+
+function handleBookingRealtime(payload: { hotelId?: string | number }) {
+  if (
+    !payload?.hotelId ||
+    String(payload.hotelId) !== String(auth.activeHotelId)
+  ) {
+    return;
+  }
+  void loadBoard();
+  if (activeTab.value === "calendar") void loadCalendar();
+}
+
+async function connectReservationRealtime() {
+  reservationSocket = await connectChatSocket();
+  if (!reservationSocket) return;
+  reservationSocket.on("booking:new", handleBookingRealtime);
+}
+
+onMounted(connectReservationRealtime);
+
+onBeforeUnmount(() => {
+  if (!reservationSocket) return;
+  reservationSocket.off("booking:new", handleBookingRealtime);
+  reservationSocket = null;
 });
 </script>
 

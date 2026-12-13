@@ -8,7 +8,13 @@ import {
   type PayoutSettings,
 } from "~/services/api/payouts";
 import { formatDateTime, formatMoney } from "~/utils/format";
-import { PAYOUT_STATUSES, payoutStatusTagType } from "~/utils/payouts";
+import {
+  PAYOUT_STATUSES,
+  isPayoutNotification,
+  payoutStatusTagType,
+} from "~/utils/payouts";
+import { connectChatSocket } from "~/services/chatSocket";
+import type { Socket } from "socket.io-client";
 
 const auth = useAuthStore();
 const { can } = usePermissions();
@@ -138,6 +144,28 @@ watch(
   },
   { immediate: true }
 );
+
+let payoutSocket: Socket | null = null;
+
+function handlePayoutNotification(notification: {
+  notification_type?: string;
+}) {
+  if (isPayoutNotification(notification)) void refreshAll();
+}
+
+async function connectPayoutRealtime() {
+  payoutSocket = await connectChatSocket();
+  if (!payoutSocket) return;
+  payoutSocket.on("notification:new", handlePayoutNotification);
+}
+
+onMounted(connectPayoutRealtime);
+
+onBeforeUnmount(() => {
+  if (!payoutSocket) return;
+  payoutSocket.off("notification:new", handlePayoutNotification);
+  payoutSocket = null;
+});
 </script>
 
 <template>

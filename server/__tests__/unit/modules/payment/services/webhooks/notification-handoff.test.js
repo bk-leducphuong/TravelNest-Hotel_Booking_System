@@ -2,10 +2,14 @@ jest.mock('@platform/database/connection', () => ({ transaction: jest.fn() }));
 jest.mock('@modules/booking', () => ({
   getBookingsByCode: jest.fn(),
   updateBookingsByCode: jest.fn(),
+  publishBookingCreated: jest.fn(),
 }));
 jest.mock('@modules/promotion', () => ({ redeemPromotion: jest.fn() }));
 jest.mock('@modules/notification', () => ({ recordDomainEvent: jest.fn() }));
 jest.mock('@platform/metrics', () => ({ recordBookingConfirmation: jest.fn() }));
+jest.mock('@modules/payment/services/booking-updates', () => ({
+  publishBookingUpdated: jest.fn(),
+}));
 jest.mock('@modules/payment/services/ledger.service', () => ({
   recordPaymentSucceeded: jest.fn(),
 }));
@@ -27,6 +31,7 @@ jest.mock('@modules/payment/repositories/payment.repository', () => ({
 const sequelize = require('@platform/database/connection');
 const bookingModule = require('@modules/booking');
 const notificationModule = require('@modules/notification');
+const { publishBookingUpdated } = require('@modules/payment/services/booking-updates');
 const transactions = require('@modules/payment/repositories/transaction.repository');
 const payments = require('@modules/payment/repositories/payment.repository');
 const {
@@ -48,6 +53,7 @@ const context = {
 describe('payment notification handoff', () => {
   let tx;
   beforeEach(() => {
+    jest.clearAllMocks();
     tx = { commit: jest.fn(), rollback: jest.fn(), LOCK: { UPDATE: 'UPDATE' } };
     bookingModule.getBookingsByCode.mockResolvedValue([
       {
@@ -73,6 +79,20 @@ describe('payment notification handoff', () => {
       { transaction: tx }
     );
     expect(notificationModule.recordDomainEvent.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.commit.mock.invocationCallOrder[0]
+    );
+    expect(publishBookingUpdated).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookingId: 'b1',
+        buyerId: 'guest',
+        status: 'confirmed',
+        paymentStatus: 'succeeded',
+      })
+    );
+    expect(bookingModule.publishBookingCreated).toHaveBeenCalledWith(
+      expect.objectContaining({ bookingId: 'b1', hotelId: 'h1', source: 'prepay' })
+    );
+    expect(publishBookingUpdated.mock.invocationCallOrder[0]).toBeGreaterThan(
       tx.commit.mock.invocationCallOrder[0]
     );
   });
@@ -119,5 +139,19 @@ describe('payment notification handoff', () => {
     await expect(handlePaymentFailed(context)).resolves.toMatchObject({ alreadyProcessed: true });
     expect(transactions.update).not.toHaveBeenCalled();
     expect(notificationModule.recordDomainEvent).not.toHaveBeenCalled();
+    expect(publishBookingUpdated).not.toHaveBeenCalled();
+  });
+
+  it('publishes a failed-payment hint only after the transaction resolves', async () => {
+    sequelize.transaction.mockImplementation(async (callback) => callback(tx));
+    await handlePaymentFailed({ ...context, failureMessage: 'Declined' });
+    expect(publishBookingUpdated).toHaveBeenCalledWith(
+      expect.objectContaining({
+        bookingId: 'b1',
+        buyerId: 'guest',
+        status: 'pending_payment',
+        paymentStatus: 'failed',
+      })
+    );
   });
 });

@@ -7,6 +7,10 @@ const { getInventoryDetails } = require('./services/getInventoryDetails');
 const { checkAvailabilityForHold } = require('./services/checkAvailabilityForHold');
 const { holdRooms } = require('./services/holdRooms');
 const { releaseHoldRooms } = require('./services/releaseHoldRooms');
+const {
+  publishAvailabilityChanged,
+  publishAvailabilityChangedAfterCommit,
+} = require('./services/availability-events');
 
 /**
  * Read raw inventory rows for rooms over a date range (used by pricing).
@@ -36,6 +40,8 @@ module.exports = {
   checkAvailabilityForHold,
   holdRooms,
   releaseHoldRooms,
+  publishAvailabilityChanged,
+  publishAvailabilityChangedAfterCommit,
   getInventoryForDateRange,
   createRoomInventories,
 };

@@ -13,6 +13,7 @@ const { paymentModule } = require('../adapters/payment.client');
 
 const { hashRequest } = require('../rules/request-hash');
 const { formatBookingResponse } = require('./formatters');
+const { publishBookingCreated } = require('./booking-events');
 
 const PAYMENT_WINDOW_MINUTES = 15;
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
@@ -128,6 +129,7 @@ async function createBookingFromHold(userId, data, idempotencyKey) {
 
   try {
     let checkoutTiming = null;
+    let liveBooking = null;
 
     const result = await sequelize.transaction(async (transaction) => {
       const hold = await holdRepository.findByIdWithRooms(data.holdId, {
@@ -187,6 +189,13 @@ async function createBookingFromHold(userId, data, idempotencyKey) {
         { transaction }
       );
 
+      inventoryModule.publishAvailabilityChangedAfterCommit(transaction, {
+        hotelId: hold.hotel_id,
+        roomIds: holdRooms.map((room) => room.roomId),
+        dates: [hold.check_in_date, hold.check_out_date],
+        reason: 'booking_confirmed',
+      });
+
       // `quote` re-reads live booking terms; never trust the hold snapshot here.
       const paymentPolicy = quote.paymentPolicy?.mode || 'prepay';
       const payAtProperty = paymentPolicy === 'pay_at_property';
@@ -237,6 +246,38 @@ async function createBookingFromHold(userId, data, idempotencyKey) {
         })),
         { transaction }
       );
+
+      // Pay-at-property bookings are confirmed without a payment webhook, so
+      // record the durable owner notification fact in the same transaction.
+      // Prepay bookings are announced by `payment.succeeded` instead.
+      if (payAtProperty) {
+        const notificationModule = require('@modules/notification');
+        await notificationModule.recordDomainEvent(
+          `booking-created-${booking.id}`,
+          'booking.created',
+          {
+            bookingId: booking.id,
+            hotelId: hold.hotel_id,
+            bookingCode: booking.booking_code,
+            checkInDate: hold.check_in_date,
+            checkOutDate: hold.check_out_date,
+            numberOfGuests: hold.number_of_guests,
+            buyerName: data.guestDetails?.fullName || null,
+            source: 'guest_pay_at_property',
+          },
+          { transaction }
+        );
+
+        liveBooking = {
+          bookingId: booking.id,
+          hotelId: hold.hotel_id,
+          bookingCode: booking.booking_code,
+          status: 'confirmed',
+          checkInDate: hold.check_in_date,
+          checkOutDate: hold.check_out_date,
+          source: 'guest_pay_at_property',
+        };
+      }
 
       if (quote.promotion?.id) {
         await promotionModule.reservePromotion(
@@ -321,6 +362,9 @@ async function createBookingFromHold(userId, data, idempotencyKey) {
     // completed checkout.
     if (checkoutTiming) {
       recordBookingCheckout(checkoutTiming);
+    }
+    if (liveBooking) {
+      await publishBookingCreated(liveBooking);
     }
 
     return result;

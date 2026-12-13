@@ -4,6 +4,19 @@ import { createI18n } from 'vue-i18n';
 import en from '@/locales/en.json';
 import BookingRecord from '@/components/booking/BookingRecord.vue';
 import { BookingService } from '@/services/booking.service';
+const { socketMock } = vi.hoisted(() => {
+  const handlers = new Map();
+  return {
+    socketMock: {
+      handlers,
+      on: vi.fn((event, handler) => handlers.set(event, handler)),
+      off: vi.fn((event) => handlers.delete(event)),
+    },
+  };
+});
+vi.mock('@/services/userSocket', () => ({
+  getUserSocket: vi.fn().mockResolvedValue(socketMock),
+}));
 vi.mock('@/services/booking.service', () => ({
   BookingService: {
     getBookingByCode: vi.fn(),
@@ -90,6 +103,48 @@ describe('URL-loaded booking record', () => {
     expect(BookingService.getRefundStatus).toHaveBeenCalledWith('b1');
     expect(wrapper.text()).toContain(en.guest.cancel.trackingTitle);
     expect(wrapper.text()).toContain('$240.50');
+    wrapper.unmount();
+  });
+
+  it('refreshes when the booking:updated socket event matches this booking', async () => {
+    BookingService.getBookingByCode
+      .mockResolvedValueOnce({
+        data: {
+          id: 'b1',
+          booking_code: 'TN123',
+          status: 'pending_payment',
+          check_in_date: '2026-11-10',
+          check_out_date: '2026-11-13',
+          total_price: '240.50',
+          hotel: { name: 'Actual hotel' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          id: 'b1',
+          booking_code: 'TN123',
+          status: 'confirmed',
+          check_in_date: '2026-11-10',
+          check_out_date: '2026-11-13',
+          total_price: '240.50',
+          hotel: { name: 'Actual hotel' },
+        },
+      });
+
+    const wrapper = mountRecord();
+    await flushPromises();
+    expect(wrapper.find('h1').text()).toBe('Awaiting payment');
+
+    socketMock.handlers.get('booking:updated')({
+      bookingId: 'b1',
+      bookingCode: 'TN123',
+      status: 'confirmed',
+      paymentStatus: 'succeeded',
+    });
+    await flushPromises();
+
+    expect(BookingService.getBookingByCode).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('h1').text()).toBe('Confirmed');
     wrapper.unmount();
   });
 

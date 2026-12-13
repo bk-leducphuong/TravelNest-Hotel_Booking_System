@@ -10,8 +10,10 @@ const bookingRepository = require('../repositories/booking.repository');
 const bookingAdminRepository = require('../repositories/booking-admin.repository');
 const pricingService = require('./pricing.service');
 const { generateBookingCode } = require('../rules/booking-code');
+const { publishBookingCreated } = require('./booking-events');
 
 const roundMoney = (value) => Math.round(parseFloat(value || 0) * 100) / 100;
+const toDateOnly = (value) => (value instanceof Date ? value.toISOString().slice(0, 10) : value);
 
 /**
  * Create a booking on behalf of a guest (phone / walk-in).
@@ -23,8 +25,8 @@ const roundMoney = (value) => Math.round(parseFloat(value || 0) * 100) / 100;
 async function createManualBooking(hotelId, payload = {}, { actorUserId, requestId } = {}) {
   const {
     roomId,
-    checkInDate,
-    checkOutDate,
+    checkInDate: rawCheckInDate,
+    checkOutDate: rawCheckOutDate,
     quantity = 1,
     numberOfGuests = 1,
     buyerId,
@@ -33,6 +35,10 @@ async function createManualBooking(hotelId, payload = {}, { actorUserId, request
     guestDetails,
     totalPrice,
   } = payload;
+  // The Joi schema converts ISO dates to Date objects; normalize them before
+  // inventory, persistence and notification payloads.
+  const checkInDate = toDateOnly(rawCheckInDate);
+  const checkOutDate = toDateOnly(rawCheckOutDate);
 
   const room = await catalog.getRoomForHotel(roomId, hotelId);
   if (!room) {
@@ -75,6 +81,7 @@ async function createManualBooking(hotelId, payload = {}, { actorUserId, request
   const finalTotal = hasOverride ? roundMoney(totalPrice) : quote.totalPrice;
 
   let bookingId;
+  let liveBooking = null;
   await sequelize.transaction(async (transaction) => {
     await inventoryModule.reserveRooms(
       {
@@ -84,6 +91,13 @@ async function createManualBooking(hotelId, payload = {}, { actorUserId, request
       },
       { transaction }
     );
+
+    inventoryModule.publishAvailabilityChangedAfterCommit(transaction, {
+      hotelId,
+      roomIds: [roomId],
+      dates: [checkInDate, checkOutDate],
+      reason: 'manual_booking',
+    });
 
     const booking = await bookingRepository.create(
       {
@@ -127,6 +141,37 @@ async function createManualBooking(hotelId, payload = {}, { actorUserId, request
       { transaction }
     );
 
+    // Phone/walk-in bookings are confirmed immediately. Record the owner
+    // notification fact with the booking so the worker can deliver it after
+    // commit; the actor is excluded in the handler.
+    const notificationModule = require('@modules/notification');
+    await notificationModule.recordDomainEvent(
+      `booking-created-${booking.id}`,
+      'booking.created',
+      {
+        bookingId: booking.id,
+        hotelId,
+        bookingCode: booking.booking_code,
+        checkInDate,
+        checkOutDate,
+        numberOfGuests,
+        buyerName: guestDetails?.fullName || null,
+        actorUserId: actorUserId || null,
+        source: 'admin',
+      },
+      { transaction }
+    );
+
+    liveBooking = {
+      bookingId: booking.id,
+      hotelId,
+      bookingCode: booking.booking_code,
+      status: 'confirmed',
+      checkInDate,
+      checkOutDate,
+      source: 'admin',
+    };
+
     bookingId = booking.id;
   });
 
@@ -149,6 +194,9 @@ async function createManualBooking(hotelId, payload = {}, { actorUserId, request
   });
 
   await publish(DOMAIN_EVENTS.BOOKING_CREATED, { bookingId, hotelId, source: 'admin' });
+  if (liveBooking) {
+    await publishBookingCreated(liveBooking);
+  }
 
   const booking = await bookingAdminRepository.findByIdWithRelations(bookingId);
   return { booking };

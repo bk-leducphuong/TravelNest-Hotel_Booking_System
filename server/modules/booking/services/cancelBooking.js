@@ -162,6 +162,14 @@ async function cancelBookingInTransaction(
         },
         { transaction }
       );
+    if (rooms.length) {
+      inventory.publishAvailabilityChangedAfterCommit(transaction, {
+        hotelId: booking.hotel_id,
+        roomIds: rooms.map((room) => room.room_id),
+        dates: [booking.check_in_date, booking.check_out_date],
+        reason: 'booking_cancelled',
+      });
+    }
   }
   await promotionModule.releasePromotionInTransaction(bookingId, {
     reason: 'booking_cancelled',

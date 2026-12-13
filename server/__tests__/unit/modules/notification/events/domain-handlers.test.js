@@ -136,4 +136,35 @@ describe('notification local event pipeline', () => {
       deduplicationKey: 'payout:p1:failed:owner',
     });
   });
+
+  it('creates owner intents for pay-at-property/manual bookings and skips the actor', async () => {
+    lookups.resolveHotelRecipients.mockResolvedValue(['owner', 'actor']);
+
+    await handleDomainEvent({
+      event_key: 'booking-created-b1',
+      event_type: 'booking.created',
+      payload: {
+        bookingId: 'b1',
+        hotelId: 'h1',
+        actorUserId: 'actor',
+        buyerName: 'Kim Guest',
+        numberOfGuests: 2,
+      },
+    });
+
+    const intents = createFromEvent.mock.calls.at(-1)[1];
+    expect(intents).toHaveLength(1);
+    expect(intents[0]).toMatchObject({
+      templateKey: 'booking.new.property',
+      recipient: expect.objectContaining({ userId: 'owner' }),
+      variables: {
+        bookingCode: 'ABC',
+        bookingId: 'b1',
+        guestName: 'Kim Guest',
+        numberOfGuests: 2,
+      },
+      deduplicationKey: 'booking-created:b1:owner',
+    });
+    expect(getTemplateDefinition(intents[0].templateKey).channels).toEqual(['in_app', 'email']);
+  });
 });

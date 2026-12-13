@@ -8,6 +8,7 @@
   import ErrorState from '@/components/common/ErrorState.vue';
   import EmptyState from '@/components/common/EmptyState.vue';
   import { HotelService } from '@/services/hotel.service';
+  import { getPublicSocket } from '@/services/publicSocket';
   import { ReviewService } from '@/services/review.service';
   import { getImagePath, getImageUrl } from '@/utils/images';
   import defaultAvatarImg from '@/assets/avatar/default_avatar.png';
@@ -115,6 +116,11 @@
         showReviewValidation: false,
         // search room
         isSearchRoomLoading: false,
+
+        // public availability hints
+        publicSocket: null,
+        availabilityHotelId: null,
+        availabilityRefreshTimer: null,
       };
     },
     watch: {
@@ -130,6 +136,7 @@
           this.roomError = '';
           this.activeNearbyGroup = 'all';
           this.nearbyExpanded = false;
+          this.joinAvailabilityRoom(value);
           this.getHotelDetails();
         },
       },
@@ -141,6 +148,7 @@
       this.detailVersion++;
       this.roomVersion++;
       this.reviewVersion++;
+      this.leaveAvailabilityRoom();
     },
     computed: {
       searchScope() {
@@ -481,6 +489,43 @@
       selectNearbyGroup(key) {
         this.activeNearbyGroup = key;
         this.nearbyExpanded = false;
+      },
+      joinAvailabilityRoom(hotelId) {
+        this.leaveAvailabilityRoom();
+        if (!hotelId) return;
+        const socket = getPublicSocket();
+        this.publicSocket = socket;
+        this.availabilityHotelId = hotelId;
+        socket.emit('joinHotelPage', hotelId);
+        socket.on('availability:changed', this.handleAvailabilityChanged);
+        socket.on('connect', this.handleAvailabilityReconnect);
+      },
+      leaveAvailabilityRoom() {
+        if (this.availabilityRefreshTimer) {
+          clearTimeout(this.availabilityRefreshTimer);
+          this.availabilityRefreshTimer = null;
+        }
+        if (!this.publicSocket) return;
+        this.publicSocket.off('availability:changed', this.handleAvailabilityChanged);
+        this.publicSocket.off('connect', this.handleAvailabilityReconnect);
+        if (this.availabilityHotelId) {
+          this.publicSocket.emit('leaveHotelPage', this.availabilityHotelId);
+        }
+        this.publicSocket = null;
+        this.availabilityHotelId = null;
+      },
+      handleAvailabilityReconnect() {
+        if (this.publicSocket && this.availabilityHotelId) {
+          this.publicSocket.emit('joinHotelPage', this.availabilityHotelId);
+        }
+      },
+      handleAvailabilityChanged(payload) {
+        if (!payload || String(payload.hotelId) !== String(this.hotel_id)) return;
+        if (this.availabilityRefreshTimer) clearTimeout(this.availabilityRefreshTimer);
+        this.availabilityRefreshTimer = setTimeout(() => {
+          this.availabilityRefreshTimer = null;
+          this.getHotelDetails();
+        }, 500);
       },
       async getHotelDetails() {
         const version = ++this.detailVersion;

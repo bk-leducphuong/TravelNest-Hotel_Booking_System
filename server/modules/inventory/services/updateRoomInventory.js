@@ -5,6 +5,7 @@ const sequelize = require('@platform/database/connection');
 const catalog = require('@modules/catalog');
 
 const inventoryRepository = require('../repositories/inventory-admin.repository');
+const { publishAvailabilityChanged } = require('./availability-events');
 const {
   enumerateDates,
   toDateOnly,
@@ -174,6 +175,13 @@ async function updateRoomInventory(roomId, payload = {}, { actorUserId, requestI
     hotelId: room.hotel_id,
     roomId,
     dates,
+  });
+
+  await publishAvailabilityChanged({
+    hotelId: room.hotel_id,
+    roomIds: [roomId],
+    dates,
+    reason: 'admin_update',
   });
 
   await auditService.record({

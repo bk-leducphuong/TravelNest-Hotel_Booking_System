@@ -13,6 +13,7 @@ const paymentRepository = require('../../repositories/payment.repository');
 
 const { fromMinorUnits } = require('../../rules/money');
 const { createObligation } = require('../refund-obligations');
+const { publishBookingUpdated } = require('../booking-updates');
 
 function metadataOf(transaction) {
   const metadata = transaction && transaction.metadata;
@@ -314,6 +315,25 @@ async function handlePaymentSucceeded(context) {
       const earliest = earliestCreatedAt(
         existingBookings.length > 0 ? existingBookings : createdBookings
       );
+
+      // Realtime hints only; MySQL and the notification inbox are authoritative.
+      await publishBookingUpdated({
+        bookingId: primaryBooking.id,
+        buyerId: primaryBooking.buyer_id || buyerId,
+        bookingCode: primaryBooking.booking_code || bookingCode,
+        status: 'confirmed',
+        paymentStatus: 'succeeded',
+        eventId: `booking-updated-payment-succeeded-${paymentIntentId}`,
+      });
+      await bookingModule.publishBookingCreated({
+        bookingId: primaryBooking.id,
+        hotelId: primaryBooking.hotel_id || hotelId,
+        bookingCode: primaryBooking.booking_code || bookingCode,
+        status: 'confirmed',
+        checkInDate: context.checkInDate || primaryBooking.check_in_date,
+        checkOutDate: context.checkOutDate || primaryBooking.check_out_date,
+        source: 'prepay',
+      });
 
       recordBookingConfirmation({
         flow: 'prepay',

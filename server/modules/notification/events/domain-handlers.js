@@ -71,6 +71,51 @@ async function bookingCompleted(payload) {
   ];
 }
 
+/**
+ * Property-facing notification for bookings that are confirmed without a
+ * payment webhook (pay-at-property and walk-in/phone bookings created by staff).
+ *
+ * Prepay bookings deliberately do not publish this event: their owner
+ * notification is created by the `payment.succeeded` handler instead, which
+ * avoids announcing bookings that may still expire unpaid.
+ */
+async function bookingCreated(payload) {
+  const booking = await lookups.getBookingContext(payload.bookingId);
+  if (!booking) return [];
+
+  const hotelId = payload.hotelId || booking.hotel_id;
+  const hotel = await lookups.getHotelContext(hotelId);
+  const bookingId = booking.id || payload.bookingId;
+  const bookingCode = booking.booking_code || payload.bookingCode;
+  const checkInDate = payload.checkInDate || booking.check_in_date;
+  const numberOfGuests = Number(payload.numberOfGuests || 1);
+  const intents = [];
+
+  for (const owner of await hotelRecipients(hotelId)) {
+    if (payload.actorUserId && String(owner.userId) === String(payload.actorUserId)) {
+      continue;
+    }
+
+    intents.push({
+      templateKey: 'booking.new.property',
+      recipient: owner,
+      variables: {
+        bookingCode,
+        bookingId,
+        checkInDate,
+        guestName: payload.buyerName || 'Guest',
+        numberOfGuests,
+      },
+      deduplicationKey: `booking-created:${bookingId || bookingCode}:${owner.userId}`,
+      relatedEntityType: 'booking',
+      relatedEntityId: bookingId || null,
+      timeZone: hotel?.timezone,
+    });
+  }
+
+  return intents;
+}
+
 async function reviewCreated(payload) {
   const context = await lookups.getReviewContext(payload.reviewId);
   if (!context) return [];
@@ -319,6 +364,7 @@ const DOMAIN_HANDLERS = {
   'booking.expired': bookingExpired,
   'booking.cancelled': bookingCancelled,
   'booking.completed': bookingCompleted,
+  'booking.created': bookingCreated,
   'review.created': reviewCreated,
   'review.replied': reviewReplied,
   'payment.failed': paymentFailed,
