@@ -21,7 +21,12 @@ function parsePositiveInt(value, flag) {
 }
 
 function parseArgs(argv) {
-  const options = { help: false, replace: true, entityTypes: ['hotel', 'room', 'city'] };
+  const options = {
+    help: false,
+    replace: true,
+    resume: false,
+    entityTypes: ['hotel', 'room', 'city'],
+  };
 
   for (const arg of argv) {
     if (arg === '--help' || arg === '-h') {
@@ -36,6 +41,8 @@ function parseArgs(argv) {
       options.entityTypes = ['hotel', 'room'];
     } else if (arg === '--no-replace') {
       options.replace = false;
+    } else if (arg === '--resume') {
+      options.resume = true;
     } else if (arg.startsWith('--limit=')) {
       options.limit = parsePositiveInt(arg.slice('--limit='.length), '--limit');
     } else if (arg.startsWith('--concurrency=')) {
@@ -69,6 +76,7 @@ Options:
   --entity-batch=N       Entities processed per batch (default: 200)
   --batch=N              Metadata rows per INSERT batch (default: 2000)
   --no-replace           Do not delete existing rows/objects first
+  --resume               Keep existing images and skip entities that already have them
   --help, -h             Show this message
 `);
 }

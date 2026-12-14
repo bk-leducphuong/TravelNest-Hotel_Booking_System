@@ -125,6 +125,7 @@ const DEFAULT_OPTIONS = {
   entityTypes: ['hotel', 'room', 'city'],
   limit: null,
   replace: true,
+  resume: false,
 };
 
 async function* chunked(iterable, size) {
@@ -232,7 +233,20 @@ async function runImages({ writer, reader, options = {} }) {
       continue;
     }
 
-    if (opts.replace) {
+    let existingIds = null;
+    if (opts.resume) {
+      existingIds = new Set();
+      for await (const row of streamQuery(
+        reader,
+        `SELECT DISTINCT \`entity_id\` FROM \`${imageTable}\` WHERE \`entity_type\` = ? AND \`status\` = 'active'`,
+        [entityType]
+      )) {
+        existingIds.add(row.entity_id);
+      }
+      console.log(
+        `   ⏭️  Resume: keeping ${existingIds.size} existing ${entityType} entit(ies) with images`
+      );
+    } else if (opts.replace) {
       const removed = await cleanupEntityType(writer, reader, entityType, {
         imageTable,
         variantTable,
@@ -249,11 +263,18 @@ async function runImages({ writer, reader, options = {} }) {
     let imageCount = 0;
 
     for await (const entities of chunked(streamQuery(reader, sql, []), opts.entityBatch)) {
+      const pending = existingIds
+        ? entities.filter((entity) => !existingIds.has(entity.id))
+        : entities;
+      if (pending.length === 0) {
+        continue;
+      }
+
       const uploads = [];
       const imageRows = [];
       const variantRows = [];
 
-      for (const entity of entities) {
+      for (const entity of pending) {
         const album = selectAlbum(entityType, albums, albumIndex, entity);
         albumIndex += 1;
         if (album.length === 0) {
@@ -276,11 +297,11 @@ async function runImages({ writer, reader, options = {} }) {
         batchSize: opts.batchSize,
       });
 
-      entityCount += entities.length;
+      entityCount += pending.length;
       imageCount += imageRows.length;
       totalImages += imageRows.length;
       totalVariants += variantRows.length;
-      totalEntities += entities.length;
+      totalEntities += pending.length;
 
       console.log(`   📊 ${entityType}: ${entityCount} entities, ${imageCount} image(s) this run`);
     }

@@ -42,8 +42,10 @@ Use `--help` for the full list. `--clear` clears tables before writing them, and
 `demo:reset` clears application data and seed media before rebuilding the demo.
 
 The image runner uploads directly to object storage and writes image metadata.
-`seed:images:legacy` retains the older API/worker path; `seed:all:legacy` retains
-the older orchestration. New work should use the default runners.
+Use `node seeders/images.js --resume` after an interrupted run to keep entities
+that already have active images and resume only the missing ones. `seed:images:legacy`
+retains the older API/worker path; `seed:all:legacy` retains the older
+orchestration. New work should use the default runners.
 
 Scratch manifests and CSV shards live in the gitignored `.seed-tmp/` directory.
 Fixture files live in `media/assets/` and are separate from runtime uploads.
