@@ -1,0 +1,146 @@
+{
+  "generated": "2026-12-14",
+  "policy": "Only allowlisted aggregates are exported; raw manifests, payloads and environment secrets are excluded. VM raw artifacts unavailable locally: no validated VM capacity plot.",
+  "artifacts": [
+    {
+      "path": "loadtest/results/contention-all-local-last-room/verification.json",
+      "sha256": "eaf069a368623617e9f5112bd7f8b41ef413239918b710863db5d4ecfcd05a30"
+    },
+    {
+      "path": "loadtest/results/contention-all-local-last-room/manifest.json",
+      "sha256": "c879d18349b4e269079a55d0465dca8534fdfd25fcb9a5bdedc7982027968832"
+    },
+    {
+      "path": "loadtest/results/contention-all-local-limited-stock/verification.json",
+      "sha256": "6140ecec12b78b4fd0741b1ffb0b95d0e9db90cbfc7b93cd834658a9befcdf29"
+    },
+    {
+      "path": "loadtest/results/contention-all-local-limited-stock/manifest.json",
+      "sha256": "307c2b5d0612a8df3f8cddd176389e05aecba81add385c21766eadad1d35132a"
+    },
+    {
+      "path": "loadtest/results/contention-all-local-hold-expiry/verification.json",
+      "sha256": "049c1414e47031a4a3b442b67d8e3f85c6716c1bc612ac5bc96731f6fd699819"
+    },
+    {
+      "path": "loadtest/results/contention-all-local-hold-expiry/manifest.json",
+      "sha256": "0aa35e16a07903b7d93e550cdeb36daf3b7116fa916e19abb88d2c9e0ad11de6"
+    },
+    {
+      "path": "loadtest/results/contention-all-local-duplicate-booking/verification.json",
+      "sha256": "07e10467247b8ed6c86a75d8886c22cee0d1b24f740143c204d2c55259c770a6"
+    },
+    {
+      "path": "loadtest/results/contention-all-local-duplicate-booking/manifest.json",
+      "sha256": "53bb43a0823854c57b9793bd35f62333bd6425b3e0c46bf9666025b9e012a272"
+    },
+    {
+      "path": "loadtest/results/contention-all-local-cancellation-retry/verification.json",
+      "sha256": "1dbee01a875431f20c59ab6358c7fcf13a924184d423c31592bfb05986fd2cfe"
+    },
+    {
+      "path": "loadtest/results/contention-all-local-cancellation-retry/manifest.json",
+      "sha256": "977a4f4ee93564b12a8cfc998bff990c271710923cffbb63f9505f01b9fe1317"
+    },
+    {
+      "path": "loadtest/results/contention-all-local-duplicate-payment-event/verification.json",
+      "sha256": "25722d958e432e56a068ef16cc4601ecf8c61bd4df13ce3ad24b60b2e850877e"
+    },
+    {
+      "path": "loadtest/results/contention-all-local-duplicate-payment-event/manifest.json",
+      "sha256": "fbf6d8ebb48f9b2737077540e2b29b22c706013dc0e27e35ec20501b621a9343"
+    },
+    {
+      "path": "loadtest/results/refund-20261207T154951Z/verification.json",
+      "sha256": "05b7765b3e3e61253d9561436f5b90ee95af691296f02eff3e37079537b9d000"
+    },
+    {
+      "path": "loadtest/results/payout-case-20261207/verification.json",
+      "sha256": "c201068e32a2a4d18824cf8885e5c6d5ae6d4142d7782f9df82a4027a921d126"
+    },
+    {
+      "path": "loadtest/results/refund-case-duplicate-cancel-1796685108813/verification.json",
+      "sha256": "ccd4bd796fc270c12a2776b91d228199b61847730dc4dbef2070ebf3913d6bb0"
+    },
+    {
+      "path": "loadtest/results/refund-case-duplicate-refund-1796685797750/verification.json",
+      "sha256": "fbf3d7a9c345e73d41a64c54a3f0377e28c64f4967e86d47c592ef47cebbe4e6"
+    },
+    {
+      "path": "loadtest/results/refund-case-duplicate-webhook-1796685876151/verification.json",
+      "sha256": "ad5e12a1cd4c3c2c5039a02f4e993ee783aa421ca6445c68520d699f7435d9a7"
+    },
+    {
+      "path": "loadtest/results/refund-case-lost-response-1796685281838/verification.json",
+      "sha256": "bde5017b4f8c0fa26472bcf52621ade6aa2e1121793d7bea7a27b7c2a7e42908"
+    },
+    {
+      "path": "loadtest/results/refund-case-non-refundable-1796685963912/verification.json",
+      "sha256": "f4e74b8cbdf5296880eeb9ed561aa1f72ee2ff8dc83fa1d66c3e6c9082b9ec1d"
+    },
+    {
+      "path": "loadtest/results/refund-case-partial-refund-1796685932638/verification.json",
+      "sha256": "70a9511bc23130dc9af1055da8282edcff0c04d26db35e8bd41906f4a701f46a"
+    },
+    {
+      "path": "loadtest/results/refund-case-provider-decline-1796685815436/verification.json",
+      "sha256": "d5ea9568dd866f8e390d65f784bbbe2f04cc23533d7ac8ef4aa1eb8c38f2b779"
+    },
+    {
+      "path": "loadtest/results/refund-case-worker-interruption-1796685904663/verification.json",
+      "sha256": "13eabb471dc1acedbbca4f48d8557ace5e27558dbc9e7f017a5beb3d41f23942"
+    },
+    {
+      "path": "loadtest/results/baseline-local-full/summary.json",
+      "sha256": "e5ae1cbeda476cb85c080ade3d3b411a9c6d3c4b29a753d3fe81744dcf94ba06"
+    },
+    {
+      "path": "loadtest/results/p7-api-recovery2/verdict.json",
+      "sha256": "78908acc07e778917455fffed84d5d55ff9947a6063d03537d1444e3f2baf7e5"
+    },
+    {
+      "path": "loadtest/results/p7-api-recovery2/summary.json",
+      "sha256": "8bbd8e646740f3a7e2bd8e28b4f8f76472ea4d71fff2bf440ac31d837d4d66e0"
+    },
+    {
+      "path": "loadtest/results/p7-spike/verdict.json",
+      "sha256": "09ddbc3bf608be2f1b6bd96b59272b4498039f1db2bf56980bee724420e3f2d1"
+    },
+    {
+      "path": "loadtest/results/p7-spike/summary.json",
+      "sha256": "07e97de89c4b710f2b7f825a3b06cdfe2f23e234371f45883bc1610b10e1511b"
+    },
+    {
+      "path": "loadtest/results/p7-soak-short/verdict.json",
+      "sha256": "35b4d15d13b738551356f5902db84ce4ede145374685174fff1a37860f26866e"
+    },
+    {
+      "path": "loadtest/results/p7-soak-short/summary.json",
+      "sha256": "89a8ad2a257f4ea5a53abc50de82ff926771d8412953d4637ce9890c8933edc9"
+    },
+    {
+      "path": "loadtest/results/capacity-browsing-capacity-20261202T181901Z/r5/summary.json",
+      "sha256": "f72964d984dc479fb70f8a37ec8d09988e9628be8654db30749936e884026869"
+    },
+    {
+      "path": "loadtest/results/capacity-browsing-capacity-20261202T181901Z/r10/summary.json",
+      "sha256": "0c07cbae096ae22dafce8fac0331b55e67e0c36d3329827454e06365e5133f34"
+    },
+    {
+      "path": "loadtest/results/capacity-browsing-capacity-20261202T181901Z/r20/summary.json",
+      "sha256": "36d499b3093139ba8b4547001019db7cc85606c6e504c80e06e0f6db23c9c425"
+    },
+    {
+      "path": "loadtest/results/capacity-browsing-capacity-20261202T181901Z/r30/summary.json",
+      "sha256": "8ad6a46598cc5d820dadfc452b9a96db8d3af6381192f9195f3368e609a1fdd1"
+    },
+    {
+      "path": "loadtest/results/capacity-browsing-capacity-20261202T181901Z/r30-rep2/summary.json",
+      "sha256": "849bf3ac83cb1e63e47cd233947f6f7a09df88c4cc9e283766cade24fc134643"
+    },
+    {
+      "path": "loadtest/results/capacity-browsing-capacity-20261202T181901Z/r30-rep3/summary.json",
+      "sha256": "82c374da744c0f809120d4329d571dec7ae2bd418842eff3fd0caacc7348be1a"
+    }
+  ]
+}

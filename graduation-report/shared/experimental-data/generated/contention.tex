@@ -1,0 +1,14 @@
+% Generated; edit curated/results.json and rerun scripts/generate-resources.py.
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{\Bi{Kết quả xác minh tranh chấp lịch sử}{Historical contention verification outcomes}}\label{tab:contention-design}
+\begin{tabular}{L{0.29\textwidth}L{0.09\textwidth}L{0.09\textwidth}L{0.09\textwidth}L{0.1\textwidth}L{0.12\textwidth}}
+\toprule \Bi{Ca}{Case} & \Bi{Nhận}{Accept} & \Bi{Hết}{Sold out} & \Bi{Bận}{Busy} & \Bi{Phát lại}{Replay} & \Bi{Đạt/tổng}{Checks}\\\midrule
+last-\allowbreak room & 1 & 9 & 0 & 0 & 11/11\\
+limited-\allowbreak stock & 5 & 15 & 0 & 0 & 11/11\\
+hold-\allowbreak expiry & 1 & 9 & 0 & 0 & 13/13\\
+duplicate-\allowbreak booking & 1 & 0 & 4 & 0 & 10/10\\
+cancellation-\allowbreak retry & 1 & 0 & 0 & 4 & 11/11\\
+duplicate-\allowbreak payment-\allowbreak event & 1 & 0 & 2 & 0 & 15/15\\
+\bottomrule
+\end{tabular}
+\end{table}

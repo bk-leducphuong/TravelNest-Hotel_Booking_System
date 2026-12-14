@@ -1,0 +1,16 @@
+% Generated; edit curated/results.json and rerun scripts/generate-resources.py.
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{\Bi{Các ca hoàn tiền lịch sử được kiểm tra riêng}{Separately verified historical refund cases}}\label{tab:refund-cases}
+\begin{tabular}{L{0.39\textwidth}L{0.12\textwidth}L{0.12\textwidth}L{0.12\textwidth}L{0.12\textwidth}}
+\toprule \Bi{Ca}{Case} & \Bi{Kiểm tra}{Checks} & \Bi{Nghĩa vụ}{Refunds} & \Bi{Hiệu ứng}{Effects} & \Bi{Chưa khớp}{Open items}\\\midrule
+\Bi{Hủy trùng}{Duplicate cancellation} & 20/20 & 1 & 1 & 0\\
+\Bi{Nhận hoàn trùng}{Duplicate refund attempts} & 20/20 & 1 & 1 & 0\\
+\Bi{Webhook lặp / đảo thứ tự}{Duplicate / reordered webhook} & 20/20 & 1 & 1 & 0\\
+\Bi{Mất phản hồi}{Lost response} & 20/20 & 1 & 1 & 0\\
+\Bi{Không hoàn}{Non-refundable policy} & 11/11 & 0 & 0 & 0\\
+\Bi{Hoàn một phần}{Partial refund} & 20/20 & 1 & 1 & 0\\
+\Bi{Nhà cung cấp từ chối rồi thử lại}{Provider decline and retry} & 20/20 & 1 & 1 & 0\\
+\Bi{Dừng / tiếp tục worker}{Worker interruption} & 20/20 & 1 & 1 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}

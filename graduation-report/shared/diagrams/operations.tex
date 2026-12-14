@@ -1,0 +1,17 @@
+\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
+box/.style={draw,rounded corners=2pt,fill=black!3,align=center,text width=3.7cm,minimum height=1.05cm,font=\fontsize{10}{12}\selectfont},
+link/.style={->,thick},lab/.style={font=\fontsize{9}{11}\selectfont,fill=white,inner sep=2pt}]
+\node[box] (git) at (0,4) {\Bi{Git: mã / manifest}{Git: code / manifests}};
+\node[box] (ci) at (4.5,4) {\Bi{CI: kiểm tra / ảnh}{CI: checks / image}};
+\node[box] (argo) at (9,4) {\Bi{Argo CD}{Argo CD}};
+\node[box] (edge) at (0,1) {\Bi{Cloudflare / tunnel}{Cloudflare / tunnel}};
+\node[box] (api) at (4.5,1) {\Bi{k3s: API + worker}{k3s: API + worker}};
+\node[box] (db) at (9,1) {\Bi{MySQL / Redis / Keycloak}{MySQL / Redis / Keycloak}};
+\node[box] (met) at (4.5,-2) {\Bi{Alloy → Grafana Cloud}{Alloy → Grafana Cloud}};
+\draw[link] (git) -- (ci);
+\draw[link] (ci) -- (argo);
+\draw[link] (argo) -- (api);
+\draw[link] (edge) -- (api);
+\draw[link] (api) -- (db);
+\draw[link] (api) -- (met);
+\end{tikzpicture}

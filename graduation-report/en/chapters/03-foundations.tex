@@ -1,0 +1,117 @@
+\chapter{Technical Foundations and Technology Choices}\label{ch:foundations}
+
+This chapter develops the concepts needed to explain Trestay's design: module boundaries, relational transactions, idempotency, asynchronous work, accounting and workload measurement. Each concept is tied to a concrete processing boundary. The purpose is to support the design argument rather than catalog every feature of the chosen libraries.
+
+\FloatBarrier
+\section{Architecture and module boundaries}\label{sec:foundation-modules}
+
+\FloatBarrier
+\subsection{Modular monolith}\label{sec:monolith}
+
+Trestay organizes business responsibilities into modules while sharing a backend and database. Public interfaces, dependency direction and data ownership express these boundaries. For example, booking asks inventory to hold or release rooms instead of writing inventory tables in an HTTP controller. Within a process, the interface is a function call; differing business responsibility does not itself require a network protocol \cite{repo-architecture,repo-holds}.
+
+Deployment boundaries are separate: the API handles interactive requests and workers execute background work. The processes can be deployed and resourced independently while still sharing schema and domain libraries. Calling every directory a microservice would therefore misstate the failure model. Database or Redis trouble can affect multiple modules even when they do not directly call one another.
+
+The shared model is useful during checkout, where holds, room selections and quantity conversion can participate in one transaction. Its cost is shared connection pools and hot data. Adding API replicas adds potential database contenders; application parallelism does not imply linear throughput growth.
+
+\FloatBarrier
+\subsection{Trade-offs against service extraction}\label{sec:alternatives}
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Retrospective architecture trade-offs}\label{tab:architecture-choice}
+\begin{tabular}{L{0.2\textwidth}L{0.34\textwidth}L{0.34\textwidth}}
+\toprule Aspect & Shared modular backend & Extracted services\\\midrule
+Booking transaction & Can use one SQL transaction & Requires coordination when data is split\\
+Scaling & Separate API/workers; shared database & Can scale domains independently if data ownership permits\\
+Failures & Fewer network boundaries; shared contention & Additional network failures and cross-service observation\\
+Deployment & Fewer operational units & More versioned contracts and pipelines\\
+Fit & Project with closely coupled transactions & Measured demand for domain independence\\
+\bottomrule\end{tabular}
+\end{table}
+
+Table~\ref{tab:architecture-choice} compares alternatives rather than claiming that both architectures were benchmarked. No complete before/after measurement establishes a numerical cost or reliability improvement from consolidation. The choice is assessed against transactional fit and operational scope within the project.
+
+\FloatBarrier
+\section{Transactions and concurrency control}\label{sec:foundation-transactions}
+
+\FloatBarrier
+\subsection{Invariants, atomicity and decisions at the write}\label{sec:invariants}
+
+An invariant is a condition that valid business states must satisfy. For room inventory, the relevant condition applies per date: a two-night hold needs a valid allocation on both nights. Atomicity requires changes within an operation to commit or roll back together. It does not imply that every application operation becomes one global transaction.
+
+InnoDB provides shared and exclusive locking on index records; lock scope depends on the statement and access path. Trestay combines guarded updates with multi-night transactions, without inferring whole-application serializability from that choice \cite{mysql-locking}. The argument in Chapter~\ref{ch:contributions} is restricted to the inspected functions and their calling assumptions.
+
+A preliminary availability read is useful for early feedback or quoting, but its answer can become stale when another transaction changes the same room. Capacity must therefore be checked at the held-quantity update. This separates a query supporting user experience from the authoritative allocation decision.
+
+\FloatBarrier
+\subsection{Lock order and transaction failures}\label{sec:locking-order}
+
+Locking a state record before deciding prevents two operations from both processing the same active hold. For multiple room types, stable ordering reduces opposing acquisition order. Other flows can still acquire different locks in different orders, so deadlocks and lock timeouts remain possible outcomes.
+
+The booking cancellation path recognizes MySQL deadlock and lock-wait errors and retries the transaction within a bounded limit. Retry belongs at a boundary where preceding changes have rolled back, rather than repeating the last statement without knowing what remains effective. Only classified retryable failures take this path; authorization or policy failures must not become a retry loop \cite{repo-booking-rules}.
+
+\FloatBarrier
+\section{Idempotency and operation identity}\label{sec:idempotency-foundation}
+
+Repeated HTTP requests can result from another click, a lost response or automatic redelivery. The system needs business-operation identity to distinguish replay from a new request. Checkout associates a user/key pair with a request hash. When the key matches but the content differs, replaying an old response would be incorrect, so the implementation returns a conflict \cite{repo-checkout}.
+
+Writing the observable effect as $F$, the intended replay behavior is \[ F(F(s,k),k)=F(s,k) \] for one operation identity $k$. This expresses a behavioral objective rather than proving that every function is idempotent. Identity, uniqueness, in-progress state, recovery deadlines and response persistence all matter.
+
+Internal and provider keys also have different scopes. Stripe API v1 retains a key's response after execution begins, compares reused parameters and can remove keys after at least twenty-four hours. An indefinitely retained local key therefore cannot imply indefinitely retained provider deduplication \cite{stripe-idempotency}. Trestay's refund path applies a separate safe replay window and requires review beyond it \cite{repo-refund}.
+
+\FloatBarrier
+\section{Asynchronous processing and recovery}\label{sec:foundation-recovery}
+
+\FloatBarrier
+\subsection{Durable obligations and execution signals}\label{sec:durability}
+
+A durable obligation records what the system still owes; a queue signals what should execute next. Cancellation stores its refund obligation with the decision and event in one transaction. If the process dies after commit but before signaling background work, the record remains available for scanning and recovery. Signaling first and persisting later can instead leave work without a corresponding committed decision \cite{repo-booking-rules,repo-refund}.
+
+BullMQ recommends idempotent jobs so retry does not introduce unintended effects \cite{bullmq-idempotency}. Here that property is assessed through SQL and provider effects rather than only job identity. Removing a completed queue item does not justify removing business records needed for reconciliation.
+
+Notifications use the same distinction. Durable inbound events are claimed with leases and repeated processing is controlled through receipts. Socket.IO hints help the interface update promptly but do not replace persisted notifications or read state. Rereading the API remains necessary after reconnecting \cite{repo-async}.
+
+\FloatBarrier
+\subsection{Unknown outcomes and reconciliation}\label{sec:unknown-outcome}
+
+A provider call can succeed remotely while its response is lost before the application receives it. Recording definitive failure and issuing a new operation identity can then execute the same obligation twice. Leaving work in progress forever prevents completion. An unknown state with reconciliation provides a controlled path between these outcomes.
+
+Reconciliation checks more than a success code. A refund must match the original transaction, amount, currency and identifying metadata before finalization. A lease grants processing authority for a time interval; its token prevents an old claimant from freely overwriting work after losing authority. When safe replay is no longer possible, manual attention is a valid safety outcome even though automatic completion remains unfinished \cite{repo-refund}.
+
+\FloatBarrier
+\section{Amounts, liabilities and ledger}\label{sec:accounting-foundation}
+
+Trestay's financial constants currently restrict supported currency to USD. SQL stores decimal amounts while provider adapters use minor units. Conversion is explicit at that boundary. A unit mismatch can leave a structurally valid request with an amount wrong by a factor of one hundred, so financial reconciliation checks both amount and currency \cite{repo-ledger,repo-refund}.
+
+Each posting group must satisfy $\sum D=\sum C$ with positive totals. Payment postings record cash, property liability and fees; refund postings reverse the corresponding liability and revenue. Stable group identity supports replay detection and unique line identity prevents duplicate insertion. Balance is necessary for posting structure, without proving that every external movement has been reconciled.
+
+Partial refunds introduce rounding. Applying today's fee percentage independently to each refund can produce a cumulative reversal that differs from the original fee. The implementation derives allocation from the original payment posting and computes cumulative reversal in minor units. Chapter~\ref{ch:contributions} develops the formula and an explanatory example, keeping arithmetic illustration separate from experimental measurements \cite{repo-ledger}.
+
+\FloatBarrier
+\section{Workload and recovery measurement}\label{sec:measurement-foundation}
+
+Achieved throughput must be interpreted alongside offered load. A fixed-arrival-rate generator needs enough virtual users to maintain its schedule; slow responses can occupy the VU budget and cause dropped iterations. k6 documents the relationship between arrival rate, iteration duration and VU allocation \cite{k6-arrival}. A run with attractive latency but insufficient offered work cannot be accepted as sustaining the requested rate.
+
+Latency includes waiting in the application and downstream dependencies. A full pool does not by itself establish an undersized pool: slow queries or a delayed event loop can retain connections longer. Pool waiting must be aligned with query duration, MySQL running threads, CPU, event-loop delay and achieved rate. More connections can increase contention and worsen the condition.
+
+Recovery needs an explicit measurement definition. The historical P7 report requires three consecutive clean windows; meeting that criterion is different from the process outage duration. Likewise, ten stable minutes support a bounded observation rather than multi-hour endurance \cite{report-p7}.
+
+\FloatBarrier
+\section{Technology choices}\label{sec:foundation-technologies}
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Technology roles and trade-offs}\label{tab:technology}
+\begin{tabular}{L{0.21\textwidth}L{0.34\textwidth}L{0.33\textwidth}}
+\toprule Technology & Role in Trestay & Trade-off\\\midrule
+Vue 3 / Vite & Guest UI, Vuex and localization & Browser state must reread authoritative outcomes\\
+Nuxt 4 / Pinia & Separate administrative channels & Framework choice does not imply SSR; property console disables it\\
+Express / Joi & API, middleware and input contracts & Middleware order affects webhooks and authentication\\
+MySQL / Sequelize & Transactions, models and repositories & SQL, locks and migrations require review beyond ORM models\\
+Redis / BullMQ & Queues, workers and realtime infrastructure & Requires durable business state and repeat-safe effects\\
+Keycloak / JWT & External identity and local user resolution & Token verification differs from resource authorization\\
+Stripe / S3 & External finance and S3-compatible media storage & Remote state does not share the SQL transaction\\
+k3s / Argo CD & Orchestration and declarative delivery & Replica count does not remove shared failure domains\\
+\bottomrule\end{tabular}
+\end{table}
+
+Table~\ref{tab:technology} connects technologies to requirements. JWT carries claims as specified by RFC 7519, while authority over a particular hotel remains an application decision \cite{rfc7519}. Argo CD provides declarative configuration; Trestay stores manifests in Git as desired state \cite{argocd-setup}. These choices establish implementation foundations whose actual quality depends on the concrete usage analyzed in the following chapters.

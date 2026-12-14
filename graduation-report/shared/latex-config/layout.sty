@@ -1,0 +1,55 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{shared/latex-config/layout}[2026/12/14 Trestay report layout]
+\usepackage{scrextend}
+\changefontsizes{13pt}
+\usepackage[top=2cm,bottom=2cm,left=3.5cm,right=2.5cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Heros}
+\newfontfamily\diagrammono{DejaVu Sans Mono}[Scale=1]
+\setmonofont{DejaVu Sans Mono}[Scale=0.78]
+\usepackage{setspace,indentfirst}
+\onehalfspacing
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{15pt}
+\usepackage{fix-cm}
+\usepackage{amsmath,amssymb,booktabs,longtable,tabularx,array}
+\PassOptionsToPackage{obeyspaces}{url}
+\usepackage{xurl,graphicx,placeins}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\pgfplotsset{compat=1.18}
+\newif\ifVietnamese
+\newcommand{\Bi}[2]{\ifVietnamese#1\else#2\fi}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.65}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{titlesec}
+\newcommand{\ReportChapterName}{\chaptername}
+\titleformat{\chapter}[hang]{\large\bfseries}{\ReportChapterName\ \thechapter.}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{0pt}{18pt}
+\titleformat{\section}{\normalsize\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\usepackage{csquotes}
+\DeclareQuoteAlias{english}{vietnamese}
+\usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
+\DeclareLanguageMapping{vietnamese}{english}
+\addbibresource{shared/references.bib}
+\usepackage[unicode,hidelinks]{hyperref}
+\urlstyle{same}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{4pt}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\AtBeginBibliography{\raggedright}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\raggedbottom
+\pagestyle{plain}

@@ -1,0 +1,9 @@
+id,vi,en
+hold,giữ phòng tạm thời,temporary room hold
+inventory,tồn phòng theo ngày,daily room inventory
+idempotency,tính lũy đẳng,idempotency
+reconciliation,đối soát,reconciliation
+ledger,sổ cái,ledger
+monolith,đơn khối mô-đun,modular monolith
+transfer,chuyển tiền sang tài khoản kết nối,connected-account transfer
+bank-payout,chi trả về tài khoản ngân hàng,bank payout

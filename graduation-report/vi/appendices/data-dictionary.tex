@@ -1,0 +1,277 @@
+\chapter{Từ điển dữ liệu trọng tâm}\label{app:dictionary}
+
+Phụ lục liệt kê các trường được chọn trực tiếp từ mô hình hiện tại; tên kỹ thuật được giữ để truy vết. Kiểu dữ liệu được rút gọn để dễ đọc: UUID là định danh, DATEONLY là ngày không kèm giờ, DECIMAL là số thập phân và JSON chứa cấu trúc phiên bản. Mô hình không thay thế việc kiểm tra migration và lược đồ thật \cite{repo-schema}.
+
+\FloatBarrier
+\section{hotel\_user}\label{dict:hotel_user}
+
+Bảng~\ref{tab:dict-hotel_user} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của hotel\_user}\label{tab:dict-hotel_user}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
+\path{user_id} & \texttt{UUID} & Người dùng liên quan\\
+\path{role_id} & \texttt{UUID} & Vai trò của thành viên\\
+\path{is_primary_owner} & \texttt{BOOLEAN} & Cờ chủ cơ sở chính\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{room}\label{dict:room}
+
+Bảng~\ref{tab:dict-room} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của room}\label{tab:dict-room}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
+\path{room_name} & \texttt{STRING(255)} & Thuộc tính room name\\
+\path{quantity} & \texttt{INTEGER} & Số lượng loại phòng\\
+\path{max_guests} & \texttt{INTEGER} & Thuộc tính max guests\\
+\path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{room\_inventory}\label{dict:room_inventory}
+
+Bảng~\ref{tab:dict-room_inventory} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của room\_inventory}\label{tab:dict-room_inventory}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{room_id} & \texttt{UUID} & Loại phòng liên quan\\
+\path{date} & \texttt{DATEONLY} & Ngày tồn phòng\\
+\path{total_rooms} & \texttt{INTEGER} & Tổng phân bổ theo ngày\\
+\path{booked_rooms} & \texttt{INTEGER} & Số lượng đã đặt\\
+\path{held_rooms} & \texttt{INTEGER} & Số lượng đang giữ\\
+\path{price_per_night} & \texttt{DECIMAL(10} & Giá một phòng một đêm\\
+\path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
+\path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{hold}\label{dict:hold}
+
+Bảng~\ref{tab:dict-hold} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của hold}\label{tab:dict-hold}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{user_id} & \texttt{UUID} & Người dùng liên quan\\
+\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
+\path{check_in_date} & \texttt{DATEONLY} & Thuộc tính check in date\\
+\path{check_out_date} & \texttt{DATEONLY} & Thuộc tính check out date\\
+\path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
+\path{expires_at} & \texttt{DATE} & Thời điểm hết hạn\\
+\path{pricing_fingerprint} & \texttt{STRING(64)} & Thuộc tính pricing fingerprint\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{hold\_room}\label{dict:hold_room}
+
+Bảng~\ref{tab:dict-hold_room} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của hold\_room}\label{tab:dict-hold_room}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{hold_id} & \texttt{UUID} & Liên kết giữ phòng\\
+\path{room_id} & \texttt{UUID} & Loại phòng liên quan\\
+\path{quantity} & \texttt{INTEGER} & Số lượng loại phòng\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{booking}\label{dict:booking}
+
+Bảng~\ref{tab:dict-booking} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của booking}\label{tab:dict-booking}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{buyer_id} & \texttt{UUID} & Người mua booking\\
+\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
+\path{hold_id} & \texttt{UUID} & Liên kết giữ phòng\\
+\path{booking_code} & \texttt{STRING(100)} & Mã tra cứu booking\\
+\path{check_in_date} & \texttt{DATEONLY} & Thuộc tính check in date\\
+\path{check_out_date} & \texttt{DATEONLY} & Thuộc tính check out date\\
+\path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
+\path{total_price} & \texttt{DECIMAL(10} & Thuộc tính total price\\
+\path{cancellation_policy_snapshot} & \texttt{JSON} & Điều khoản hủy theo phiên bản\\
+\path{payment_policy} & \texttt{ENUM} & Trả trước hoặc tại cơ sở\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{booking\_room}\label{dict:booking_room}
+
+Bảng~\ref{tab:dict-booking_room} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của booking\_room}\label{tab:dict-booking_room}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{booking_id} & \texttt{UUID} & Liên kết booking\\
+\path{room_id} & \texttt{UUID} & Loại phòng liên quan\\
+\path{quantity} & \texttt{INTEGER} & Số lượng loại phòng\\
+\path{nightly_price_snapshot} & \texttt{JSON} & Thuộc tính nightly price snapshot\\
+\path{subtotal} & \texttt{DECIMAL(10} & Thuộc tính subtotal\\
+\path{total_price} & \texttt{DECIMAL(10} & Thuộc tính total price\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{transaction}\label{dict:transaction}
+
+Bảng~\ref{tab:dict-transaction} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của transaction}\label{tab:dict-transaction}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{booking_id} & \texttt{UUID} & Liên kết booking\\
+\path{buyer_id} & \texttt{UUID} & Người mua booking\\
+\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
+\path{amount} & \texttt{DECIMAL(10} & Thuộc tính amount\\
+\path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
+\path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
+\path{stripe_payment_intent_id} & \texttt{STRING(255)} & Thuộc tính stripe payment intent id\\
+\path{stripe_charge_id} & \texttt{STRING(255)} & Thuộc tính stripe charge id\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{refund}\label{dict:refund}
+
+Bảng~\ref{tab:dict-refund} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của refund}\label{tab:dict-refund}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{transaction_id} & \texttt{UUID} & Thuộc tính transaction id\\
+\path{amount} & \texttt{DECIMAL(10} & Thuộc tính amount\\
+\path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
+\path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
+\path{workflow_state} & \texttt{STRING(32)} & Tiến độ thực thi nội bộ\\
+\path{attempt_count} & \texttt{INTEGER} & Số lần nhận xử lý\\
+\path{lease_until} & \texttt{DATE} & Hạn quyền nhận xử lý\\
+\path{provider_refund_id} & \texttt{STRING(255)} & Định danh hoàn ở nhà cung cấp\\
+\path{idempotency_key} & \texttt{STRING(255)} & Định danh chống lặp\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{webhook\_event\_log}\label{dict:webhook_event_log}
+
+Bảng~\ref{tab:dict-webhook_event_log} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của webhook\_event\_log}\label{tab:dict-webhook_event_log}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{event_id} & \texttt{STRING(255)} & Thuộc tính event id\\
+\path{event_type} & \texttt{STRING(100)} & Thuộc tính event type\\
+\path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
+\path{processed_at} & \texttt{DATE} & Thuộc tính processed at\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{ledger\_entry}\label{dict:ledger_entry}
+
+Bảng~\ref{tab:dict-ledger_entry} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của ledger\_entry}\label{tab:dict-ledger_entry}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{ledger_account_id} & \texttt{UUID} & Thuộc tính ledger account id\\
+\path{entry_group_key} & \texttt{STRING(255)} & Khóa nhóm bút toán\\
+\path{direction} & \texttt{ENUM} & Hướng nợ hoặc có\\
+\path{amount} & \texttt{DECIMAL(10} & Thuộc tính amount\\
+\path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
+\path{idempotency_key} & \texttt{STRING(255)} & Định danh chống lặp\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{payout}\label{dict:payout}
+
+Bảng~\ref{tab:dict-payout} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của payout}\label{tab:dict-payout}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
+\path{owner_id} & \texttt{UUID} & Thuộc tính owner id\\
+\path{connected_payment_account_id} & \texttt{UUID} & Thuộc tính connected payment account id\\
+\path{amount} & \texttt{DECIMAL(10} & Thuộc tính amount\\
+\path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
+\path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
+\path{provider_transfer_id} & \texttt{STRING(255)} & Chuyển sang tài khoản kết nối\\
+\path{provider_payout_id} & \texttt{STRING(255)} & Định danh payout nhà cung cấp\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{payout\_item}\label{dict:payout_item}
+
+Bảng~\ref{tab:dict-payout_item} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của payout\_item}\label{tab:dict-payout_item}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{payout_id} & \texttt{UUID} & Thuộc tính payout id\\
+\path{booking_id} & \texttt{UUID} & Liên kết booking\\
+\path{transaction_id} & \texttt{UUID} & Thuộc tính transaction id\\
+\path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{notification\_delivery}\label{dict:notification_delivery}
+
+Bảng~\ref{tab:dict-notification_delivery} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của notification\_delivery}\label{tab:dict-notification_delivery}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{notification_id} & \texttt{UUID} & Thuộc tính notification id\\
+\path{channel} & \texttt{ENUM} & Thuộc tính channel\\
+\path{template_key} & \texttt{STRING(100)} & Thuộc tính template key\\
+\path{template_version} & \texttt{INTEGER} & Thuộc tính template version\\
+\path{locale} & \texttt{STRING(5)} & Thuộc tính locale\\
+\path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
+\path{attempt_count} & \texttt{INTEGER} & Số lần nhận xử lý\\
+\path{available_at} & \texttt{DATE} & Thuộc tính available at\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{message}\label{dict:message}
+
+Bảng~\ref{tab:dict-message} chọn các trường phục vụ đọc thiết kế và đối chiếu nghiệp vụ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trường chọn lọc của message}\label{tab:dict-message}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Trường & Kiểu & Ý nghĩa\\\midrule
+\path{conversation_id} & \texttt{UUID} & Thuộc tính conversation id\\
+\path{sender_user_id} & \texttt{UUID} & Thuộc tính sender user id\\
+\path{seq} & \texttt{BIGINT} & Thuộc tính seq\\
+\path{client_message_id} & \texttt{UUID} & Thuộc tính client message id\\
+\bottomrule\end{tabular}
+\end{table}

@@ -1,0 +1,52 @@
+\chapter{Introduction}\label{ch:introduction}
+A hotel booking system coordinates a limited quantity of rooms, decisions made by several participants, and financial operations whose results may arrive asynchronously. This chapter establishes the problem addressed by Trestay, defines the scope of the implementation, and identifies the questions that guide its evaluation.
+
+\FloatBarrier
+\section{Problem statement}\label{sec:problem}
+\FloatBarrier
+\subsection{Booking context and coordination among participants}
+A guest searches for accommodation for a particular stay, compares eligible offers, and selects rooms. Property staff maintain room information and daily availability, then manage the resulting stays. Platform staff administer access and platform operations. A useful booking record must connect these activities: the room quantity, dates, accepted price, payment policy and cancellation terms must remain interpretable after checkout has ended.
+
+These interactions occur at different times. Search returns information available when the query is processed, whereas a booking request may arrive after another guest has acquired the remaining inventory. A search result therefore cannot itself promise an allocation. Trestay separates discovery from temporary holds and booking creation so that a browsing response and a committed inventory change have distinct meanings \cite{repo-search,repo-holds,repo-checkout}.
+
+\FloatBarrier
+\subsection{Inventory and financial transaction risks}
+Concurrent requests introduce a specific consistency risk. If two requests independently read one available room and subsequently increment an allocation counter, both may appear valid despite exceeding capacity. For a multi-night stay, accepting only the nights that remain available would also produce an incomplete reservation. The system must decide whether the complete requested allocation succeeds and preserve consistent quantities when it fails.
+
+Payment introduces a separate boundary. A local database transaction cannot determine the outcome of a remote payment operation merely from whether an HTTP response was received. A timeout can leave an operation uncertain; repeated delivery can present the same business event more than once. Cancellation, refund processing and owner settlement consequently require explicit records and recovery paths. The repository contains refund retry and reconciliation tests as well as payout processing safeguards; their presence establishes implemented mechanisms and verification intent, rather than an independently measured reliability guarantee \cite{repo-finance-tests}.
+
+The project addresses these coordination problems within a shared backend. It does not assume that additional API replicas automatically remove a database bottleneck or that a successful simulator case establishes production payment reliability. Those propositions require evaluation under declared conditions.
+
+\FloatBarrier
+\section{Objectives and scope}\label{sec:objectives}
+\FloatBarrier
+\subsection{User groups and business scope}
+The functional objective is to implement a hotel booking platform with three application channels. Guests discover properties, select room offers, create and follow bookings, and request cancellation where the applicable rules allow it. Property administrators manage accommodation operations within their authorized hotel context. Platform administrators carry out platform-wide administration through a separate console. The source tree provides a Vue/Vite guest application, two Nuxt administration applications, and a shared Express API with background workers \cite{repo-architecture}.
+
+The central report scope covers search eligibility, daily inventory, temporary holds, booking conversion, payment, cancellation, refund obligations and owner settlement. Reviews, messaging, media, promotions, notifications and analytics support these workflows but do not each constitute a separate principal contribution. Implementation scope is distinguished from evaluation scope: a feature may exist in the source without having a current, reproducible result in this report.
+
+\FloatBarrier
+\subsection{Engineering objectives and evaluation questions}
+The first technical objective is to preserve inventory constraints when requests compete for the same dates and room types. The second is to make repeated or interrupted financial work recoverable without treating a missing response as a definitive failure. The third is to assess application scaling with attention to shared database and connection-pool resources. Authorization and observability provide supporting requirements across these objectives.
+
+Three evaluation questions organize the subsequent work. RQ1 asks whether the selected contention cases preserve inventory and booking uniqueness. RQ2 asks whether the selected retry and interruption cases converge on consistent refund, payout and accounting records. RQ3 asks how API CPU allocation, replica count and connection pools affect sustained browsing load in a declared laboratory environment. These questions define intended evaluation; the final assessment distinguishes fully supported answers from evidence-limited conclusions.
+
+\FloatBarrier
+\section{Solution direction and contributions}\label{sec:direction}
+\FloatBarrier
+\subsection{Architecture and technology direction}
+Trestay uses a modular monolith: domain modules share a relational database and expose interfaces to other modules. HTTP request handling and BullMQ background processing run through separate composition roots while reusing the backend codebase. MySQL stores transactional records and search data; Redis supports queue and realtime infrastructure. The guest and administration applications provide separate presentation channels \cite{repo-architecture,repo-search}.
+
+This arrangement keeps related database changes within a common transactional boundary. It also retains shared-resource constraints: additional API processes can increase aggregate database demand. The report treats service extraction as a possible alternative whose operational and consistency costs must be assessed, rather than an improvement established by this implementation alone.
+
+\FloatBarrier
+\subsection{Main project contributions}
+The report develops four engineering themes: guarded inventory updates across a complete stay; recoverable booking and financial workflows; consistent allocation and accounting for owner settlement; and evidence-based analysis of scaling under constrained resources. They are implementation and evaluation themes, without a claim of algorithmic novelty. The contribution discussion concerns the engineering of this project and does not attribute the underlying frameworks or provider technologies to the project author.
+
+The technical analysis develops inventory guards, recoverable refunds, owner accounting and bounded workload assessment. Source descriptions, fresh execution and historical artifacts are kept distinct so that the conclusions follow assessable evidence.
+
+\FloatBarrier
+\section{Report organization}\label{sec:organization}
+Chapter~\ref{ch:requirements} reconstructs the requirements and specifies the core use cases. Chapter~\ref{ch:foundations} introduces the concepts needed to explain the design. Chapter~\ref{ch:design} presents the architecture, data and workflow implementation, and functional evaluation. Chapter~\ref{ch:contributions} examines the difficult engineering mechanisms and their evidence. Chapter~\ref{ch:conclusion} maps the results back to the objectives and evaluation questions.
+
+The resulting scope connects user-visible behavior with the constraints that make booking records meaningful. The next chapter translates that scope into requirements and failure-aware use cases.

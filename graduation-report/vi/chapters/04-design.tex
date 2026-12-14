@@ -1,0 +1,329 @@
+\chapter{Phân tích thiết kế, triển khai và đánh giá hệ thống}\label{ch:design}
+
+Thiết kế Trestay được trình bày từ ngữ cảnh triển khai đến dữ liệu, các luồng nghiệp vụ và đánh giá. Hình vẽ được dựng lại từ mã nguồn hiện tại, dùng chung cấu trúc cho hai ngôn ngữ. Các sơ đồ dữ liệu là hình chiếu các quan hệ quan trọng, không phải bản sao đầy đủ mọi cột hoặc mọi khóa của cơ sở dữ liệu.
+
+\FloatBarrier
+\section{Thiết kế kiến trúc}\label{sec:architecture}
+
+\FloatBarrier
+\subsection{Ngữ cảnh và các thành phần triển khai}\label{sec:components}
+
+Hình~\ref{fig:context} cho thấy ba kênh ứng dụng cùng truy cập backend. API kết hợp xử lý HTTP với kết nối Socket.IO; worker dùng cùng các mô-đun để thực hiện tác vụ nền. Keycloak và Stripe nằm ngoài giao dịch MySQL, còn lưu trữ tương thích S3 phục vụ đối tượng media. Redis hỗ trợ hàng đợi và tín hiệu thời gian thực; không phải nguồn duy nhất quyết định tồn phòng \cite{repo-architecture}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/context}
+\caption{Ngữ cảnh hệ thống và ranh giới thành phần}\label{fig:context}\end{figure}
+
+Tách tiến trình API và worker giúp tác vụ quét, gửi thông báo hoặc xử lý phương tiện không chiếm cùng vòng đời HTTP. Tuy nhiên, các tiến trình vẫn dùng chung tài nguyên và lược đồ. Khi API tăng replica, tổng số kết nối mở và tổng bộ nhớ có thể tăng. Vì vậy, mô tả khả năng mở rộng cần bao gồm cả phần dùng chung thay vì chỉ đếm pod.
+
+Mô hình lỗi cần được xác định ở cùng độ chi tiết. Một lỗi tiến trình API có thể chỉ ảnh hưởng một replica, nhưng mất MySQL hoặc lỗi nút chứa thành phần trạng thái có phạm vi rộng hơn. Một worker còn sống cũng chưa chứng minh công việc đang tiến triển: cần quan sát độ dài hàng đợi, độ tuổi công việc và trạng thái nghiệp vụ chưa hoàn tất.
+
+\FloatBarrier
+\subsection{Ranh giới miền và giao diện công khai}\label{sec:module-boundary}
+
+Các mô-đun booking, inventory, payment và payout giữ vai trò trung tâm trong lập luận nhất quán. Booking quyết định thao tác đặt/hủy; inventory sở hữu cập nhật số lượng; payment sở hữu nghĩa vụ thanh toán, hoàn và sổ cái; payout phân bổ phần đủ điều kiện cho chủ cơ sở. Hình~\ref{fig:modules} mô tả các phụ thuộc tiêu biểu, không biểu diễn toàn bộ đồ thị import \cite{repo-holds,repo-ledger,repo-refund}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/modules}
+\caption{Các phụ thuộc miền tiêu biểu qua giao diện công khai}\label{fig:modules}\end{figure}
+
+Lớp platform cung cấp xác thực, HTTP, cơ sở dữ liệu, ghi nhật ký, sự kiện, lưu trữ và chỉ số dùng chung. Tách platform khỏi miền giúp tránh để bộ điều khiển nắm toàn bộ quy tắc nghiệp vụ. Kiểm tra kiến trúc hiện tại chặn một số phụ thuộc sai ranh giới và tệp tăng vượt mức nền; kết quả đạt của công cụ không có nghĩa không còn nợ thiết kế.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trách nhiệm của các đơn vị mã nguồn}\label{tab:components}
+\begin{tabular}{L{0.2\textwidth}L{0.35\textwidth}L{0.33\textwidth}}
+\toprule Đơn vị & Trách nhiệm & Điều cần tránh\\\midrule
+Tuyến / schema & Xác thực, quyền, kiểm tra đầu vào và gắn handler & Dựa vào dữ liệu UI để cấp quyền\\
+Bộ điều khiển & Chuyển yêu cầu/phản hồi HTTP & Tự cập nhật nhiều bảng nghiệp vụ\\
+Dịch vụ & Điều phối giao dịch và quy tắc miền & Trộn thành công từ xa với commit nội bộ\\
+Quy tắc & Tính giá, điều kiện, trạng thái và chuẩn hóa & Ẩn truy vấn trong hàm quyết định thuần\\
+Kho truy vấn & Câu truy vấn, khóa, điều kiện cập nhật & Bỏ mất transaction do bên gọi truyền\\
+\bottomrule\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:components} cho thấy vì sao truyền transaction là hợp đồng kiến trúc quan trọng. Một hàm inventory đúng nếu chạy trong giao dịch bao quanh vẫn có thể gây phân bổ một phần khi bên gọi vô tình mở giao dịch khác. Việc kiểm tra đường gọi và kiểm thử lỗi giữa các bước vì vậy cần đi cùng rà soát từng câu truy vấn.
+
+\FloatBarrier
+\section{Thiết kế dữ liệu}\label{sec:data-design}
+
+\FloatBarrier
+\subsection{Định danh, vai trò và thành viên khách sạn}\label{sec:identity-data}
+
+Nhóm định danh liên kết người dùng với khách sạn qua hotel users; mỗi bản ghi thành viên có vai trò trong khách sạn đó. Vai trò liên kết với tập quyền qua bảng nối. Hình~\ref{fig:erd-identity} dùng mũi tên từ bảng con đến bảng được tham chiếu; ký hiệu FK biểu thị quan hệ tham chiếu, không khẳng định mọi khóa đều bắt buộc hoặc duy nhất \cite{repo-schema}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-identity}
+\caption{Nhóm dữ liệu định danh và quyền theo khách sạn}\label{fig:erd-identity}\end{figure}
+
+Ràng buộc duy nhất của cặp khách sạn/người dùng ngăn tạo nhiều dòng thành viên cho cùng cặp. Cờ chủ cơ sở chính được dùng khi xác định người nhận tiền; không nên hiểu một chỉ mục thường trên cờ này là ràng buộc duy nhất chủ cơ sở. Tính hợp lệ còn phụ thuộc quy tắc ghi dữ liệu. Phân biệt ràng buộc vật lý với quy tắc dịch vụ giúp tránh đánh giá quá mức lược đồ.
+
+\FloatBarrier
+\subsection{Danh mục, phòng và mô hình đọc tìm kiếm}\label{sec:catalog-data}
+
+Một bản ghi room đại diện loại phòng có thể bán theo số lượng. Tồn phòng tách theo loại và ngày, chứa tổng, số đã đặt, số đang giữ, giá đêm, tiền tệ và trạng thái mở/đóng. Bảng snapshot tìm kiếm giữ dữ liệu ứng viên để tránh dựng lại toàn bộ danh mục trên từng truy vấn. Hình~\ref{fig:erd-catalog} phân biệt dữ liệu mô tả, liên kết tiện nghi và dữ liệu thay đổi theo ngày \cite{repo-schema,repo-ranking}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-catalog}
+\caption{Danh mục và tồn phòng theo ngày}\label{fig:erd-catalog}\end{figure}
+
+Tính đúng của tìm kiếm phụ thuộc độ phủ ngày, không chỉ dữ liệu snapshot. Snapshot có thể chọn một khách sạn phù hợp địa lý nhưng truy vấn offer vẫn phải loại khách sạn không đủ phòng cho mọi đêm. Dữ liệu giá được gắn vào lựa chọn cụ thể; giá tối thiểu trong danh mục không thay thế báo giá cho kỳ lưu trú và số lượng đang yêu cầu.
+
+\FloatBarrier
+\subsection{Giữ phòng, đặt phòng và bản chụp điều khoản}\label{sec:booking-data}
+
+Hold giữ thời hạn và các loại phòng được chọn qua bảng chi tiết. Booking lưu người mua, khách sạn, kỳ lưu trú, trạng thái và các khoản tiền; booking rooms lưu số lượng cùng giá theo loại. Cột phòng chính còn tồn tại để tương thích dữ liệu cũ, trong khi các đặt phòng mới có chi tiết nhiều loại phòng. Hình~\ref{fig:erd-booking} thể hiện các liên kết được khai báo, không coi liên kết hold là bảo đảm duy nhất một booking chỉ từ khóa ngoại \cite{repo-schema,repo-checkout}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-booking}
+\caption{Nhóm dữ liệu giữ phòng và đặt phòng}\label{fig:erd-booking}\end{figure}
+
+Bản chụp hủy và giá giải quyết thay đổi theo thời gian. Nếu quản trị sửa điều khoản sau khi đặt, việc tính hủy từ chính sách đang hoạt động sẽ làm mất ý nghĩa điều khoản ban đầu. Phiên bản snapshot hiện tại lưu các thành phần theo phòng và kiểm tra tổng đơn vị nhỏ nhất khớp tổng booking. Thiếu snapshot hợp lệ chuyển sang xem xét thay vì tự suy diễn lịch sử \cite{repo-booking-rules}.
+
+\FloatBarrier
+\subsection{Giao dịch, hoàn tiền và tiếp nhận sự kiện}\label{sec:payment-data}
+
+Transaction biểu diễn giao dịch tài chính liên quan booking; payment giữ thông tin thanh toán; refund giữ nghĩa vụ và tiến độ xử lý. Webhook event log khử xử lý lặp bằng mã sự kiện nhà cung cấp. Payment outbox giữ sự kiện nội bộ cần công bố. Hai bảng sự kiện ở Hình~\ref{fig:erd-finance} được vẽ độc lập có chủ ý: sự liên hệ qua khóa sự kiện hoặc payload không được trình bày như khóa ngoại nếu mô hình không khai báo nó \cite{repo-schema,repo-webhooks,repo-refund}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-finance}
+\caption{Giao dịch, hoàn tiền và bản ghi sự kiện}\label{fig:erd-finance}\end{figure}
+
+Trạng thái nghiệp vụ và trạng thái thực thi được lưu riêng ở refund. Pending, processing và succeeded biểu diễn vòng đời, còn workflow state phân biệt queued, submitting, unknown, provider pending và needs attention. Các trường attempt count, next retry, lease và provider identifier cho phép giải thích ai đang xử lý, khi nào có thể tiếp tục và liệu đã quan sát được hiệu ứng từ xa hay chưa.
+
+\FloatBarrier
+\subsection{Phân bổ chi trả và sổ cái}\label{sec:payout-data}
+
+Payout liên kết khách sạn, chủ cơ sở và tài khoản kết nối. Payout items chỉ ra booking và số tiền đóng góp vào khoản chi trả; booking id có ràng buộc duy nhất ở mô hình để ngăn phân bổ lặp. Ledger entries thuộc tài khoản sổ cái và mang ngữ cảnh booking, transaction, refund hoặc payout khi có. Hình~\ref{fig:erd-payout} thể hiện các quan hệ trọng tâm \cite{repo-schema,repo-ledger}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-payout}
+\caption{Phân bổ chi trả và bút toán}\label{fig:erd-payout}\end{figure}
+
+Một khoản chi trả có thể tổng hợp nhiều booking nên không thể suy ra số tiền chỉ từ một cột transaction tùy chọn. Ngược lại, các mục phân bổ và định danh nhóm bút toán cho phép kiểm tra tổng, nguồn tiền và việc ghi lặp. Sự hiện diện của provider transfer id giúp đối soát chuyển tiền sang tài khoản kết nối; provider payout id có vai trò khác trong vòng đời ngân hàng.
+
+\FloatBarrier
+\subsection{Thông báo, hội thoại và dữ liệu hỗ trợ}\label{sec:support-data}
+
+Thông báo lưu người nhận, loại và ngữ cảnh nghiệp vụ; delivery lưu kênh, phiên bản mẫu, payload và tiến độ gửi. Hội thoại có các message với thứ tự và định danh phía khách, cùng attachment riêng. Hình~\ref{fig:erd-support} minh họa nhóm dữ liệu này; tính bền vững của bản ghi khác với việc socket đã chuyển tín hiệu thành công \cite{repo-schema,repo-async}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-support}
+\caption{Thông báo và hội thoại}\label{fig:erd-support}\end{figure}
+
+\FloatBarrier
+\subsection{Ràng buộc, chỉ mục và tiến hóa lược đồ}\label{sec:constraints}
+
+Bảng~\ref{tab:constraints} chọn các ràng buộc ảnh hưởng trực tiếp tính duy nhất và khả năng tìm trạng thái. Một chỉ mục tăng hiệu quả truy vấn không tự bảo toàn quy tắc tiền hoặc tồn; ngược lại, thiếu đường truy vấn phù hợp có thể kéo dài thời gian khóa. Baseline SQL chỉ là điểm xuất phát, phải đọc cùng migration sau đó và mô hình của phiên bản đang triển khai.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Các ràng buộc và chỉ mục tiêu biểu}\label{tab:constraints}
+\begin{tabular}{L{0.23\textwidth}L{0.31\textwidth}L{0.34\textwidth}}
+\toprule Bảng & Cơ chế & Ý nghĩa\\\midrule
+hotel\_users & Duy nhất hotel/user & Một quan hệ thành viên cho một cặp\\
+bookings & Mã booking duy nhất; chỉ mục status/expiry & Tra cứu và quét booking hết hạn\\
+idempotency\_keys & Cặp user/key & Phạm vi phát lại yêu cầu\\
+\path{webhook_event_logs} & Event id duy nhất & Nhận diện lần giao cùng sự kiện\\
+refunds & Khóa nghiệp vụ và provider id duy nhất & Chống nghĩa vụ/hiệu ứng bị liên kết lặp\\
+payout\_items & Booking id duy nhất & Một booking không cấp cho hai khoản\\
+ledger\_entries & Idempotency dòng duy nhất; group key có chỉ mục & Ghi nhóm có thể tìm lại\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{Thiết kế và xây dựng các luồng chính}\label{sec:main-workflows}
+
+\FloatBarrier
+\subsection{Xác thực và phân quyền theo khách sạn}\label{sec:authentication}
+
+Đường xác thực lấy bearer token, xác minh JWT và giải quyết người dùng nội bộ. Sau đó middleware quyền xác định ngữ cảnh khách sạn và hành động cho phép. Với tài nguyên như payout được truy cập chỉ bằng id, kiểm tra tài nguyên thuộc khách sạn lấp khoảng trống giữa có quyền đọc payout và có quyền đọc payout cụ thể đó. Hình~\ref{fig:auth} tách nhận dạng bên ngoài khỏi quyết định quyền nội bộ \cite{repo-auth}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/auth-sequence}
+\caption{Luồng định danh và quyết định quyền ở API}\label{fig:auth}\end{figure}
+
+Điều kiện issuer, audience và thời hạn phải phù hợp cấu hình đang chạy. Có mã kiểm tra token chưa chứng minh cấu hình sản xuất đúng. Tương tự, CORS kiểm soát nguồn trình duyệt không thay thế kiểm tra quyền máy chủ; tác nhân gọi HTTP trực tiếp không bị ràng buộc bởi cách trình duyệt thực thi CORS.
+
+\FloatBarrier
+\subsection{Tìm kiếm, khả dụng và xếp hạng}\label{sec:search-design}
+
+Luồng tìm kiếm có hai giai đoạn logic: lấy ứng viên từ snapshot và tính offer theo lô từ tồn đêm. Bộ chọn offer dùng giá sau ưu đãi phù hợp bộ lọc; mã khuyến mại cá nhân không thay đổi kết quả tìm kiếm dùng chung. Phân trang diễn ra sau khi có tập phù hợp được xếp hạng, giúp giá hiển thị gắn với điều kiện kỳ lưu trú \cite{repo-search,repo-ranking}.
+
+Xếp hạng liên quan dùng chất lượng đã điều chỉnh, mức phổ biến và khoảng cách khi có mốc địa lý. Với điểm trung bình $R$, số đánh giá $v$, trung bình tập ứng viên $C$ và độ mạnh prior $m$, thành phần chất lượng là $Q=(vR+mC)/(v+m)$. Triển khai dùng $m=20$ và chuẩn hóa thang điểm mười. Trọng số chất lượng/phổ biến/khoảng cách là $0.60/0.25/0.15$; khi thiếu mốc, trọng số khoảng cách được phân lại. Tầng khớp tên khách sạn bổ sung ưu tiên và mã khách sạn phá hòa ổn định. Đây là quy tắc xác định, chưa phải mô hình học cá nhân hóa \cite{repo-ranking}.
+
+\FloatBarrier
+\subsection{Giữ phòng và vòng đời booking}\label{sec:checkout-design}
+
+Hình~\ref{fig:hold-seq} thể hiện vị trí quyết định tồn trong giao dịch. Giá và khả dụng sơ bộ đứng trước phần ghi có điều kiện; chỉ sau commit mới có kết quả hold để trả cho khách. Hình~\ref{fig:hold-states} tách ba cách kết thúc hold đang hoạt động: hết hạn, giải phóng và chuyển đổi. Trạng thái completed ở hold không có nghĩa kỳ lưu trú đã kết thúc \cite{repo-holds}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/hold-sequence}
+\caption{Trình tự tạo giữ phòng và quyết định tồn}\label{fig:hold-seq}\end{figure}
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/hold-states}
+\caption{Các trạng thái chính của giữ phòng}\label{fig:hold-states}\end{figure}
+
+Booking dùng trạng thái riêng cho chờ thanh toán, xác nhận, nhận phòng và hoàn tất. Hình~\ref{fig:booking-states} là hình chiếu đường phổ biến, kết hợp thao tác quản trị và worker hết hạn; bảng quy tắc quản trị vẫn có các trạng thái tương thích pending và payment failed. Sơ đồ không cho phép suy ra chuyển trạng thái chỉ từ đường đi trên giao diện: mỗi handler cần xét đúng quyền, thời điểm và chính sách thanh toán \cite{repo-booking-rules,repo-checkout}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/booking-states}
+\caption{Hình chiếu vòng đời booking phổ biến}\label{fig:booking-states}\end{figure}
+
+\FloatBarrier
+\subsection{Thanh toán, hủy và chi trả}\label{sec:financial-design}
+
+Hủy được tách thành quyết định nội bộ và công việc hoàn tiền. Trong giao dịch quyết định, hệ thống lưu quote được chấp nhận, cập nhật booking, giải phóng tồn, tạo nghĩa vụ nếu cần và ghi sự kiện. Worker thực hiện hiệu ứng bên ngoài sau đó. Sự tách này rút thời gian khóa khỏi độ trễ mạng nhà cung cấp và tạo điểm phục hồi có thể tìm lại \cite{repo-booking-rules,repo-refund}.
+
+Chi trả chủ cơ sở chỉ chọn booking đủ điều kiện và không có nghĩa vụ hoàn mở cần chặn. Việc nhận xử lý khóa số dư và khoản chi trả trước khi gọi chuyển tiền. Nếu không biết kết quả từ xa, định danh thao tác cùng metadata là cơ sở đối soát. Chi tiết khóa, dự phòng và kế toán được phân tích ở Chương~\ref{ch:contributions}, tránh lặp toàn bộ lập luận ở đây.
+
+\FloatBarrier
+\subsection{Thông báo, hội thoại, media và phân tích}\label{sec:support-workflows}
+
+Thông báo chuyển sự kiện nghiệp vụ thành bản ghi nhận và các lần gửi theo kênh. Phiên bản mẫu và payload đã chọn giúp thử lại cùng nội dung thay vì dựng lại từ dữ liệu có thể đã đổi. Hội thoại lưu tin nhắn trước khi phát tín hiệu; định danh phía khách và thứ tự trong hội thoại hỗ trợ xử lý gửi lặp và đọc lại. Media có công việc xử lý riêng, tách vòng đời tệp gốc khỏi biến thể đã sẵn sàng.
+
+Analytics hỗ trợ tìm kiếm phổ biến và thống kê nhưng không nên được coi là một dịch vụ Go đang hoạt động. Mã hiện tại thuộc các mô-đun Node, có tác vụ nạp và dọn dữ liệu trong worker. Dữ liệu phân tích và media là chức năng hỗ trợ, song tài nguyên chúng dùng vẫn có thể ảnh hưởng tải duyệt phòng. Vì vậy, phiên bản đường ghi analytics là thông tin phải giữ trong nguồn gốc thí nghiệm \cite{repo-async,repo-architecture}.
+
+\FloatBarrier
+\subsection{Tổ chức giao diện và trải nghiệm nghiệp vụ}\label{sec:interfaces}
+
+Hình~\ref{fig:guest-ui} là ảnh chụp trang khách tại môi trường cục bộ ngày 14/12/2026 với dữ liệu mẫu. Khu tìm kiếm làm rõ điểm đến, ngày và số phòng; các thẻ cung cấp giá, xếp hạng và ảnh khi có. Trạng thái không có ảnh của một số bản ghi mẫu được giữ nguyên thay vì thay bằng hình dựng. Ảnh minh họa bố cục, không phải bằng chứng một giao dịch đặt phòng đã hoàn tất.
+
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{shared/figures/guest-home.png}\caption{Giao diện khách với dữ liệu mẫu tại môi trường cục bộ}\label{fig:guest-ui}\end{figure}
+
+Kênh quản trị đặt tác vụ khách sạn trong ngữ cảnh khách sạn đang chọn, trong khi giao diện nền tảng tập trung quản lý toàn cục. Trạng thái frontend chỉ hỗ trợ điều hướng; khi thao tác tiền hoặc tồn hoàn tất, giao diện phải đọc kết quả từ API. Với hủy phòng, cần hiển thị riêng booking đã hủy và hoàn tiền đang xử lý để tránh khiến người dùng hiểu rằng tiền đã trở về ngay sau một phản hồi thành công.
+
+\FloatBarrier
+\section{Nhất quán giữa các chức năng bổ trợ}\label{sec:cross-domain-consistency}
+
+\FloatBarrier
+\subsection{Giá, ưu đãi và hạn mức}\label{sec:promotion-design}
+
+Khuyến mại có vòng đời riêng nhưng được phối hợp trong transaction của booking. Khi reserve, triển khai khóa promotion rồi hàng usage của người dùng, kiểm tra trạng thái và phiên bản, tính tổng reserved cộng redeemed với giới hạn toàn cục và theo người. Sau đó tạo redemption liên kết booking. Hình~\ref{fig:promotion} trình bày ranh giới này; hiển thị mức giảm trước đó không được coi là đã giành hạn mức \cite{repo-promotion}.
+
+Giá gồm các thành phần subtotal, discount, tax, service fee và platform commission. Fingerprint đại diện điều kiện báo giá dùng để phát hiện thay đổi khi khách có gửi dấu đã chấp nhận. Phân bổ theo đơn vị nhỏ nhất giúp tổng các phần khớp tổng cuối khi chia giảm giá. Snapshot và phiên bản giữ cơ sở giải thích booking dù promotion sau này được tạm dừng hoặc chỉnh sửa.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/promotion-sequence}
+\caption{Hạn mức ưu đãi trong giao dịch booking}\label{fig:promotion}\end{figure}
+
+\FloatBarrier
+\subsection{Từ sự kiện đã commit đến thông báo}\label{sec:notification-design}
+
+Thông báo không chỉ là gọi hàm gửi email sau một controller. Sự kiện đã ghi trong transaction được worker nhận, xử lý thành bản ghi người nhận rồi lập delivery theo kênh. Mỗi lớp có trạng thái và định danh riêng để phục hồi. Hình~\ref{fig:notification} phân biệt sự kiện, bản ghi người nhận, delivery và socket hint \cite{repo-async}.
+
+Nếu email lỗi tạm thời, việc thử lại delivery không được tạo thêm một thông báo trong ứng dụng cho cùng sự kiện. Nếu người dùng đọc thông báo, đó là trạng thái hộp nhận; không có nghĩa đã giải quyết nghiệp vụ booking. Việc tách lớp giúp trình bày trạng thái rõ hơn và tạo các chỉ số riêng về ý định chưa xử lý, gửi lại và thư chết.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/notification-flow}
+\caption{Các lớp bền vững và tín hiệu của thông báo}\label{fig:notification}\end{figure}
+
+\FloatBarrier
+\subsection{Media, quyền thực thể và biến thể}\label{sec:media-design}
+
+Media lưu object ở MinIO/R2/S3-compatible qua adapter, còn image và image variant là dữ liệu SQL. Các profile xử lý cho ảnh thực thể, ảnh đại diện, ảnh onboarding và attachment tạo vòng đời khác nhau nhưng dùng cùng ranh giới lưu trữ. Hình~\ref{fig:media} minh họa trạng thái chuyển giao; thành công upload chưa đủ khẳng định mọi biến thể đã sẵn sàng \cite{repo-media}.
+
+Attachment hội thoại cần kiểm tra người dùng có quyền với hội thoại trước khi cấp URL. Avatar gắn với người dùng, còn ảnh khách sạn gắn với quyền quản trị thực thể; một middleware chung phải giữ đúng ngữ cảnh thay vì chỉ hỏi người dùng đã đăng nhập hay chưa. Đồng bộ object và SQL không có một giao dịch chung, vì vậy cần công việc đối soát hoặc trạng thái có thể dọn khi một bước thất bại.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/media-flow}
+\caption{Lưu trữ object và xử lý media}\label{fig:media}\end{figure}
+
+\FloatBarrier
+\subsection{Phân tích và ảnh hưởng đường ghi}\label{sec:analytics-design}
+
+Mô-đun analytics hiện giữ search log và hotel view trong MySQL, có bộ đệm nạp và worker. API công khai cung cấp ghi sự kiện, đọc trending và dừng bộ đệm khi shutdown. Đường ghi phân tích có thể chia sẻ pool hoặc tài nguyên cơ sở dữ liệu với tìm kiếm; vì vậy không nên coi ghi log là miễn phí chỉ vì dữ liệu không quyết định booking \cite{repo-async}.
+
+Bài học từ báo cáo VM là cần giữ nguyên đường ghi khi so sánh CPU hoặc replica. Nếu dựng lại ảnh đồng thời đổi từ phát sự kiện sang ghi đồng bộ hoặc sang gom lô, phép so sánh không còn chỉ thay tài nguyên. Tác vụ hỗ trợ cũng cần chính sách quá tải: dữ liệu nào có thể chậm, dữ liệu nào phải giữ và chỉ số nào cho thấy bộ đệm đang mất tiến triển. Báo cáo hiện mô tả cơ chế, không suy ra không mất sự kiện trong mọi lần dừng máy.
+
+\FloatBarrier
+\section{Thiết kế trạng thái và hợp đồng giao diện}\label{sec:presentation-design}
+
+\FloatBarrier
+\subsection{Phân lớp giao diện và dịch vụ API}\label{sec:frontend-layers}
+
+Ứng dụng khách tổ chức trang theo router, thành phần theo chức năng, Vuex theo miền và service cho API. Hai kênh Nuxt dùng trang theo tệp, composable và API client định kiểu. Tách lớp này giúp một trang biểu diễn trạng thái người dùng mà không lặp cách gắn bearer token hoặc phân tích lỗi ở từng nút. Hình~\ref{fig:frontend} biểu diễn luồng dữ liệu chung, không khẳng định cả ba ứng dụng có cùng thư viện state \cite{repo-frontends}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/frontend-layers}
+\caption{Trạng thái trình bày và hợp đồng máy chủ}\label{fig:frontend}\end{figure}
+
+Service HTTP khách chuẩn hóa tiền tố API v1, gắn token trong interceptor và trả phần data của phản hồi. Khi nhận 401, nó chỉ thử lấy token lại và gửi lại một lần, có cờ ngăn vòng lặp. Đây là cơ chế làm mới định danh, không phải quyền lặp vô hạn thao tác nghiệp vụ. Với POST booking, định danh thao tác vẫn phải đi cùng lần gửi lại để tránh tạo ý định mới.
+
+Kênh quản trị nền tảng có API kiểu dữ liệu tách tổng tiền theo currency và cờ stale của snapshot tổng quan. Cách biểu diễn đó cho phép giao diện nói rõ dữ liệu cũ thay vì hiển thị tổng có vẻ thời gian thực. Tuy nhiên, kiểu TypeScript chỉ hỗ trợ hợp đồng ở mã phía khách; phản hồi từ máy chủ vẫn cần được xử lý như dữ liệu bên ngoài \cite{repo-frontends}.
+
+\FloatBarrier
+\subsection{Quyền sở hữu trạng thái}\label{sec:state-ownership}
+
+Bảng~\ref{tab:state-ownership} phân biệt dữ liệu có thể quản lý tại trình duyệt với quyết định cần máy chủ xác nhận. Trình duyệt có thể lưu bước checkout, bộ lọc và nội dung đang nhập; nó không tự quyết định hold còn hạn hoặc tiền hoàn đã trả. Nếu đóng tab rồi mở lại, booking và refund phải được khôi phục từ API theo quyền thay vì từ cờ hoàn tất cục bộ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Phân chia trạng thái tương tác và nghiệp vụ}\label{tab:state-ownership}
+\begin{tabular}{L{0.27\textwidth}L{0.27\textwidth}L{0.34\textwidth}}
+\toprule Dữ liệu & Nguồn quyết định & Hành vi giao diện\\\midrule
+Bộ lọc tìm kiếm & Trạng thái router/form & Cho sửa và gửi truy vấn mới\\
+Ưu đãi đang chọn & Kết quả đọc có thời điểm & Hiển thị điều kiện, báo giá lại khi checkout\\
+Hold và thời hạn & Bản ghi máy chủ & Đếm ngược chỉ là hiển thị, xử lý lỗi hết hạn\\
+Giá chấp nhận & Báo giá và fingerprint máy chủ & Yêu cầu xem lại khi giá đổi\\
+Booking đã xác nhận & Trạng thái đã lưu & Đọc lại sau tương tác nhà cung cấp\\
+Tiền hoàn & Nghĩa vụ và đối soát provider & Tách đã hủy với đã hoàn\\
+Unread & Bản ghi người nhận & Đọc lại sau reconnect/đổi tab\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\subsection{Xung đột, lỗi và bản địa hóa}\label{sec:interaction-errors}
+
+Lỗi 409 có thể là kết quả nghiệp vụ dự kiến, ví dụ hết tồn do khách khác giữ trước hoặc giá thay đổi. Giao diện cần diễn đạt bước tiếp theo: chọn lại phòng, xem báo giá mới hoặc chờ thao tác đang xử lý. Nếu mọi trường hợp đều hiện lỗi máy chủ, người dùng có thể thử lại dồn dập và làm tăng tải mà không giải quyết ý định.
+
+Tên trạng thái nghiệp vụ được trình bày theo ngôn ngữ người dùng nhưng mã kỹ thuật giữ ổn định để máy xử lý. Tiếng Anh và tiếng Việt cần nhất quán về điều kiện, số tiền và mức chắc chắn, không chỉ dịch nhãn nút. Đánh giá khả năng sử dụng sâu vẫn cần tác vụ có người dùng; kết quả đơn vị của giao diện chủ yếu xác nhận quyết định hiển thị và hợp đồng service trong những ca được thử.
+
+\FloatBarrier
+\section{Triển khai và vận hành}\label{sec:operations}
+
+\FloatBarrier
+\subsection{Cấu hình triển khai và GitOps}\label{sec:gitops}
+
+Hình~\ref{fig:operations} biểu diễn trạng thái triển khai mong muốn từ manifest: mã được kiểm tra và dựng ảnh, cấu hình Git được Argo CD đối chiếu vào k3s; đường vào đi qua Cloudflare/tunnel và dịch vụ ứng dụng. Hình này mô tả cấu hình nguồn, không xác nhận sức khỏe cụm sản xuất tại thời điểm viết \cite{repo-deployment,repo-ci}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/operations}
+\caption{Luồng GitOps và quan sát mong muốn}\label{fig:operations}\end{figure}
+
+Manifest API có startup, liveness và readiness probe, thời gian dừng ân hạn và pre-stop. Liveness phản ánh cần khởi động lại tiến trình, còn readiness quyết định có nhận lưu lượng; startup trì hoãn kiểm tra thường kỳ cho đến khi ứng dụng khởi tạo. Các vai trò này được Kubernetes phân biệt rõ \cite{k8s-probes}. Đặt ngưỡng quá chặt dưới tải có thể làm pod bị rút khỏi endpoint khi nguyên nhân thực là bão hòa phụ thuộc.
+
+Chiến lược rollout giữ số không sẵn sàng bằng không là lựa chọn cấu hình, chưa phải kết quả đo cập nhật không gián đoạn. Khả năng phục hồi còn phụ thuộc tài nguyên cho pod tăng thêm, thời gian kết thúc kết nối và trạng thái MySQL/Redis. Báo cáo không suy ra tính sẵn sàng cao ở mức nút từ hai replica API.
+
+\FloatBarrier
+\subsection{Nhật ký, chỉ số và khả năng quan sát}\label{sec:observability}
+
+API và worker cung cấp chỉ số HTTP, hàng đợi và tài nguyên liên quan. Theo dõi chỉ mỗi lỗi HTTP sẽ bỏ qua nghĩa vụ tài chính đang treo hoặc job lặp. Ngược lại, số lượng job thất bại không cho biết bao nhiêu khách thực sự mất booking. Cần liên kết mã yêu cầu, booking, nghĩa vụ và sự kiện trong phạm vi không lộ dữ liệu nhạy cảm.
+
+Chỉ số hữu ích cho khả dụng gồm tồn và độ tuổi hold; tài chính gồm nghĩa vụ unknown/needs attention và khoản đang nhận xử lý quá hạn; hiệu năng gồm p95 theo endpoint, số chờ pool và thời gian truy vấn. Nhật ký giải thích từng ca, còn chuỗi chỉ số giải thích cửa sổ tải. Không thay thế cái này bằng cái kia.
+
+\FloatBarrier
+\section{Kiểm thử và đánh giá chức năng}\label{sec:functional-evaluation}
+
+\FloatBarrier
+\subsection{Chiến lược và môi trường kiểm thử}\label{sec:test-strategy}
+
+Đợt viết này chạy bốn bộ kiểm thử đơn vị trên phiên bản mã dcd6d1a0f057 bằng Node 24.18.0 và Yarn 4.13.0. Jest dùng mock để cô lập backend; Vitest chạy các kiểm thử đơn vị của ba giao diện. Bộ tích hợp dùng Testcontainers tạo MySQL 8 và Redis 7 riêng, khởi tạo lược đồ từ mô hình và đóng container sau khi hoàn tất. Không sử dụng cơ sở dữ liệu sản xuất hoặc chạy tải mới \cite{repo-ci,report-current-tests}.
+
+Khởi tạo từ mô hình kiểm tra tương tác trên lược đồ đó, chưa xác minh toàn bộ chuỗi migration nâng cấp một bản cũ. Kiểm thử trình duyệt và nhà cung cấp ngoài cũng khác phạm vi các bộ vừa chạy. Vì vậy, kết quả được tách theo tầng ở Bảng~\ref{tab:current-tests}.
+
+\input{shared/experimental-data/generated/current-tests}
+
+\FloatBarrier
+\subsection{Kết quả và phát hiện}\label{sec:test-findings}
+
+Bốn bộ đơn vị đều đạt; backend còn hai ca bỏ qua. Bộ tích hợp có mười ba suite đạt và một suite lỗi, tổng bảy mươi ba ca đạt và mười sáu ca lỗi. Toàn bộ lỗi nằm ở cancellation-refunds: mock của mô-đun inventory chỉ cung cấp release rooms, thiếu hàm công bố thay đổi khả dụng sau commit mà dịch vụ hủy hiện gọi. Mô-đun thật có export hàm đó. Đây là sai lệch hợp đồng của bộ kiểm thử, không đủ căn cứ để kết luận hàm thiếu ở production.
+
+Lỗi xảy ra trước điểm nhiều tình huống cần đánh giá, nên các tình huống này chưa có kết quả tích hợp hiện tại hợp lệ. Báo cáo giữ nguyên kết quả lỗi; không dùng kết quả đơn vị hoặc lần chạy lịch sử để đổi nhãn cho bộ tích hợp hiện tại. Hướng xử lý là cập nhật mock theo giao diện công khai, giữ đường ghi thật, rồi chạy lại cùng bộ trên lược đồ cô lập \cite{repo-ci,report-current-tests}.
+
+\FloatBarrier
+\subsection{Giới hạn bao phủ và cổng CI}\label{sec:coverage-limits}
+
+Cấu hình CI hiện tại chạy đơn vị như bước chặn trước xuất bản ảnh. Coverage vẫn cho phép lỗi và phần tích hợp đang bị chú thích. Điều này khác nhận định trong tài liệu lập kế hoạch cũ, vì mã nguồn đã thay đổi. Ngưỡng coverage cấu hình chỉ áp dụng tập đường dẫn thu thập được; không thể suy ra phần trăm bao phủ toàn backend khi chưa chạy và phân tích báo cáo tương ứng \cite{repo-ci}.
+
+Kiểm tra kiến trúc hiện tại đạt nhưng cho phép nợ kích thước đã ghi nền. Kiểm tra quản trị tồn còn cho thấy điều kiện giảm tổng chỉ xét booked, chưa xét tổng booked cộng held. Hai điểm này là giới hạn kỹ thuật có thể hành động: củng cố mock/kiểm thử tích hợp và thống nhất điều kiện phân bổ giữa các đường ghi. Kết quả tồn phòng và tài chính lịch sử sẽ được đánh giá riêng trong chương sau thay vì gộp vào các con số hiện tại.
+
+Thiết kế cho thấy luồng nghiệp vụ được tổ chức quanh ranh giới trạng thái và giao dịch. Đánh giá hiện tại xác nhận nhiều quyết định đơn vị và một phần tích hợp, đồng thời bộc lộ khoảng trống kiểm chứng cụ thể. Kết luận về chất lượng vì vậy phải gắn từng cơ chế với loại bằng chứng thay vì đưa ra một nhãn đạt cho toàn hệ thống.

@@ -1,0 +1,60 @@
+\chapter{Conclusions and Future Work}\label{ch:conclusion}
+
+Trestay implements a hotel booking platform with three user channels and a modular-monolith backend. This report links business requirements to data, transaction boundaries and recovery mechanisms while distinguishing implementation descriptions from verification results. This chapter assesses objective achievement, observed limitations and priorities for further work.
+
+\FloatBarrier
+\section{Achievement against objectives}\label{sec:conclusion-results}
+
+Functionally, the source implements discovery and room selection, temporary holds, booking creation with two payment policies, cancellation against retained terms, refund obligations and owner settlement. Separate property and platform channels divide administrative responsibilities while the API enforces authority. Notifications, messaging, media, promotions and analytics support this lifecycle.
+
+For current verification, backend and all three frontend unit suites passed at the recorded revision. The architecture ratchet passed within its baseline limits. Integration is only partially passing because the financial suite's inventory double no longer matches the public interface. Whole-system integration regression therefore cannot be declared passing. This is an evaluation finding that neither historical success nor a large unit count overrides \cite{report-current-tests,repo-ci}.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Answers to the evaluation questions}\label{tab:rq-answers}
+\begin{tabular}{L{0.11\textwidth}L{0.43\textwidth}L{0.34\textwidth}}
+\toprule Question & Supported conclusion & Limit\\\midrule
+RQ1 & Guarded SQL and complete-stay transactions support inventory preservation; historical cases reconcile & Not every writer is covered; administrative reduction omits held quantity\\
+RQ2 & Simulator cases observe a single effect and matching postings for exercised faults & Small cases, incomplete environment capture; current financial integration blocked by mock drift\\
+RQ3 & Local matrix verifies a bounded lower limit; shared resources matter in scaling analysis & No VM raw evidence for validated quantitative conclusions; no production capacity inference\\
+\bottomrule\end{tabular}
+\end{table}
+
+Table~\ref{tab:rq-answers} states results at the scope of each question. For RQ1, the central contribution is placing the capacity decision in the write and propagating the transaction across nights. For RQ2, it is retaining intent under uncertain remote responses and finalizing through reconciliation of amount and identity. For RQ3, it is interpreting offered load, achieved work, failures, drops and environment conditions separately.
+
+The mechanisms do not guarantee unconditional exactly-once behavior. They combine identity, constraints, locks and recovery to limit unintended effects within the designed scope. The recurring lesson is that unknown state must be represented and observed rather than converted into assumed success or failure.
+
+\FloatBarrier
+\section{Limitations}\label{sec:conclusion-limitations}
+
+\FloatBarrier
+\subsection{Functional and operational limits}\label{sec:functional-limits}
+
+The financial implementation currently supports USD; additional currencies require reconsidering minor units, rounding, policies and reconciliation. Search relevance is deterministic and lacks evaluation against labeled queries or a user study. Localization exists, but unit suites do not replace task, mobile and accessibility evaluation.
+
+Multiple replicas do not remove stateful dependencies or a single-node failure domain. This report performs no backup restore exercise, multi-node HA assessment or independent security audit. Administrative inventory reduction needs allocation-aware checking before a broader system-wide no-oversell statement is justified.
+
+\FloatBarrier
+\subsection{Experimental limits and generalization}\label{sec:experimental-limits}
+
+Small simulator financial cases support mechanism claims only within their fixtures. A connected-account transfer is not bank settlement. Historical local artifacts include dirty source state and missing telemetry in some blocks; short stability windows say little about multi-hour behavior. P2 raw data is absent locally, so VM scaling remains a secondary-source discussion.
+
+Current integration is additionally blocked by mock drift. Even a repaired passing run on model-created schema would not establish a correct upgrade migration path. The executed checks are useful evidence with explicit limits rather than production-readiness certification.
+
+\FloatBarrier
+\section{Future work}\label{sec:conclusion-future}
+
+\FloatBarrier
+\subsection{Strengthen verification and consistency}\label{sec:verification-roadmap}
+
+The first priority is restoring the financial integration contract, retaining failure scenarios and rerunning a frozen revision. Next, administrative allotment reduction should account for both booked and held quantities, with races against checkout, expiry and conversion. Stronger inventory conclusions should follow actual tests and fresh results.
+
+Financial verification should extend to concurrent refund and payout liabilities, overlapping generation, lost transfer responses, provider reversals and stale processing. Verification should remain independent from the service producing the effect and compare SQL, journal and ledger. Environment, image, fixture and artifact hashes should be captured at execution time instead of reconstructed afterward.
+
+\FloatBarrier
+\subsection{Strengthen operations and extend with evidence}\label{sec:operational-roadmap}
+
+Further load evaluation should use a fully migrated current image, healthy workers and a fixed warm-up, fresh-state and exclusion protocol. Every repetition, including failures, should be reported alongside aggregate pools, CPU, queries, event-loop delay and queue depth. A genuinely long soak and a data-restore exercise would add evidence unavailable from short checks.
+
+Service extraction should follow measured demand for independent scaling or release and an acceptable transaction-coordination cost. Personalized search needs an appropriate dataset, evaluation protocol and privacy policy; additional currencies need a coherent financial model. These are conditional future directions rather than completed features.
+
+Within the project scope, Trestay's value lies in connecting booking interaction to explainable data decisions and treating uncertain outcomes as recoverable, verifiable work. That approach provides a concrete foundation for further development while keeping conclusions faithful to the evidence.

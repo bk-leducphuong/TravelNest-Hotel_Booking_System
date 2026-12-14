@@ -1,0 +1,65 @@
+{
+  "verified_access_date": "2026-12-14",
+  "references": [
+    {
+      "key": "mysql-locking",
+      "organization": "Oracle",
+      "title": "MySQL 8.0 Reference Manual: InnoDB Locking",
+      "url": "https://dev.mysql.com/doc/refman/8.0/en/innodb-locking.html"
+    },
+    {
+      "key": "stripe-idempotency",
+      "organization": "Stripe",
+      "title": "Idempotent requests",
+      "url": "https://docs.stripe.com/api/idempotent_requests"
+    },
+    {
+      "key": "stripe-webhooks",
+      "organization": "Stripe",
+      "title": "Receive Stripe events in your webhook endpoint",
+      "url": "https://docs.stripe.com/webhooks"
+    },
+    {
+      "key": "bullmq-idempotency",
+      "organization": "BullMQ",
+      "title": "Idempotent jobs",
+      "url": "https://docs.bullmq.io/patterns/idempotent-jobs"
+    },
+    {
+      "key": "k6-arrival",
+      "organization": "Grafana Labs",
+      "title": "Arrival-rate VU allocation",
+      "url": "https://grafana.com/docs/k6/latest/using-k6/scenarios/concepts/arrival-rate-vu-allocation/"
+    },
+    {
+      "key": "rfc7519",
+      "organization": "M. Jones and J. Bradley and N. Sakimura",
+      "title": "JSON Web Token (JWT), RFC 7519",
+      "url": "https://www.rfc-editor.org/rfc/rfc7519"
+    },
+    {
+      "key": "booking-how",
+      "organization": "Booking.com",
+      "title": "How we work",
+      "url": "https://www.booking.com/content/how_we_work.html"
+    },
+    {
+      "key": "airbnb-cancel",
+      "organization": "Airbnb",
+      "title": "Locate a host cancellation policy",
+      "url": "https://www.airbnb.com/help/article/149"
+    },
+    {
+      "key": "argocd-setup",
+      "organization": "Argo CD",
+      "title": "Declarative setup",
+      "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/"
+    },
+    {
+      "key": "k8s-probes",
+      "organization": "Kubernetes",
+      "title": "Liveness, readiness, and startup probes",
+      "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
+    }
+  ]
+}

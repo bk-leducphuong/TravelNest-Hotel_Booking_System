@@ -1,0 +1,68 @@
+\chapter{API Contracts and State Transitions}\label{app:contracts}
+
+This appendix collects representative contracts to accompany the use cases. Paths use the API v1 prefix and symbolic resource identifiers. The tables do not replace Joi schemas or generated API documentation; they select boundaries that directly affect ownership, replay and financial state \cite{repo-checkout,repo-auth}.
+
+\FloatBarrier
+\section{Representative access matrix}\label{app:access}
+
+Table~\ref{tab:permissions} expresses ownership and assigned permissions without inferring an exhaustive permission set from owner/manager/staff labels. A specific resource check can still be required after an operation-level permission passes.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Access-condition matrix}\label{tab:permissions}
+\begin{tabular}{L{0.26\textwidth}L{0.35\textwidth}L{0.27\textwidth}}
+\toprule Operation & Condition & Negative case\\\midrule
+Read guest booking & Buyer is the current user & Guest B uses guest A identifier\\
+Release hold & Owned active hold & Foreign or terminal hold\\
+Create booking & Owned unexpired hold and valid request identity & Reuse key with changed content\\
+Read payout & Financial read permission and matching payout hotel & Payout belongs to another hotel\\
+Process payout & Financial processing permission and resource scope & Read-only permission\\
+Manage connected account & Permission plus hotel/owner account access & Another owner account\\
+Webhook & Valid provider signature and payload & Invalid signature or altered payload\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{Core API endpoints}\label{app:endpoints}
+
+Table~\ref{tab:api-contracts} distinguishes object creation, outcome queries and operations requesting side effects. Clients must handle conflicts and reread state when provider work is asynchronous.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Representative API contracts}\label{tab:api-contracts}
+\begin{tabular}{L{0.35\textwidth}L{0.28\textwidth}L{0.25\textwidth}}
+\toprule Method / path & Purpose and key input & Outcome meaning\\\midrule
+\path{POST /api/v1/holds} & Dates, hotel and selected rooms & Committed hold or inventory conflict\\
+\path{GET /api/v1/holds/:holdId} & Read owned hold & Current deadline and state\\
+\path{DELETE /api/v1/holds/:holdId} & Release hold & Held counts released transactionally\\
+\path{POST /api/v1/bookings} & holdId, idempotency key and guest details & Booking with accepted term snapshots\\
+\path{POST /api/v1/bookings/:bookingId/payment-intent} & Initiate prepayment & Does not itself prove captured payment\\
+\path{GET /api/v1/bookings/:bookingId/cancellation-quote} & Request fresh cancellation quote & quoteId, amount and expiry\\
+\path{DELETE /api/v1/bookings/:bookingId} & Submit accepted quoteId & Cancellation decision and obligation if required\\
+\path{GET /api/v1/bookings/:bookingId/refund} & Track cancellation and refund & Separates decision and provider progress\\
+\path{POST /api/v1/webhooks/stripe} & Raw payload and signature & Receipt acknowledgement after processing\\
+\path{POST /api/v1/admin/payouts/eligible} & Eligible payout generation input & Payouts and allocation items\\
+\path{POST /api/v1/admin/payouts/:payoutId/process} & Request payout processing & Processing/transfer result by state\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{Administrative booking transitions}\label{app:transitions}
+
+Table~\ref{tab:booking-transitions} follows the administrative rule table. Expiry workers and payment processing have separate paths; their transitions are not automatically granted through staff state-editing permission \cite{repo-booking-rules}.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Administrative transition table}\label{tab:booking-transitions}
+\begin{tabular}{L{0.31\textwidth}L{0.57\textwidth}}
+\toprule From & To\\\midrule
+pending & confirmed, cancelled\\
+pending\_payment & confirmed, cancelled\\
+payment\_failed & confirmed, cancelled\\
+confirmed & checked\_in, no\_show, cancelled\\
+checked\_in & completed, cancelled\\
+completed & Terminal\\
+cancelled & Terminal\\
+expired & Terminal\\
+no\_show & Terminal\\
+\bottomrule\end{tabular}
+\end{table}
+
+A permitted state-table transition is insufficient for the entire use case: the handler must also update inventory, obligations, timestamps and events. Terminal means no further transition in the administrative table, without implying that related financial records can never change afterward.

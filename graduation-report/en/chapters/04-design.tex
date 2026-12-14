@@ -1,0 +1,329 @@
+\chapter{System Design, Implementation and Evaluation}\label{ch:design}
+
+Trestay's design is developed from deployment context through data, workflows and evaluation. Diagrams are reconstructed from the current source, with shared topology across languages. The data diagrams project the important relationships rather than reproducing every database column or constraint.
+
+\FloatBarrier
+\section{Architecture design}\label{sec:architecture}
+
+\FloatBarrier
+\subsection{Context and deployable components}\label{sec:components}
+
+Figure~\ref{fig:context} shows three application channels consuming the backend. The API combines HTTP handling with Socket.IO connections, while workers reuse domain modules for background work. Keycloak and Stripe sit outside the MySQL transaction; S3-compatible storage serves media objects. Redis supports queues and realtime signals rather than acting as the sole inventory authority \cite{repo-architecture}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/context}
+\caption{System context and component boundaries}\label{fig:context}\end{figure}
+
+Separating API and worker processes keeps scanning, notification delivery and media processing outside the HTTP request lifecycle. The processes still share resources and schema. More API replicas can increase aggregate connections and memory. Scaling analysis must therefore include shared components rather than only pod count.
+
+The failure model needs the same granularity. An API process failure can affect one replica, whereas loss of MySQL or the node holding stateful services has a broader scope. A living worker also does not prove progress: queue depth, work age and unfinished business records must be observed.
+
+\FloatBarrier
+\subsection{Domain boundaries and public interfaces}\label{sec:module-boundary}
+
+Booking, inventory, payment and payout are central to the consistency argument. Booking owns booking/cancellation operations; inventory owns quantity changes; payment owns payment/refund obligations and accounting; payout allocates eligible owner settlement. Figure~\ref{fig:modules} depicts representative dependencies rather than the complete import graph \cite{repo-holds,repo-ledger,repo-refund}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/modules}
+\caption{Representative domain dependencies through public interfaces}\label{fig:modules}\end{figure}
+
+The platform layer supplies shared authentication, HTTP handling, persistence, logging, events, storage and metrics. Keeping platform responsibilities separate avoids placing complete business rules in controllers. The current architecture check rejects specified boundary violations and file growth beyond its baseline; passing it does not establish absence of design debt.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Responsibilities of source units}\label{tab:components}
+\begin{tabular}{L{0.2\textwidth}L{0.35\textwidth}L{0.33\textwidth}}
+\toprule Unit & Responsibility & Failure to avoid\\\midrule
+Routes / schemas & Authentication, authorization, validation and handler composition & Trusting UI state for authority\\
+Controller & Translate HTTP request/response & Coordinating many domain tables directly\\
+Service & Coordinate transactions and domain rules & Conflating remote success and local commit\\
+Rules & Compute pricing, conditions, states and normalization & Hiding persistence in pure decisions\\
+Repository & Queries, locks and guarded mutations & Dropping the caller transaction\\
+\bottomrule\end{tabular}
+\end{table}
+
+Table~\ref{tab:components} shows why transaction propagation is an architectural contract. An inventory function that is correct inside its surrounding transaction can still leave partial allocation when a caller accidentally opens another transaction. Call-path review and failures between steps must accompany individual query review.
+
+\FloatBarrier
+\section{Data design}\label{sec:data-design}
+
+\FloatBarrier
+\subsection{Identity, roles and hotel membership}\label{sec:identity-data}
+
+The identity group associates users with hotels through hotel membership rows, each carrying a role for that hotel. Roles connect to permissions through a join table. In Figure~\ref{fig:erd-identity}, arrows point from a child table to its referenced parent. FK denotes a reference rather than asserting that every key is mandatory or unique \cite{repo-schema}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-identity}
+\caption{Identity and hotel-scoped authorization data}\label{fig:erd-identity}\end{figure}
+
+A unique hotel/user pair prevents duplicate membership rows for the same association. The primary-owner flag participates in settlement recipient selection; an ordinary index on that flag must not be described as uniqueness of the primary owner. Validity also depends on write rules. Distinguishing physical constraints from service rules prevents overstating the schema.
+
+\FloatBarrier
+\subsection{Catalog, rooms and search read model}\label{sec:catalog-data}
+
+A room row represents a bookable room type with quantity. Daily inventory stores total, booked and held quantities, nightly price, currency and open/closed state. The search snapshot stores candidate information to avoid reconstructing the complete catalog for each query. Figure~\ref{fig:erd-catalog} distinguishes descriptive data, amenity associations and date-dependent quantities \cite{repo-schema,repo-ranking}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-catalog}
+\caption{Catalog and daily inventory}\label{fig:erd-catalog}\end{figure}
+
+Search correctness depends on date coverage as well as snapshot contents. A snapshot can identify a geographically suitable hotel while offer evaluation must still reject incomplete nightly availability. Price belongs to a particular offer; a catalog minimum cannot replace a quote for the requested stay and quantity.
+
+\FloatBarrier
+\subsection{Holds, bookings and term snapshots}\label{sec:booking-data}
+
+A hold stores a deadline and selected room types through detail rows. A booking records buyer, hotel, stay, status and amounts; booking-room rows retain quantities and room-level pricing. A legacy primary-room pointer coexists with the detail representation used by newer bookings. Figure~\ref{fig:erd-booking} shows declared references; a foreign key to a hold alone does not establish one-booking uniqueness \cite{repo-schema,repo-checkout}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-booking}
+\caption{Hold and booking data}\label{fig:erd-booking}\end{figure}
+
+Price and cancellation snapshots address temporal change. Recalculating cancellation from today's active rule after an administrator edits terms would lose the meaning of the original agreement. The current snapshot version stores room-level components and checks that their minor-unit total matches the booking. Missing valid snapshots lead to review rather than reconstruction of historical terms \cite{repo-booking-rules}.
+
+\FloatBarrier
+\subsection{Transactions, refunds and event receipt}\label{sec:payment-data}
+
+Transactions represent booking-related financial operations, payments retain payment details, and refunds retain obligations and progress. The webhook event log deduplicates processing through provider event identity. The payment outbox retains internal events to publish. The event tables in Figure~\ref{fig:erd-finance} are deliberately independent: an association through event keys or payload is not drawn as a foreign key unless the model declares it \cite{repo-schema,repo-webhooks,repo-refund}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-finance}
+\caption{Transactions, refunds and event records}\label{fig:erd-finance}\end{figure}
+
+Refunds separate lifecycle status from execution state. Pending, processing and succeeded describes lifecycle, while workflow state distinguishes queued, submitting, unknown, provider pending and needs attention. Attempt count, next retry, lease and provider identifier explain who may process the work, when it can continue and whether a remote effect has been observed.
+
+\FloatBarrier
+\subsection{Payout allocations and ledger}\label{sec:payout-data}
+
+A payout links a hotel, owner and connected account. Payout items identify contributing bookings and amounts; the model declares unique booking allocation. Ledger entries belong to ledger accounts and retain booking, transaction, refund or payout context where applicable. Figure~\ref{fig:erd-payout} shows the principal relationships \cite{repo-schema,repo-ledger}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-payout}
+\caption{Payout allocation and accounting entries}\label{fig:erd-payout}\end{figure}
+
+A payout can aggregate several bookings, so its amount cannot be inferred solely from an optional transaction pointer. Allocation items and posting-group identity support checking totals, source bookings and duplicate postings. A provider transfer identifier supports connected-account reconciliation; a provider payout identifier belongs to a different bank-settlement lifecycle.
+
+\FloatBarrier
+\subsection{Notifications, conversations and supporting data}\label{sec:support-data}
+
+Notifications store recipient, type and business context; deliveries store channel, template version, payload and dispatch progress. Conversations contain ordered messages with client-side identity and separate attachments. Figure~\ref{fig:erd-support} illustrates this supporting data group. Record durability differs from successful socket delivery \cite{repo-schema,repo-async}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/erd-support}
+\caption{Notifications and conversations}\label{fig:erd-support}\end{figure}
+
+\FloatBarrier
+\subsection{Constraints, indexes and schema evolution}\label{sec:constraints}
+
+Table~\ref{tab:constraints} selects constraints that directly affect uniqueness and state lookup. A performance index does not itself preserve a financial or inventory rule, while an inefficient access path can prolong lock duration. Baseline SQL is only a starting point and must be read with later migrations and the deployed revision's models.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Representative constraints and indexes}\label{tab:constraints}
+\begin{tabular}{L{0.23\textwidth}L{0.31\textwidth}L{0.34\textwidth}}
+\toprule Table & Mechanism & Meaning\\\midrule
+hotel\_users & Unique hotel/user & One membership per pair\\
+bookings & Unique booking code; status/expiry index & Lookup and expiry scan\\
+idempotency\_keys & User/key identity & Request replay scope\\
+\path{webhook_event_logs} & Unique event id & Recognize repeated event delivery\\
+refunds & Unique business key and provider id & Avoid repeated obligation/effect association\\
+payout\_items & Unique booking id & Prevent repeated booking allocation\\
+ledger\_entries & Unique line idempotency; indexed group key & Replayable posting-group lookup\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{Main workflow implementation}\label{sec:main-workflows}
+
+\FloatBarrier
+\subsection{Authentication and hotel-scoped authorization}\label{sec:authentication}
+
+Authentication extracts a bearer token, verifies the JWT and resolves the local user. Permission middleware then determines hotel context and permitted action. For a payout accessed only by identifier, resource-to-hotel checking closes the gap between permission to read payouts and permission to read that particular payout. Figure~\ref{fig:auth} separates external identity from local authority \cite{repo-auth}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/auth-sequence}
+\caption{Identity resolution and API authorization}\label{fig:auth}\end{figure}
+
+Issuer, audience and expiry requirements must match the running configuration. Verification code alone does not establish correct production configuration. Likewise, browser-origin controls do not replace server authorization; a direct HTTP client is not constrained by browser CORS enforcement.
+
+\FloatBarrier
+\subsection{Search, eligibility and ranking}\label{sec:search-design}
+
+Search has two logical stages: candidate retrieval from snapshots and batched offer calculation from nightly inventory. Offer selection uses promotion-adjusted prices compatible with filters; personal promotion codes do not alter shared search results. Pagination follows eligibility and ranking, keeping displayed prices tied to the requested stay \cite{repo-search,repo-ranking}.
+
+Relevance combines adjusted quality, popularity and distance when a geographic anchor exists. With mean rating $R$, review count $v$, candidate-set mean $C$ and prior strength $m$, quality is $Q=(vR+mC)/(v+m)$. The implementation uses $m=20$ and a ten-point rating scale. Quality/popularity/distance weights are $0.60/0.25/0.15$; distance weight is redistributed without an anchor. A hotel-name tier adds priority and hotel identity provides stable tie-breaking. This is a deterministic heuristic rather than learned personalization \cite{repo-ranking}.
+
+\FloatBarrier
+\subsection{Holds and booking lifecycle}\label{sec:checkout-design}
+
+Figure~\ref{fig:hold-seq} places the inventory decision inside the transaction. Preliminary price and availability checks precede the guarded mutation; a hold response follows commit. Figure~\ref{fig:hold-states} distinguishes expiry, release and conversion as endings of an active hold. Completed on a hold does not mean that the stay has finished \cite{repo-holds}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/hold-sequence}
+\caption{Hold creation and inventory decision sequence}\label{fig:hold-seq}\end{figure}
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/hold-states}
+\caption{Principal hold states}\label{fig:hold-states}\end{figure}
+
+Bookings have separate states for pending payment, confirmation, check-in and completion. Figure~\ref{fig:booking-states} projects common paths across administration and expiry workers; the administrative rule table also retains compatibility states pending and payment failed. Navigation through a screen does not itself authorize a transition: handlers must consider permission, timing and payment policy \cite{repo-booking-rules,repo-checkout}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/booking-states}
+\caption{Projection of the common booking lifecycle}\label{fig:booking-states}\end{figure}
+
+\FloatBarrier
+\subsection{Payment, cancellation and settlement}\label{sec:financial-design}
+
+Cancellation separates a local decision from refund work. The decision transaction records accepted quote context, changes the booking, releases inventory, creates an obligation where required and records events. A worker performs the external effect afterward. This keeps provider network delay outside the local lock window and establishes a recoverable checkpoint \cite{repo-booking-rules,repo-refund}.
+
+Owner settlement selects eligible bookings without blocking open refund obligations. Processing locks the balance and payout before requesting a transfer. If the remote outcome is uncertain, operation identity and metadata support reconciliation. Chapter~\ref{ch:contributions} examines locking, reservations and accounting in detail rather than repeating that argument here.
+
+\FloatBarrier
+\subsection{Notifications, messaging, media and analytics}\label{sec:support-workflows}
+
+Notifications turn business events into recipient records and channel deliveries. A selected template version and payload allow retries of the same content instead of reconstructing it from changed data. Messaging persists messages before emitting hints; client identity and conversation order support repeated-send handling and rereads. Media uses separate processing work, distinguishing original objects from ready variants.
+
+Analytics supports trending and statistics without constituting an active Go service in the current design. The Node modules include ingestion and purge work in the worker. Analytics and media are supporting features, but their resource usage can still affect browsing load. The analytics write-path version therefore belongs in experimental provenance \cite{repo-async,repo-architecture}.
+
+\FloatBarrier
+\subsection{Interface organization and business interaction}\label{sec:interfaces}
+
+Figure~\ref{fig:guest-ui} captures the local guest home page on 14 December 2026 with seeded data. The search region exposes destination, dates and quantity; cards show price, rating and available imagery. Missing-image states in some seed records are preserved instead of being replaced by fabricated pictures. The screenshot illustrates layout rather than proving a completed booking.
+
+\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{shared/figures/guest-home.png}\caption{Local guest interface with seeded data}\label{fig:guest-ui}\end{figure}
+
+The property channel organizes work around the selected hotel, while the platform console focuses on global management. Frontend state supports navigation; after financial or inventory operations, the interface must read authoritative API results. Cancellation should display the cancelled booking separately from refund progress, avoiding an implication that funds have returned immediately after a successful response.
+
+\FloatBarrier
+\section{Consistency across supporting domains}\label{sec:cross-domain-consistency}
+
+\FloatBarrier
+\subsection{Pricing, promotions and usage limits}\label{sec:promotion-design}
+
+Promotions have their own lifecycle but participate in the booking transaction. Reservation locks the promotion and then user-usage row, checks state and version, and compares reserved plus redeemed usage with global and per-user limits. It then creates a booking-linked redemption. Figure~\ref{fig:promotion} shows this boundary; an earlier displayed discount does not establish ownership of remaining usage \cite{repo-promotion}.
+
+Pricing separates subtotal, discount, tax, service fee and platform commission. A fingerprint represents quoted terms and detects change when the guest supplies accepted identity. Minor-unit allocation keeps distributed discount components consistent with the final total. Snapshots and versions preserve the interpretation of bookings after a promotion is paused or edited.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/promotion-sequence}
+\caption{Promotion limits inside the booking transaction}\label{fig:promotion}\end{figure}
+
+\FloatBarrier
+\subsection{From committed event to notification}\label{sec:notification-design}
+
+Notification is more than an email call after a controller. A transactionally recorded event is claimed by a worker, converted to recipient records and assigned channel deliveries. Each layer carries state and identity for recovery. Figure~\ref{fig:notification} separates event, recipient record, delivery and socket hint \cite{repo-async}.
+
+A temporary email failure must not create another in-app notification for the same event on every delivery retry. Reading a notification is inbox state rather than resolution of its booking business action. Separate layers support clearer presentation and distinct metrics for unprocessed intent, retries and dead deliveries.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/notification-flow}
+\caption{Notification durability layers and realtime hints}\label{fig:notification}\end{figure}
+
+\FloatBarrier
+\subsection{Media, entity authority and variants}\label{sec:media-design}
+
+Media stores objects through a MinIO/R2/S3-compatible adapter while images and image variants remain SQL records. Entity images, avatars, onboarding photos and attachments use different processing profiles within a shared storage boundary. Figure~\ref{fig:media} illustrates handoff states; successful upload does not establish that every variant is ready \cite{repo-media}.
+
+Conversation attachments require conversation authority before granting a URL. Avatars belong to users, while hotel imagery requires entity administration; shared middleware must retain this context instead of merely checking sign-in. Objects and SQL do not share one transaction, motivating reconciliation work or cleanup-capable states after partial failure.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/media-flow}
+\caption{Object storage and media processing}\label{fig:media}\end{figure}
+
+\FloatBarrier
+\subsection{Analytics and write-path effects}\label{sec:analytics-design}
+
+The current analytics module retains search logs and hotel views in MySQL with ingestion buffering and worker support. Its public interface records events, reads trending and stops the ingestion buffer during shutdown. Analytics can share pool or database resources with search, so logging is not resource-free merely because it does not decide a booking \cite{repo-async}.
+
+The VM report motivates keeping the write path constant when comparing CPU or replicas. Rebuilding an image while changing event publication, synchronous insertion or batching no longer isolates resource allocation. Supporting work also needs overload policy: what can be delayed, what must be retained and which indicator exposes stalled buffering. This report describes the mechanism without inferring loss-free ingestion under every shutdown.
+
+\FloatBarrier
+\section{Presentation state and interface contracts}\label{sec:presentation-design}
+
+\FloatBarrier
+\subsection{Presentation layers and API services}\label{sec:frontend-layers}
+
+The guest application organizes pages through routing, components by feature, Vuex by domain and API access through services. The Nuxt channels use file-based pages, composables and typed API clients. This layering lets a page express user state without duplicating bearer-token attachment and error interpretation at every button. Figure~\ref{fig:frontend} shows the shared data direction rather than asserting identical state libraries across all applications \cite{repo-frontends}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/frontend-layers}
+\caption{Presentation state and server contracts}\label{fig:frontend}\end{figure}
+
+The guest HTTP service normalizes the API v1 prefix, attaches tokens in an interceptor and unwraps response data. A 401 triggers only one token reacquisition/retry, guarded against loops. This refreshes identity rather than authorizing unlimited replay of business operations. A booking POST must retain operation identity across retries to avoid becoming a new intent.
+
+The platform finance client represents totals by currency and carries a stale flag for overview snapshots. The interface can thus indicate old data instead of implying live totals. TypeScript supports the code-level client contract; a server response nevertheless remains external input \cite{repo-frontends}.
+
+\FloatBarrier
+\subsection{State ownership}\label{sec:state-ownership}
+
+Table~\ref{tab:state-ownership} distinguishes browser-managed interaction from server-authoritative decisions. The browser can retain checkout step, filters and in-progress input; it cannot decide that a hold remains valid or a refund has settled. After closing and reopening a tab, booking and refund state must be recovered through authorized API reads rather than a local completion flag.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Interaction and business-state ownership}\label{tab:state-ownership}
+\begin{tabular}{L{0.27\textwidth}L{0.27\textwidth}L{0.34\textwidth}}
+\toprule Data & Authority & Interface behavior\\\midrule
+Search filters & Router/form state & Allow edits and new queries\\
+Selected offer & Time-bound read result & Display terms; requote at checkout\\
+Hold and expiry & Server record & Countdown is presentation; handle server expiry\\
+Accepted price & Server quote and fingerprint & Prompt review on changed terms\\
+Confirmed booking & Persisted state & Reread after provider interaction\\
+Refund outcome & Obligation and provider reconciliation & Separate cancellation from settlement\\
+Unread count & Recipient records & Refresh after reconnect/tab changes\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\subsection{Conflicts, errors and localization}\label{sec:interaction-errors}
+
+A 409 can be an expected business outcome, such as stock acquired by another guest or a changed price. The interface needs an actionable next step: select another room, inspect a fresh quote or wait for active processing. Treating every conflict as a generic server error encourages repeated attempts and extra load without resolving intent.
+
+Business state is presented in the user's language while technical codes remain stable for processing. English and Vietnamese must agree on conditions, amounts and uncertainty rather than merely translate button labels. Deep usability assessment still requires user tasks; frontend unit results primarily confirm display decisions and service contracts in exercised cases.
+
+\FloatBarrier
+\section{Deployment and operations}\label{sec:operations}
+
+\FloatBarrier
+\subsection{Deployment configuration and GitOps}\label{sec:gitops}
+
+Figure~\ref{fig:operations} depicts desired deployment from manifests: source is checked and built into images, and Argo CD reconciles Git configuration into k3s. Ingress passes through Cloudflare/tunnel and application services. This is source-configuration evidence rather than a live production health observation \cite{repo-deployment,repo-ci}.
+
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/operations}
+\caption{Desired GitOps and observation flow}\label{fig:operations}\end{figure}
+
+The API manifest defines startup, liveness and readiness probes, a termination grace period and pre-stop behavior. Liveness indicates restart need, readiness controls traffic eligibility, and startup delays ordinary probing during initialization. Kubernetes distinguishes these roles \cite{k8s-probes}. Overly strict deadlines under load can remove pods from endpoints when the underlying problem is dependency saturation.
+
+A rollout configured with zero unavailable replicas is desired behavior, without constituting measured zero-downtime delivery. Recovery also depends on surge capacity, connection draining and MySQL/Redis state. Two API replicas do not establish node-level high availability.
+
+\FloatBarrier
+\subsection{Logs, metrics and observability}\label{sec:observability}
+
+API and workers expose HTTP, queue and related resource metrics. HTTP errors alone miss stranded financial obligations or repeated jobs. Conversely, failed-job counts do not identify how many guests actually lost a booking. Correlation across request, booking, obligation and event identity is needed without exposing sensitive data.
+
+Useful availability indicators include quantities and hold age; financial indicators include unknown/needs-attention obligations and stale processing payouts; performance indicators include endpoint p95, pool waiters and query duration. Logs explain individual cases while metric time series explain workload windows. Neither replaces the other.
+
+\FloatBarrier
+\section{Testing and functional evaluation}\label{sec:functional-evaluation}
+
+\FloatBarrier
+\subsection{Test strategy and environment}\label{sec:test-strategy}
+
+Four unit suites were executed for this report at source revision dcd6d1a0f057 using Node 24.18.0 and Yarn 4.13.0. Jest isolates backend behavior through mocks; Vitest runs the three frontend unit suites. Integration uses Testcontainers to create separate MySQL 8 and Redis 7 instances, initializes schema from models and stops containers afterward. No production database or new load experiment was used \cite{repo-ci,report-current-tests}.
+
+Model-based initialization checks interaction on that schema rather than the complete migration path from an older database. Browser journeys and external-provider behavior also differ from the executed suite scope. Table~\ref{tab:current-tests} therefore separates results by layer.
+
+\input{shared/experimental-data/generated/current-tests}
+
+\FloatBarrier
+\subsection{Results and findings}\label{sec:test-findings}
+
+All four unit suites passed; the backend retains two skipped tests. Integration had thirteen passing suites and one failing suite, with seventy-three passing and sixteen failing tests. Every failure is in cancellation-refunds: its inventory mock exposes releaseRooms but omits the after-commit availability publisher now called by cancellation. The real module exports that function. This is a test-double contract mismatch, without evidence that production lacks the function.
+
+The failure occurs before many scenarios reach their intended assertions, so they do not have valid current integration outcomes. The failed result is retained; unit results and historical runs do not relabel the current suite. The remediation is to update the mock to the public interface, preserve real persistence behavior and rerun the suite on an isolated schema \cite{repo-ci,report-current-tests}.
+
+\FloatBarrier
+\subsection{Coverage limits and CI gates}\label{sec:coverage-limits}
+
+Current CI makes unit execution a blocking image-publication step. Coverage remains advisory and integration execution is commented out. This differs from the older planning review because the source changed. Configured coverage thresholds apply only to collected paths; they cannot establish whole-backend coverage without executing and interpreting the corresponding report \cite{repo-ci}.
+
+The current architecture check passed while permitting recorded size debt. Administrative inventory inspection also found a capacity-reduction check against booked quantity without the full booked-plus-held quantity. These produce actionable limits: repair integration-double drift and align allocation conditions across write paths. Historical inventory and finance results are assessed separately in the next chapter rather than merged into current counts.
+
+The design organizes workflows around explicit state and transaction boundaries. Current evaluation confirms unit decisions and part of integration while exposing a concrete verification gap. Quality conclusions must therefore connect each mechanism to its evidence type rather than assign one passing label to the entire system.

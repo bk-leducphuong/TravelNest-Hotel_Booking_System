@@ -1,0 +1,647 @@
+{
+  "contention": [
+    {
+      "case": "last-room",
+      "run": "contention-all-local-last-room",
+      "generatedAt": "2026-12-02T17:57:05.517Z",
+      "commit": {
+        "sha": "649f60d29166b63c02b6d7a1bf13c4236e5d7377",
+        "branch": "develop",
+        "dirty": true
+      },
+      "business": {
+        "accepted": 1,
+        "soldOut": 9,
+        "inProgress": 0,
+        "replay": 0,
+        "conflict": 0,
+        "unexpected": 0,
+        "attemptWindowMs": 1
+      },
+      "checks": 11,
+      "passed": 11,
+      "ok": true
+    },
+    {
+      "case": "limited-stock",
+      "run": "contention-all-local-limited-stock",
+      "generatedAt": "2026-12-02T17:57:11.624Z",
+      "commit": {
+        "sha": "649f60d29166b63c02b6d7a1bf13c4236e5d7377",
+        "branch": "develop",
+        "dirty": true
+      },
+      "business": {
+        "accepted": 5,
+        "soldOut": 15,
+        "inProgress": 0,
+        "replay": 0,
+        "conflict": 0,
+        "unexpected": 0,
+        "attemptWindowMs": 2
+      },
+      "checks": 11,
+      "passed": 11,
+      "ok": true
+    },
+    {
+      "case": "hold-expiry",
+      "run": "contention-all-local-hold-expiry",
+      "generatedAt": "2026-12-02T17:57:36.031Z",
+      "commit": {
+        "sha": "649f60d29166b63c02b6d7a1bf13c4236e5d7377",
+        "branch": "develop",
+        "dirty": true
+      },
+      "business": {
+        "accepted": 1,
+        "soldOut": 9,
+        "inProgress": 0,
+        "replay": 0,
+        "conflict": 0,
+        "unexpected": 0,
+        "attemptWindowMs": 1
+      },
+      "checks": 13,
+      "passed": 13,
+      "ok": true
+    },
+    {
+      "case": "duplicate-booking",
+      "run": "contention-all-local-duplicate-booking",
+      "generatedAt": "2026-12-02T17:57:40.925Z",
+      "commit": {
+        "sha": "649f60d29166b63c02b6d7a1bf13c4236e5d7377",
+        "branch": "develop",
+        "dirty": true
+      },
+      "business": {
+        "accepted": 1,
+        "soldOut": 0,
+        "inProgress": 4,
+        "replay": 0,
+        "conflict": 0,
+        "unexpected": 0,
+        "attemptWindowMs": 0
+      },
+      "checks": 10,
+      "passed": 10,
+      "ok": true
+    },
+    {
+      "case": "cancellation-retry",
+      "run": "contention-all-local-cancellation-retry",
+      "generatedAt": "2026-12-02T17:57:46.026Z",
+      "commit": {
+        "sha": "649f60d29166b63c02b6d7a1bf13c4236e5d7377",
+        "branch": "develop",
+        "dirty": true
+      },
+      "business": {
+        "accepted": 1,
+        "soldOut": 0,
+        "inProgress": 0,
+        "replay": 4,
+        "conflict": 0,
+        "unexpected": 0,
+        "attemptWindowMs": 0
+      },
+      "checks": 11,
+      "passed": 11,
+      "ok": true
+    },
+    {
+      "case": "duplicate-payment-event",
+      "run": "contention-all-local-duplicate-payment-event",
+      "generatedAt": "2026-12-02T17:57:54.566Z",
+      "commit": {
+        "sha": "649f60d29166b63c02b6d7a1bf13c4236e5d7377",
+        "branch": "develop",
+        "dirty": true
+      },
+      "business": {
+        "accepted": 1,
+        "soldOut": 0,
+        "inProgress": 2,
+        "replay": 0,
+        "conflict": 0,
+        "unexpected": 0,
+        "attemptWindowMs": 0
+      },
+      "checks": 15,
+      "passed": 15,
+      "ok": true
+    }
+  ],
+  "financial": [
+    {
+      "directory": "refund-20261207T154951Z",
+      "internalRunId": "refund-20261207T154951Z",
+      "checks": 20,
+      "passed": 20,
+      "unresolved": 0,
+      "ok": true,
+      "summary": {
+        "expectedBookings": 1,
+        "cancelledBookings": 1,
+        "refunds": 1,
+        "providerEffects": 1,
+        "failedChecks": 0
+      }
+    },
+    {
+      "directory": "payout-case-20261207",
+      "internalRunId": "contention-fixture-20261207T233015Z",
+      "checks": 17,
+      "passed": 17,
+      "unresolved": 0,
+      "ok": true,
+      "summary": {
+        "expectedBookings": 1,
+        "payouts": 1,
+        "paid": 1,
+        "items": 1,
+        "providerEffects": 1,
+        "failedChecks": 0
+      }
+    },
+    {
+      "directory": "refund-case-duplicate-cancel-1796685108813",
+      "internalRunId": "refund-case-duplicate-cancel-1796685108813",
+      "checks": 20,
+      "passed": 20,
+      "unresolved": 0,
+      "ok": true,
+      "summary": {
+        "expectedBookings": 1,
+        "cancelledBookings": 1,
+        "refunds": 1,
+        "providerEffects": 1,
+        "failedChecks": 0
+      }
+    },
+    {
+      "directory": "refund-case-duplicate-refund-1796685797750",
+      "internalRunId": "refund-case-duplicate-refund-1796685797750",
+      "checks": 20,
+      "passed": 20,
+      "unresolved": 0,
+      "ok": true,
+      "summary": {
+        "expectedBookings": 1,
+        "cancelledBookings": 1,
+        "refunds": 1,
+        "providerEffects": 1,
+        "failedChecks": 0
+      }
+    },
+    {
+      "directory": "refund-case-duplicate-webhook-1796685876151",
+      "internalRunId": "refund-case-duplicate-webhook-1796685876151",
+      "checks": 20,
+      "passed": 20,
+      "unresolved": 0,
+      "ok": true,
+      "summary": {
+        "expectedBookings": 1,
+        "cancelledBookings": 1,
+        "refunds": 1,
+        "providerEffects": 1,
+        "failedChecks": 0
+      }
+    },
+    {
+      "directory": "refund-case-lost-response-1796685281838",
+      "internalRunId": "refund-case-lost-response-1796685281838",
+      "checks": 20,
+      "passed": 20,
+      "unresolved": 0,
+      "ok": true,
+      "summary": {
+        "expectedBookings": 1,
+        "cancelledBookings": 1,
+        "refunds": 1,
+        "providerEffects": 1,
+        "failedChecks": 0
+      }
+    },
+    {
+      "directory": "refund-case-non-refundable-1796685963912",
+      "internalRunId": "refund-case-non-refundable-1796685963912",
+      "checks": 11,
+      "passed": 11,
+      "unresolved": 0,
+      "ok": true,
+      "summary": {
+        "expectedBookings": 1,
+        "cancelledBookings": 1,
+        "refunds": 0,
+        "providerEffects": 0,
+        "failedChecks": 0
+      }
+    },
+    {
+      "directory": "refund-case-partial-refund-1796685932638",
+      "internalRunId": "refund-case-partial-refund-1796685932638",
+      "checks": 20,
+      "passed": 20,
+      "unresolved": 0,
+      "ok": true,
+      "summary": {
+        "expectedBookings": 1,
+        "cancelledBookings": 1,
+        "refunds": 1,
+        "providerEffects": 1,
+        "failedChecks": 0
+      }
+    },
+    {
+      "directory": "refund-case-provider-decline-1796685815436",
+      "internalRunId": "refund-case-provider-decline-1796685815436",
+      "checks": 20,
+      "passed": 20,
+      "unresolved": 0,
+      "ok": true,
+      "summary": {
+        "expectedBookings": 1,
+        "cancelledBookings": 1,
+        "refunds": 1,
+        "providerEffects": 1,
+        "failedChecks": 0
+      }
+    },
+    {
+      "directory": "refund-case-worker-interruption-1796685904663",
+      "internalRunId": "refund-case-worker-interruption-1796685904663",
+      "checks": 20,
+      "passed": 20,
+      "unresolved": 0,
+      "ok": true,
+      "summary": {
+        "expectedBookings": 1,
+        "cancelledBookings": 1,
+        "refunds": 1,
+        "providerEffects": 1,
+        "failedChecks": 0
+      }
+    }
+  ],
+  "baseline": {
+    "run": {
+      "runId": "baseline-local-full",
+      "suite": "read",
+      "profile": "baseline",
+      "target": "local",
+      "dataset": "fixed",
+      "workloadMixVersion": 1,
+      "acceptancePolicyVersion": 1,
+      "startedAt": "2026-12-02T18:08:10.517Z"
+    },
+    "achieved": {
+      "requests": 5157,
+      "requestsPerSecond": 8.168,
+      "iterations": 5156,
+      "expectedIterations": null,
+      "droppedIterations": 0,
+      "runDurationSeconds": 631.39,
+      "failureRate": 0,
+      "checkRate": 1,
+      "throttled": 0
+    },
+    "endpoints": [
+      {
+        "name": "search-hotels",
+        "samples": 1548,
+        "sharePct": 30,
+        "latencyMs": {
+          "avg": 32.7,
+          "min": 25.6,
+          "p50": 32.5,
+          "p90": 36.4,
+          "p95": 38.6,
+          "p99": 45.7,
+          "max": 133.7
+        }
+      },
+      {
+        "name": "hotel-detail",
+        "samples": 1290,
+        "sharePct": 25,
+        "latencyMs": {
+          "avg": 9.6,
+          "min": 6.3,
+          "p50": 9.1,
+          "p90": 12,
+          "p95": 14.2,
+          "p99": 17.5,
+          "max": 20.5
+        }
+      },
+      {
+        "name": "hotel-rooms",
+        "samples": 1032,
+        "sharePct": 20,
+        "latencyMs": {
+          "avg": 16.5,
+          "min": 10,
+          "p50": 16.4,
+          "p90": 18.9,
+          "p95": 19.9,
+          "p99": 22.5,
+          "max": 28.6
+        }
+      },
+      {
+        "name": "room-availability",
+        "samples": 1029,
+        "sharePct": 20,
+        "latencyMs": {
+          "avg": 7.9,
+          "min": 5,
+          "p50": 7.7,
+          "p90": 9.1,
+          "p95": 9.6,
+          "p99": 11.6,
+          "max": 15.5
+        }
+      },
+      {
+        "name": "trending-destinations",
+        "samples": 257,
+        "sharePct": 5,
+        "latencyMs": {
+          "avg": 1.5,
+          "min": 0.9,
+          "p50": 1.4,
+          "p90": 2.1,
+          "p95": 3,
+          "p99": 3.8,
+          "max": 4.1
+        }
+      }
+    ]
+  },
+  "p7": [
+    {
+      "run": "p7-api-recovery2",
+      "verdict": "fail",
+      "dimensions": {
+        "performance": "fail",
+        "correctness": "not-applicable",
+        "environment": "inconclusive",
+        "evidence": "pass"
+      },
+      "achieved": {
+        "requests": 2402,
+        "requestsPerSecond": 9.934,
+        "iterations": 2402,
+        "expectedIterations": 2418,
+        "droppedIterations": 0,
+        "runDurationSeconds": 241.79,
+        "failureRate": 0.01332,
+        "checkRate": 0.98667,
+        "throttled": 0
+      }
+    },
+    {
+      "run": "p7-spike",
+      "verdict": "inconclusive",
+      "dimensions": {
+        "performance": "pass",
+        "correctness": "not-applicable",
+        "environment": "inconclusive",
+        "evidence": "pass"
+      },
+      "achieved": {
+        "requests": 3000,
+        "requestsPerSecond": 19.786,
+        "iterations": 3004,
+        "expectedIterations": null,
+        "droppedIterations": 0,
+        "runDurationSeconds": 151.62,
+        "failureRate": 0,
+        "checkRate": 1,
+        "throttled": 0
+      }
+    },
+    {
+      "run": "p7-soak-short",
+      "verdict": "inconclusive",
+      "dimensions": {
+        "performance": "pass",
+        "correctness": "not-applicable",
+        "environment": "inconclusive",
+        "evidence": "pass"
+      },
+      "achieved": {
+        "requests": 9002,
+        "requestsPerSecond": 14.952,
+        "iterations": 9002,
+        "expectedIterations": 9031,
+        "droppedIterations": 0,
+        "runDurationSeconds": 602.06,
+        "failureRate": 0,
+        "checkRate": 1,
+        "throttled": 0
+      }
+    }
+  ],
+  "currentUnitTests": [
+    {
+      "area": "Backend",
+      "command": "yarn workspace @travelnest/server test:unit --maxWorkers=2 --json --outputFile=/tmp/trestay-report-unit-results.json",
+      "date": "2026-12-14",
+      "rawSha256": "21bf1bdeff3bb4e078f22261e6750ff66ea026c856e64ac406babde2cea95db5",
+      "passed": 1183,
+      "failed": 0,
+      "skipped": 2,
+      "files": 200,
+      "success": true
+    },
+    {
+      "area": "Guest",
+      "command": "yarn workspace @travelnest/client test:unit --reporter=json --outputFile=/tmp/trestay-report-guest-unit.json",
+      "date": "2026-12-14",
+      "rawSha256": "ae7116e19543af693fbb261b5a6acc4827c78634ed6690de02f70285948303f9",
+      "passed": 60,
+      "failed": 0,
+      "skipped": 0,
+      "files": 16,
+      "success": true
+    },
+    {
+      "area": "Property admin",
+      "command": "yarn workspace @travelnest/admin-client test:unit --run --reporter=json --outputFile=/tmp/trestay-report-admin-unit.json",
+      "date": "2026-12-14",
+      "rawSha256": "11dbc1e72a219c567a0930e6b10f6e764255e11b7b148726bdfb6170199b6efd",
+      "passed": 52,
+      "failed": 0,
+      "skipped": 0,
+      "files": 10,
+      "success": true
+    },
+    {
+      "area": "Platform admin",
+      "command": "yarn workspace @travelnest/superadmin-client test:unit --run --reporter=json --outputFile=/tmp/trestay-report-superadmin-unit.json",
+      "date": "2026-12-14",
+      "rawSha256": "7ac7622516fb57314441fabbfdd51f610a70c4adea962986606c1f555187284d",
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "files": 4,
+      "success": true
+    }
+  ],
+  "currentIntegration": {
+    "numPassedTests": 73,
+    "numFailedTests": 16,
+    "numPendingTests": 0,
+    "numPassedTestSuites": 13,
+    "numFailedTestSuites": 1,
+    "success": false,
+    "date": "2026-12-14",
+    "command": "yarn workspace @travelnest/server test:integration --runInBand --json --outputFile=/tmp/trestay-report-integration.json",
+    "failureClass": "Stale inventory module mock: missing publishAvailabilityChangedAfterCommit in cancellation-refunds.test.js",
+    "rawSha256": "1cbf3f0bb8db101c9d8a671e2c2c1d930bd15ec5468709fc64f22ee244bce93d"
+  },
+  "localCapacity": [
+    {
+      "cell": "r5",
+      "offered": {
+        "ratePerSecond": 5,
+        "peakRatePerSecond": null,
+        "timeUnit": "1s",
+        "duration": "10m",
+        "peakVus": null
+      },
+      "achieved": {
+        "requests": 3001,
+        "requestsPerSecond": 5.001,
+        "iterations": 3000,
+        "expectedIterations": 3000,
+        "droppedIterations": 0,
+        "runDurationSeconds": 600.03,
+        "failureRate": 0,
+        "checkRate": 1,
+        "throttled": 0
+      },
+      "searchP95": 35.2,
+      "thresholdsPassed": true
+    },
+    {
+      "cell": "r10",
+      "offered": {
+        "ratePerSecond": 10,
+        "peakRatePerSecond": null,
+        "timeUnit": "1s",
+        "duration": "10m",
+        "peakVus": null
+      },
+      "achieved": {
+        "requests": 6002,
+        "requestsPerSecond": 10.002,
+        "iterations": 6001,
+        "expectedIterations": 6001,
+        "droppedIterations": 0,
+        "runDurationSeconds": 600.07,
+        "failureRate": 0,
+        "checkRate": 1,
+        "throttled": 0
+      },
+      "searchP95": 34.3,
+      "thresholdsPassed": true
+    },
+    {
+      "cell": "r20",
+      "offered": {
+        "ratePerSecond": 20,
+        "peakRatePerSecond": null,
+        "timeUnit": "1s",
+        "duration": "10m",
+        "peakVus": null
+      },
+      "achieved": {
+        "requests": 12002,
+        "requestsPerSecond": 20.001,
+        "iterations": 12001,
+        "expectedIterations": 12001,
+        "droppedIterations": 0,
+        "runDurationSeconds": 600.07,
+        "failureRate": 0,
+        "checkRate": 1,
+        "throttled": 0
+      },
+      "searchP95": 33.3,
+      "thresholdsPassed": true
+    },
+    {
+      "cell": "r30",
+      "offered": {
+        "ratePerSecond": 30,
+        "peakRatePerSecond": null,
+        "timeUnit": "1s",
+        "duration": "10m",
+        "peakVus": null
+      },
+      "achieved": {
+        "requests": 18002,
+        "requestsPerSecond": 30,
+        "iterations": 18001,
+        "expectedIterations": 18002,
+        "droppedIterations": 0,
+        "runDurationSeconds": 600.07,
+        "failureRate": 0,
+        "checkRate": 1,
+        "throttled": 0
+      },
+      "searchP95": 32.8,
+      "thresholdsPassed": true
+    },
+    {
+      "cell": "r30-rep2",
+      "offered": {
+        "ratePerSecond": 30,
+        "peakRatePerSecond": null,
+        "timeUnit": "1s",
+        "duration": "10m",
+        "peakVus": null
+      },
+      "achieved": {
+        "requests": 18002,
+        "requestsPerSecond": 30,
+        "iterations": 18001,
+        "expectedIterations": 18002,
+        "droppedIterations": 0,
+        "runDurationSeconds": 600.06,
+        "failureRate": 0,
+        "checkRate": 1,
+        "throttled": 0
+      },
+      "searchP95": 33,
+      "thresholdsPassed": true
+    },
+    {
+      "cell": "r30-rep3",
+      "offered": {
+        "ratePerSecond": 30,
+        "peakRatePerSecond": null,
+        "timeUnit": "1s",
+        "duration": "10m",
+        "peakVus": null
+      },
+      "achieved": {
+        "requests": 18002,
+        "requestsPerSecond": 30,
+        "iterations": 18001,
+        "expectedIterations": 18002,
+        "droppedIterations": 0,
+        "runDurationSeconds": 600.06,
+        "failureRate": 0,
+        "checkRate": 1,
+        "throttled": 0
+      },
+      "searchP95": 32.8,
+      "thresholdsPassed": true
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+\documentclass[a4paper,twoside,openany]{report}
+\usepackage{shared/latex-config/layout}
+\usepackage{shared/latex-config/language-vi}
+\input{shared/metadata}
+\input{shared/results-macros}
+\hypersetup{pdftitle={\TitleVI},pdfauthor={\StudentName}}
+\begin{document}
+\input{vi/frontmatter}
+\clearpage
+\pagenumbering{arabic}
+\input{vi/chapters/01-introduction}
+\input{vi/chapters/02-requirements}
+\input{vi/chapters/03-foundations}
+\input{vi/chapters/04-design}
+\input{vi/chapters/05-contributions}
+\input{vi/chapters/06-conclusion}
+\clearpage
+\printbibliography[heading=bibintoc,title={Tài liệu tham khảo}]
+\appendix
+\renewcommand{\ReportChapterName}{\appendixname}
+\input{vi/appendices/contracts}
+\input{vi/appendices/data-dictionary}
+\input{vi/appendices/reproduction}
+\end{document}

@@ -1,0 +1,277 @@
+\chapter{Core Data Dictionary}\label{app:dictionary}
+
+This appendix selects fields directly from current models and retains technical names for traceability. Types are abbreviated for readability: UUID is an identifier, DATEONLY is a date without time, DECIMAL is a decimal amount and JSON stores structured/versioned data. Models do not replace migration and live-schema verification \cite{repo-schema}.
+
+\FloatBarrier
+\section{hotel\_user}\label{dict:hotel_user}
+
+Table~\ref{tab:dict-hotel_user} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of hotel\_user}\label{tab:dict-hotel_user}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{hotel_id} & \texttt{UUID} & Hotel context\\
+\path{user_id} & \texttt{UUID} & Associated user\\
+\path{role_id} & \texttt{UUID} & Membership role\\
+\path{is_primary_owner} & \texttt{BOOLEAN} & Primary-owner flag\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{room}\label{dict:room}
+
+Table~\ref{tab:dict-room} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of room}\label{tab:dict-room}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{hotel_id} & \texttt{UUID} & Hotel context\\
+\path{room_name} & \texttt{STRING(255)} & Record attribute room name\\
+\path{quantity} & \texttt{INTEGER} & Room-type quantity\\
+\path{max_guests} & \texttt{INTEGER} & Record attribute max guests\\
+\path{status} & \texttt{ENUM} & Lifecycle state\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{room\_inventory}\label{dict:room_inventory}
+
+Table~\ref{tab:dict-room_inventory} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of room\_inventory}\label{tab:dict-room_inventory}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{room_id} & \texttt{UUID} & Associated room type\\
+\path{date} & \texttt{DATEONLY} & Inventory date\\
+\path{total_rooms} & \texttt{INTEGER} & Daily allotment\\
+\path{booked_rooms} & \texttt{INTEGER} & Booked quantity\\
+\path{held_rooms} & \texttt{INTEGER} & Held quantity\\
+\path{price_per_night} & \texttt{DECIMAL(10} & One-room nightly price\\
+\path{currency} & \texttt{STRING(3)} & Record currency\\
+\path{status} & \texttt{ENUM} & Lifecycle state\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{hold}\label{dict:hold}
+
+Table~\ref{tab:dict-hold} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of hold}\label{tab:dict-hold}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{user_id} & \texttt{UUID} & Associated user\\
+\path{hotel_id} & \texttt{UUID} & Hotel context\\
+\path{check_in_date} & \texttt{DATEONLY} & Record attribute check in date\\
+\path{check_out_date} & \texttt{DATEONLY} & Record attribute check out date\\
+\path{status} & \texttt{ENUM} & Lifecycle state\\
+\path{expires_at} & \texttt{DATE} & Expiry deadline\\
+\path{pricing_fingerprint} & \texttt{STRING(64)} & Record attribute pricing fingerprint\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{hold\_room}\label{dict:hold_room}
+
+Table~\ref{tab:dict-hold_room} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of hold\_room}\label{tab:dict-hold_room}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{hold_id} & \texttt{UUID} & Hold reference\\
+\path{room_id} & \texttt{UUID} & Associated room type\\
+\path{quantity} & \texttt{INTEGER} & Room-type quantity\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{booking}\label{dict:booking}
+
+Table~\ref{tab:dict-booking} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of booking}\label{tab:dict-booking}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{buyer_id} & \texttt{UUID} & Booking buyer\\
+\path{hotel_id} & \texttt{UUID} & Hotel context\\
+\path{hold_id} & \texttt{UUID} & Hold reference\\
+\path{booking_code} & \texttt{STRING(100)} & Booking lookup code\\
+\path{check_in_date} & \texttt{DATEONLY} & Record attribute check in date\\
+\path{check_out_date} & \texttt{DATEONLY} & Record attribute check out date\\
+\path{status} & \texttt{ENUM} & Lifecycle state\\
+\path{total_price} & \texttt{DECIMAL(10} & Record attribute total price\\
+\path{cancellation_policy_snapshot} & \texttt{JSON} & Versioned cancellation terms\\
+\path{payment_policy} & \texttt{ENUM} & Prepay or pay at property\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{booking\_room}\label{dict:booking_room}
+
+Table~\ref{tab:dict-booking_room} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of booking\_room}\label{tab:dict-booking_room}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{booking_id} & \texttt{UUID} & Booking reference\\
+\path{room_id} & \texttt{UUID} & Associated room type\\
+\path{quantity} & \texttt{INTEGER} & Room-type quantity\\
+\path{nightly_price_snapshot} & \texttt{JSON} & Record attribute nightly price snapshot\\
+\path{subtotal} & \texttt{DECIMAL(10} & Record attribute subtotal\\
+\path{total_price} & \texttt{DECIMAL(10} & Record attribute total price\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{transaction}\label{dict:transaction}
+
+Table~\ref{tab:dict-transaction} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of transaction}\label{tab:dict-transaction}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{booking_id} & \texttt{UUID} & Booking reference\\
+\path{buyer_id} & \texttt{UUID} & Booking buyer\\
+\path{hotel_id} & \texttt{UUID} & Hotel context\\
+\path{amount} & \texttt{DECIMAL(10} & Record attribute amount\\
+\path{currency} & \texttt{STRING(3)} & Record currency\\
+\path{status} & \texttt{ENUM} & Lifecycle state\\
+\path{stripe_payment_intent_id} & \texttt{STRING(255)} & Record attribute stripe payment intent id\\
+\path{stripe_charge_id} & \texttt{STRING(255)} & Record attribute stripe charge id\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{refund}\label{dict:refund}
+
+Table~\ref{tab:dict-refund} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of refund}\label{tab:dict-refund}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{transaction_id} & \texttt{UUID} & Record attribute transaction id\\
+\path{amount} & \texttt{DECIMAL(10} & Record attribute amount\\
+\path{currency} & \texttt{STRING(3)} & Record currency\\
+\path{status} & \texttt{ENUM} & Lifecycle state\\
+\path{workflow_state} & \texttt{STRING(32)} & Internal execution progress\\
+\path{attempt_count} & \texttt{INTEGER} & Processing attempt count\\
+\path{lease_until} & \texttt{DATE} & Processing lease deadline\\
+\path{provider_refund_id} & \texttt{STRING(255)} & Provider refund identifier\\
+\path{idempotency_key} & \texttt{STRING(255)} & Repeat-safe operation identity\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{webhook\_event\_log}\label{dict:webhook_event_log}
+
+Table~\ref{tab:dict-webhook_event_log} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of webhook\_event\_log}\label{tab:dict-webhook_event_log}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{event_id} & \texttt{STRING(255)} & Record attribute event id\\
+\path{event_type} & \texttt{STRING(100)} & Record attribute event type\\
+\path{status} & \texttt{ENUM} & Lifecycle state\\
+\path{processed_at} & \texttt{DATE} & Record attribute processed at\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{ledger\_entry}\label{dict:ledger_entry}
+
+Table~\ref{tab:dict-ledger_entry} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of ledger\_entry}\label{tab:dict-ledger_entry}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{ledger_account_id} & \texttt{UUID} & Record attribute ledger account id\\
+\path{entry_group_key} & \texttt{STRING(255)} & Posting-group identity\\
+\path{direction} & \texttt{ENUM} & Debit or credit\\
+\path{amount} & \texttt{DECIMAL(10} & Record attribute amount\\
+\path{currency} & \texttt{STRING(3)} & Record currency\\
+\path{idempotency_key} & \texttt{STRING(255)} & Repeat-safe operation identity\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{payout}\label{dict:payout}
+
+Table~\ref{tab:dict-payout} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of payout}\label{tab:dict-payout}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{hotel_id} & \texttt{UUID} & Hotel context\\
+\path{owner_id} & \texttt{UUID} & Record attribute owner id\\
+\path{connected_payment_account_id} & \texttt{UUID} & Record attribute connected payment account id\\
+\path{amount} & \texttt{DECIMAL(10} & Record attribute amount\\
+\path{currency} & \texttt{STRING(3)} & Record currency\\
+\path{status} & \texttt{ENUM} & Lifecycle state\\
+\path{provider_transfer_id} & \texttt{STRING(255)} & Connected-account transfer identifier\\
+\path{provider_payout_id} & \texttt{STRING(255)} & Provider bank-payout identifier\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{payout\_item}\label{dict:payout_item}
+
+Table~\ref{tab:dict-payout_item} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of payout\_item}\label{tab:dict-payout_item}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{payout_id} & \texttt{UUID} & Record attribute payout id\\
+\path{booking_id} & \texttt{UUID} & Booking reference\\
+\path{transaction_id} & \texttt{UUID} & Record attribute transaction id\\
+\path{currency} & \texttt{STRING(3)} & Record currency\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{notification\_delivery}\label{dict:notification_delivery}
+
+Table~\ref{tab:dict-notification_delivery} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of notification\_delivery}\label{tab:dict-notification_delivery}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{notification_id} & \texttt{UUID} & Record attribute notification id\\
+\path{channel} & \texttt{ENUM} & Record attribute channel\\
+\path{template_key} & \texttt{STRING(100)} & Record attribute template key\\
+\path{template_version} & \texttt{INTEGER} & Record attribute template version\\
+\path{locale} & \texttt{STRING(5)} & Record attribute locale\\
+\path{status} & \texttt{ENUM} & Lifecycle state\\
+\path{attempt_count} & \texttt{INTEGER} & Processing attempt count\\
+\path{available_at} & \texttt{DATE} & Record attribute available at\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{message}\label{dict:message}
+
+Table~\ref{tab:dict-message} selects fields relevant to design interpretation and business reconciliation.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Selected fields of message}\label{tab:dict-message}
+\begin{tabular}{L{0.35\textwidth}L{0.2\textwidth}L{0.33\textwidth}}
+\toprule Field & Type & Meaning\\\midrule
+\path{conversation_id} & \texttt{UUID} & Record attribute conversation id\\
+\path{sender_user_id} & \texttt{UUID} & Record attribute sender user id\\
+\path{seq} & \texttt{BIGINT} & Record attribute seq\\
+\path{client_message_id} & \texttt{UUID} & Record attribute client message id\\
+\bottomrule\end{tabular}
+\end{table}

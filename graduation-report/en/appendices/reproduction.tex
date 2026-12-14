@@ -1,0 +1,93 @@
+\chapter{Reproduction Protocol and Evidence Provenance}\label{app:reproduction}
+
+This appendix describes reproduction of the document and assessments at the same scope as the reported results. Commands are local isolated-environment procedures; listing a command does not imply it was executed for this report. Actual executions are recorded separately. Secret keys, tokens and real environment files do not belong in the report.
+
+\FloatBarrier
+\section{Document build and bilingual consistency}\label{app:report-build}
+
+The source uses XeLaTeX for Unicode, Times-like TeX Gyre Termes and Biber with IEEE style. Results use one curated JSON and shared generated resources. Commands run from the report directory; latexmk must not change directory because input paths are relative to that root.
+
+\begin{quote}\ttfamily\small
+python3 scripts/generate-resources.py\par
+make all\par
+make check
+\end{quote}
+
+Make check compares semantic labels, citation order and heading structure across editions and verifies source hashes and claim links. It detects structural drift without certifying translation semantics. Build review must also inspect glyphs, unresolved references, table overflow and figure pages in both languages.
+
+\FloatBarrier
+\section{Reproduce current test suites}\label{app:test-commands}
+
+Table~\ref{tab:commands} retains the principal commands, omitting temporary JSON output flags for readability. Full runner JSON is reduced to hashed aggregates because raw output can contain fixture names and machine paths and should not be copied wholesale into the document.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Current verification commands}\label{tab:commands}
+\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
+\toprule Scope & Command from repository root\\\midrule
+Backend unit & \path{yarn workspace @travelnest/server test:unit --maxWorkers=2}\\
+Backend integration & \path{yarn workspace @travelnest/server test:integration --runInBand}\\
+Guest & \path{yarn workspace @travelnest/client test:unit}\\
+Property admin & \path{yarn workspace @travelnest/admin-client test:unit --run}\\
+Platform admin & \path{yarn workspace @travelnest/superadmin-client test:unit --run}\\
+Architecture & \path{node server/scripts/checks/architecture.js}\\
+\bottomrule\end{tabular}
+\end{table}
+
+Integration creates separate containers and initializes model schema. Missing Docker or images must be reported as environment failure rather than a pass. Docker worked for this report, but cancellation/refund failed because a double omitted a function. Reproduction before repair is expected to preserve that failure. A post-repair run is a different code state requiring a new record.
+
+\FloatBarrier
+\section{Workload and financial verification protocol}\label{app:load-protocol}
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Minimum protocol for a new execution}\label{tab:protocol}
+\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
+\toprule Stage & Required record\\\midrule
+Freeze & Commit, dirty state, image digest, migrations and nonsecret config\\
+Isolate & Separate schema/Redis, owned fixture and cleanup policy\\
+Readiness & Real checks for search, worker, database and provider lane\\
+Warm-up & Duration, cache state and predeclared abort rules\\
+Load & Mix, rate, duration, VUs, fault windows and thresholds\\
+Observe & Aligned timestamps and API/pool/DB/queue/generator capture\\
+Verify & SQL against fixture, provider journal and independent ledger checks\\
+Repeat & Fresh-state policy, order and retention of every result\\
+Verdict & Separate performance/correctness/environment/evidence\\
+\bottomrule\end{tabular}
+\end{table}
+
+Table~\ref{tab:protocol} distinguishes changing one variable from changing the environment. Pool experiments require an image that actually reads pool configuration and observed values matching the manifest. Financial simulation needs a run-scoped journal; lost response means persisting an effect and dropping the response, not throwing before acceptance. Post-run verification must not simply ask the executing service to confirm itself.
+
+\FloatBarrier
+\section{Artifact register and traceability}\label{app:artifact-register}
+
+Table~\ref{tab:artifact-runs} retains the run identities used in result tables. The accompanying JSON register stores source paths and SHA-256 hashes; the report publishes only allowlisted aggregates. Raw directories are local and Git-ignored, so independent rechecking on another machine requires a separately managed artifact archive.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Used artifact identities}\label{tab:artifact-runs}
+\begin{tabular}{L{0.62\textwidth}L{0.26\textwidth}}
+\toprule Run / directory & Scope\\\midrule
+\path{contention-all-local-last-room} & Contention / inventory\\
+\path{contention-all-local-limited-stock} & Contention / inventory\\
+\path{contention-all-local-hold-expiry} & Contention / inventory\\
+\path{contention-all-local-duplicate-booking} & Contention / inventory\\
+\path{contention-all-local-cancellation-retry} & Contention / inventory\\
+\path{contention-all-local-duplicate-payment-event} & Contention / inventory\\
+\path{refund-20261207T154951Z} & Financial verification\\
+\path{payout-case-20261207} & Financial verification\\
+\path{refund-case-duplicate-cancel-1796685108813} & Financial verification\\
+\path{refund-case-duplicate-refund-1796685797750} & Financial verification\\
+\path{refund-case-duplicate-webhook-1796685876151} & Financial verification\\
+\path{refund-case-lost-response-1796685281838} & Financial verification\\
+\path{refund-case-non-refundable-1796685963912} & Financial verification\\
+\path{refund-case-partial-refund-1796685932638} & Financial verification\\
+\path{refund-case-provider-decline-1796685815436} & Financial verification\\
+\path{refund-case-worker-interruption-1796685904663} & Financial verification\\
+\path{p7-api-recovery2} & Recovery / stability\\
+\path{p7-spike} & Recovery / stability\\
+\path{p7-soak-short} & Recovery / stability\\
+\path{capacity-browsing-capacity-20261202T181901Z} & Local matrix\\
+\bottomrule\end{tabular}
+\end{table}
+
+Payout verification internally identifies a contention fixture timestamped 20261207T233015Z, differing from the payout-case-20261207 directory. Both identities remain in curated data rather than renaming history for superficial consistency. P2 VM raw data is unavailable locally; no VM numerical result is generated by inference.
+
+External primary references were checked on 14 December 2026 and recorded in the bibliography. Product documentation supports only a focused comparison; technical documentation supports technology semantics. Sample theses guide organization and layout, without importing their data, surveys or prose.

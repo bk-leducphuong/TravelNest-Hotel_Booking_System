@@ -1,0 +1,14 @@
+% Generated from shared/experimental-data/curated/results.json.
+\begin{tikzpicture}
+\begin{axis}[width=.94\textwidth,height=7cm,ymin=0,ymax=35,
+xtick={1,2,3,4,5,6},xticklabels={5,10,20,30,30-r2,30-r3},
+xlabel={\Bi{Ô tải đề nghị (yêu cầu/s)}{Offered-load cell (requests/s)}},
+ylabel={\Bi{Yêu cầu/s}{Requests/s}},
+legend style={at={(.5,1.05)},anchor=south,legend columns=2,draw=none},
+ymajorgrids=true,grid style={gray!20},font=\small]
+\addplot+[mark=square*,thick] coordinates {(1,5) (2,10) (3,20) (4,30) (5,30) (6,30)};
+\addlegendentry{\Bi{Đề nghị}{Offered}}
+\addplot+[mark=*,dashed,thick] coordinates {(1,5.001) (2,10.002) (3,20.001) (4,30) (5,30) (6,30)};
+\addlegendentry{\Bi{Đạt}{Achieved}}
+\end{axis}
+\end{tikzpicture}

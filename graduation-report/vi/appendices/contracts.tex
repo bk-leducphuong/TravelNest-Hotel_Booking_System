@@ -1,0 +1,68 @@
+\chapter{Hợp đồng API và chuyển trạng thái}\label{app:contracts}
+
+Phụ lục này tập hợp các hợp đồng tiêu biểu để đọc cùng đặc tả ca sử dụng. Đường dẫn dưới đây dùng tiền tố API v1 và mã tài nguyên dạng ký hiệu. Bảng không thay thế schema Joi hoặc tài liệu API được sinh từ mã; nó chọn những điểm ảnh hưởng trực tiếp sở hữu tài nguyên, phát lại và trạng thái tài chính \cite{repo-checkout,repo-auth}.
+
+\FloatBarrier
+\section{Ma trận truy cập tiêu biểu}\label{app:access}
+
+Bảng~\ref{tab:permissions} diễn đạt điều kiện theo quan hệ sở hữu và quyền được cấp, không suy ra toàn bộ quyền chỉ từ tên owner/manager/staff. Kiểm tra bản ghi cụ thể vẫn cần sau khi đã có quyền thao tác.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Ma trận điều kiện truy cập}\label{tab:permissions}
+\begin{tabular}{L{0.26\textwidth}L{0.35\textwidth}L{0.27\textwidth}}
+\toprule Thao tác & Điều kiện & Ca âm cần có\\\midrule
+Xem booking khách & Người mua là người dùng hiện tại & Khách B dùng id của A\\
+Giải phóng hold & Hold thuộc người dùng và đang hoạt động & Hold người khác hoặc đã kết thúc\\
+Tạo booking & Hold sở hữu, chưa hết hạn, khóa yêu cầu hợp lệ & Dùng cùng khóa với nội dung khác\\
+Đọc payout & Quyền đọc tài chính và khách sạn của payout phù hợp & Payout thuộc khách sạn khác\\
+Xử lý payout & Quyền xử lý tài chính và đúng tài nguyên & Chỉ có quyền đọc\\
+Quản lý tài khoản kết nối & Quyền và sở hữu khách sạn hoặc chủ tài khoản & Tài khoản của chủ khác\\
+Webhook & Chữ ký và payload nhà cung cấp hợp lệ & Chữ ký sai hoặc payload bị đổi\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{Các điểm API trọng tâm}\label{app:endpoints}
+
+Bảng~\ref{tab:api-contracts} phân biệt tạo đối tượng, kiểm tra kết quả và thao tác yêu cầu side effect. Client cần xử lý xung đột và đọc lại trạng thái khi nhà cung cấp xử lý bất đồng bộ.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Hợp đồng API tiêu biểu}\label{tab:api-contracts}
+\begin{tabular}{L{0.35\textwidth}L{0.28\textwidth}L{0.25\textwidth}}
+\toprule Phương thức / đường dẫn & Mục đích và dữ liệu chính & Ý nghĩa kết quả\\\midrule
+\path{POST /api/v1/holds} & Ngày, khách sạn và danh sách phòng & Hold được commit hoặc xung đột tồn\\
+\path{GET /api/v1/holds/:holdId} & Đọc hold sở hữu & Thời hạn và trạng thái hiện tại\\
+\path{DELETE /api/v1/holds/:holdId} & Giải phóng hold & Tồn giữ giảm trong giao dịch\\
+\path{POST /api/v1/bookings} & holdId, khóa lũy đẳng, chi tiết khách & Booking với điều khoản đã chụp\\
+\path{POST /api/v1/bookings/:bookingId/payment-intent} & Khởi tạo thanh toán trả trước & Chưa đồng nghĩa tiền đã thu\\
+\path{GET /api/v1/bookings/:bookingId/cancellation-quote} & Lấy quote hủy mới & quoteId, số tiền và thời hạn\\
+\path{DELETE /api/v1/bookings/:bookingId} & Gửi quoteId đã chấp nhận & Quyết định hủy và nghĩa vụ nếu cần\\
+\path{GET /api/v1/bookings/:bookingId/refund} & Theo dõi hủy và hoàn & Tách quyết định và tiến độ provider\\
+\path{POST /api/v1/webhooks/stripe} & Payload gốc và chữ ký & Xác nhận tiếp nhận sau xử lý\\
+\path{POST /api/v1/admin/payouts/eligible} & Tham số lập khoản đủ điều kiện & Khoản và mục phân bổ\\
+\path{POST /api/v1/admin/payouts/:payoutId/process} & Yêu cầu xử lý khoản & Kết quả xử lý/chuyển tiền theo trạng thái\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\section{Chuyển trạng thái quản trị booking}\label{app:transitions}
+
+Bảng~\ref{tab:booking-transitions} được lấy từ bảng quy tắc quản trị. Worker hết hạn và xử lý thanh toán có đường riêng, do đó không ghép mọi chuyển trạng thái của chúng vào quyền chỉnh sửa trạng thái của nhân viên \cite{repo-booking-rules}.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Bảng chuyển trạng thái quản trị}\label{tab:booking-transitions}
+\begin{tabular}{L{0.31\textwidth}L{0.57\textwidth}}
+\toprule Từ trạng thái & Đến trạng thái\\\midrule
+pending & confirmed, cancelled\\
+pending\_payment & confirmed, cancelled\\
+payment\_failed & confirmed, cancelled\\
+confirmed & checked\_in, no\_show, cancelled\\
+checked\_in & completed, cancelled\\
+completed & Không chuyển tiếp\\
+cancelled & Không chuyển tiếp\\
+expired & Không chuyển tiếp\\
+no\_show & Không chuyển tiếp\\
+\bottomrule\end{tabular}
+\end{table}
+
+Một chuyển trạng thái hợp lệ ở bảng quy tắc vẫn chưa đủ cho toàn bộ ca sử dụng: handler cần cập nhật tồn, nghĩa vụ, thời điểm và sự kiện tương ứng. Terminal có nghĩa không có chuyển tiếp trong bảng quản trị, không có nghĩa dữ liệu tài chính liên quan không còn thay đổi sau đó.

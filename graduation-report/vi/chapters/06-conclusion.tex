@@ -1,0 +1,60 @@
+\chapter{Kết luận và hướng phát triển}\label{ch:conclusion}
+
+Trestay được xây dựng như hệ thống đặt phòng có ba kênh người dùng và backend đơn khối mô-đun. Báo cáo đã liên kết yêu cầu nghiệp vụ với dữ liệu, ranh giới giao dịch và cơ chế phục hồi, đồng thời phân biệt mô tả triển khai với kết quả kiểm chứng. Chương này tổng hợp mức đáp ứng mục tiêu, giới hạn đã quan sát và thứ tự phát triển tiếp theo.
+
+\FloatBarrier
+\section{Mức độ đáp ứng mục tiêu}\label{sec:conclusion-results}
+
+Về phạm vi chức năng, mã nguồn hiện có luồng khám phá và chọn phòng, giữ phòng tạm thời, tạo booking với hai chính sách thanh toán, hủy theo điều khoản chụp lại, nghĩa vụ hoàn tiền và chi trả chủ cơ sở. Hai kênh quản trị tách trách nhiệm cơ sở và nền tảng; quyền thực thi vẫn nằm ở API. Các chức năng thông báo, hội thoại, media, khuyến mại và analytics bổ trợ vòng đời đó.
+
+Về kiểm chứng hiện tại, các bộ đơn vị của backend và ba frontend đạt trên phiên bản đã ghi nhận. Kiểm tra kiến trúc đạt trong giới hạn ratchet. Bộ tích hợp chỉ đạt một phần do mock trong suite tài chính không còn khớp giao diện inventory, nên chưa thể kết luận hồi quy tích hợp toàn hệ thống đạt. Đây là phát hiện của đánh giá, không được che bằng kết quả lịch sử hoặc số lượng đơn vị lớn \cite{report-current-tests,repo-ci}.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Trả lời các câu hỏi đánh giá}\label{tab:rq-answers}
+\begin{tabular}{L{0.11\textwidth}L{0.43\textwidth}L{0.34\textwidth}}
+\toprule Câu hỏi & Kết luận hỗ trợ được & Giới hạn\\\midrule
+RQ1 & Điều kiện tại SQL và giao dịch toàn kỳ hỗ trợ bảo toàn tồn; ca tranh chấp lịch sử được đối chiếu & Không bao phủ mọi đường ghi; giảm tổng quản trị chưa kiểm held\\
+RQ2 & Ca simulator quan sát một hiệu ứng và nhóm sổ cái tương ứng trong các lỗi đã thử & Ca nhỏ, môi trường thiếu; tích hợp tài chính hiện tại bị mock chặn\\
+RQ3 & Ma trận cục bộ xác minh cận dưới trong điều kiện đã ghi; tài nguyên chung cần được xem khi mở rộng & Không có raw VM để xác lập định lượng; không suy ra năng lực sản xuất\\
+\bottomrule\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:rq-answers} thể hiện kết quả theo phạm vi câu hỏi. Với RQ1, đóng góp trọng tâm là đưa quyết định tồn vào thao tác ghi và truyền giao dịch xuyên các đêm. Với RQ2, điểm trọng tâm là duy trì ý định khi phản hồi từ xa chưa xác định, rồi kết thúc nội bộ bằng đối soát có kiểm tra tiền và định danh. Với RQ3, đóng góp là phương pháp giữ tốc độ đề nghị, tốc độ đạt, lỗi, lượt bỏ và điều kiện môi trường tách bạch khi đọc kết quả.
+
+Các cơ chế không bảo đảm đúng một lần vô điều kiện. Chúng kết hợp định danh, ràng buộc, khóa và quy trình phục hồi để hạn chế hiệu ứng ngoài ý định trong phạm vi đã thiết kế. Bài học xuyên suốt là trạng thái chưa biết cần được mô hình hóa và quan sát, thay vì biến thành thành công hoặc thất bại giả định.
+
+\FloatBarrier
+\section{Hạn chế}\label{sec:conclusion-limitations}
+
+\FloatBarrier
+\subsection{Giới hạn chức năng và vận hành}\label{sec:functional-limits}
+
+Hệ thống tài chính hiện hỗ trợ USD; mở rộng tiền tệ cần xem lại đơn vị nhỏ nhất, làm tròn, chính sách và đối soát. Mô hình xếp hạng tìm kiếm là heuristic xác định, chưa được đánh giá bằng tập truy vấn có nhãn hoặc nghiên cứu người dùng. Giao diện đã có bản địa hóa nhưng các bộ đơn vị không thay thế đánh giá tác vụ, thiết bị di động và khả năng tiếp cận.
+
+Cấu hình nhiều replica chưa loại bỏ phụ thuộc trạng thái hoặc miền lỗi một nút. Báo cáo không thực hiện khôi phục backup, đánh giá HA nhiều nút hoặc kiểm toán bảo mật độc lập. Quản trị giảm tồn cần thống nhất kiểm tra với tổng phân bổ; đây là điểm cần xử lý trước khi mở rộng tuyên bố toàn hệ thống không vượt tồn.
+
+\FloatBarrier
+\subsection{Giới hạn thực nghiệm và khái quát hóa}\label{sec:experimental-limits}
+
+Các ca tài chính nhỏ dùng bộ mô phỏng chỉ hỗ trợ nhận định về cơ chế trong fixture đó. Chuyển tiền vào tài khoản kết nối chưa tương đương chi trả ngân hàng. Hiện vật cục bộ lịch sử có cây mã bẩn và thiếu telemetry ở một số khối; cửa sổ ổn định ngắn không cho biết hành vi nhiều giờ. Raw P2 không có tại bản làm việc nên các nhận định mở rộng VM được giữ ở mức thảo luận nguồn thứ cấp.
+
+Kết quả tích hợp hiện tại còn bị sai lệch mock chặn. Ngay cả khi sửa và chạy lại đạt, lược đồ tạo từ model cũng chưa chứng minh migration nâng cấp không lỗi. Các kiểm tra được thực hiện là bằng chứng hữu ích nhưng có giới hạn cụ thể, không phải chứng nhận sẵn sàng vận hành sản xuất.
+
+\FloatBarrier
+\section{Hướng phát triển}\label{sec:conclusion-future}
+
+\FloatBarrier
+\subsection{Củng cố kiểm chứng và tính nhất quán}\label{sec:verification-roadmap}
+
+Ưu tiên đầu tiên là khôi phục hợp đồng kiểm thử tích hợp tài chính, giữ tình huống lỗi và chạy lại trên cùng phiên bản được đóng băng. Tiếp theo cần làm thống nhất điều kiện giảm tổng tồn với cả booked và held, bổ sung tranh chấp giữa quản trị và checkout, hết hạn và chuyển đổi. Chỉ sau khi có kiểm thử thật và kết quả mới nên mở rộng kết luận bảo toàn tồn.
+
+Với tài chính, cần các ca đồng thời giữa nghĩa vụ hoàn và chi trả, lập payout chồng nhau, mất phản hồi chuyển tiền, provider reversal và xử lý bị kẹt. Bộ kiểm chứng nên tiếp tục độc lập với dịch vụ tạo hiệu ứng, so sánh SQL, journal và sổ cái. Bản ghi môi trường, ảnh triển khai, fixture và hash hiện vật cần được xuất ngay từ lần chạy để tránh phục dựng thiếu dữ kiện.
+
+\FloatBarrier
+\subsection{Củng cố vận hành và mở rộng có điều kiện}\label{sec:operational-roadmap}
+
+Đánh giá tải tiếp theo nên dùng ảnh hiện tại đã migration đầy đủ, worker khỏe và protocol cố định về warm-up, trạng thái mới và loại trừ. Cần công bố kết quả từng lần lặp, cả lần thất bại, đồng thời đo tổng pool, CPU, truy vấn, event loop và độ dài hàng đợi. Soak thực sự dài cùng diễn tập khôi phục dữ liệu sẽ bổ sung loại bằng chứng mà kiểm thử ngắn chưa cung cấp.
+
+Tách dịch vụ chỉ nên tiến hành khi một miền có nhu cầu mở rộng hoặc vòng đời triển khai độc lập đã được đo, và chi phí phối hợp giao dịch có thể chấp nhận. Cá nhân hóa tìm kiếm cần tập dữ liệu, chuẩn đánh giá và chính sách riêng tư tương ứng; hỗ trợ nhiều tiền tệ cần mô hình tài chính nhất quán. Các hướng này là công việc tương lai có điều kiện, không phải thành phần được báo cáo như đã hoàn tất.
+
+Trong phạm vi đồ án, giá trị của Trestay nằm ở việc liên kết trải nghiệm đặt phòng với các quyết định dữ liệu có thể giải thích, rồi giữ những kết quả chưa chắc chắn thành đối tượng có thể phục hồi và kiểm chứng. Cách tiếp cận đó tạo nền tảng rõ ràng cho phát triển tiếp theo mà vẫn giữ kết luận trung thực với bằng chứng.
