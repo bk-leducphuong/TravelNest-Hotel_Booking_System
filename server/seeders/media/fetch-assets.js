@@ -294,15 +294,26 @@ async function main() {
   }
 
   creditRows.sort((a, b) => a.file.localeCompare(b.file));
+
+  // Keep the generated table Prettier-clean: Prettier pads every markdown table
+  // cell to the widest value in its column.
+  const fileCells = creditRows.map((row) => `\`${row.file}\``);
+  const sourceCells = creditRows.map((row) => row.source);
+  const fileWidth = Math.max('File'.length, ...fileCells.map((cell) => cell.length));
+  const sourceWidth = Math.max('Source'.length, ...sourceCells.map((cell) => cell.length));
+
   const lines = [
     '# Demo image credits',
     '',
     'Fixture images under `seeders/media/assets/` are sourced from Unsplash',
     '(https://unsplash.com/license) and resized/converted to AVIF for local demos.',
     '',
-    '| File | Source |',
-    '| ---- | ------ |',
-    ...creditRows.map((row) => `| \`${row.file}\` | ${row.photo} |`),
+    `| ${'File'.padEnd(fileWidth)} | ${'Source'.padEnd(sourceWidth)} |`,
+    `| ${'-'.repeat(fileWidth)} | ${'-'.repeat(sourceWidth)} |`,
+    ...creditRows.map(
+      (row, index) =>
+        `| ${fileCells[index].padEnd(fileWidth)} | ${sourceCells[index].padEnd(sourceWidth)} |`
+    ),
     '',
   ];
   fs.writeFileSync(CREDITS_FILE, lines.join('\n'));
