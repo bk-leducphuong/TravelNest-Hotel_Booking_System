@@ -9,6 +9,8 @@
  * download-and-re-upload.
  */
 
+const path = require('path');
+
 const {
   bucketName,
   createLimiter,
@@ -34,7 +36,7 @@ const ENTITY_TYPES = {
   },
   room: {
     dir: ROOM_DIR,
-    sql: "SELECT `id` FROM `rooms` WHERE `status` = 'active' ORDER BY `id` ASC",
+    sql: "SELECT `id`, `room_type` FROM `rooms` WHERE `status` = 'active' ORDER BY `id` ASC",
   },
   city: {
     dir: CITY_DIR,
@@ -43,10 +45,40 @@ const ENTITY_TYPES = {
 };
 
 /**
+ * Stable 32-bit FNV-1a hash so album assignment is deterministic across seeds
+ * and does not depend on entity ordering.
+ */
+function stableHash(value) {
+  const text = String(value ?? '');
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+function albumName(album) {
+  if (!album || album.length === 0) {
+    return '';
+  }
+  const filePath = typeof album[0] === 'string' ? album[0] : album[0].filePath;
+  return path.basename(path.dirname(filePath));
+}
+
+function pickByHash(albums, entity, index) {
+  const key = entity?.id ?? `${index}:${entity?.room_type ?? ''}`;
+  return albums[stableHash(key) % albums.length];
+}
+
+/**
  * Pick the album of source images for one entity.
  *
- * Hotels/rooms cycle through whole albums. Cities get a single primary image,
- * matched by city name when a file of that name exists, otherwise round-robin.
+ * Hotels pick from all albums by a stable entity-id hash. Rooms prefer albums
+ * whose folder name is prefixed with their `room_type` (e.g. `deluxe-01`),
+ * falling back to all albums when no typed album exists. Cities get a single
+ * primary image, matched by city name when a file of that name exists,
+ * otherwise round-robin.
  */
 function selectAlbum(entityType, albums, index, entity) {
   if (albums.length === 0) {
@@ -71,7 +103,18 @@ function selectAlbum(entityType, albums, index, entity) {
     return [match || pool[index % pool.length]];
   }
 
-  return albums[index % albums.length];
+  if (entityType === 'room' && entity?.room_type) {
+    const roomType = String(entity.room_type).trim().toLowerCase();
+    const typed = albums.filter((album) => {
+      const name = albumName(album).toLowerCase();
+      return name === roomType || name.startsWith(`${roomType}-`);
+    });
+    if (typed.length > 0) {
+      return pickByHash(typed, entity, index);
+    }
+  }
+
+  return pickByHash(albums, entity, index);
 }
 
 const CLEANUP_BATCH = 1000;
@@ -256,4 +299,6 @@ module.exports = {
   ENTITY_TYPES,
   cleanupEntityType,
   runImages,
+  selectAlbum,
+  stableHash,
 };

@@ -27,6 +27,7 @@ are for schema migrations.
 | `promotion/`    | Demo promotions                                                                |
 | `analytics/`    | Search and hotel-view events                                                   |
 | `media/`        | Image generation/upload support and city images; fixtures in `media/assets/`   |
+| `media/assets/` | Nested photo albums (`hotels/<album>/`, `rooms/<type>-<n>/`); see `CREDITS.md` |
 | `pipeline/`     | CSV, database bulk loading, manifests, worker threads, table runners           |
 | `legacy/`       | Alternate all-data and image runners retained for existing commands            |
 
