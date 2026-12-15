@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 2,
+  "name": "prod-baseline",
+  "suite": "read",
+  "profile": "capacity",
+  "target": "prod",
+  "workload": {
+    "city": "Hanoi",
+    "dataset": "fixed"
+  },
+  "measurement": {
+    "duration": "10m",
+    "timeUnit": "1s"
+  },
+  "warmup": {
+    "enabled": true,
+    "rate": 5,
+    "duration": "2m"
+  },
+  "rates": [20, 40, 60],
+  "candidateRepeats": 1,
+  "confirmation": {
+    "enabled": false
+  },
+  "stopOnFailure": true,
+  "variant": "C",
+  "notes": "Production capacity plan Phase 1 safety check on the live 2x1 shape (image sha-49c62da, 2 replicas x 1 CPU, MySQL 1 CPU / 128 MiB pool). 10 minutes each at 20/40/60/s, stop at the first failure. This is a safety check, not a capacity claim; freeze the image for the window."
+}

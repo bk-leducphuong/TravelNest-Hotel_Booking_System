@@ -103,6 +103,7 @@ export function requireFlag(flags, name, message) {
 }
 
 export function printAndExit(lines, code = 0) {
-  process.stdout.write(`${lines.filter(Boolean).join('\n')}\n`);
+  const text = Array.isArray(lines) ? lines.filter(Boolean).join("\n") : String(lines ?? "");
+  process.stdout.write(`${text}\n`);
   process.exitCode = code;
 }
