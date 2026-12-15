@@ -4,6 +4,7 @@ const { uuidv7 } = require('uuidv7');
 const refunds = require('../repositories/refund.repository');
 const transactions = require('../repositories/transaction-admin.repository');
 const outbox = require('../repositories/outbox.repository');
+const ledgerAccounts = require('../repositories/ledger.repository');
 const {
   normalizeReason,
   assertRefundableTransaction,
@@ -47,6 +48,13 @@ function presentRefundSummary(refund) {
 async function cancellationPayment(bookingId, options = {}) {
   const payment = await transactions.findByBookingId(bookingId, options);
   const paid = payment && ['completed', 'partially_refunded', 'refunded'].includes(payment.status);
+  // Lock order: payment -> hotel payable -> refund rows/ranges. A locking SUM
+  // over an empty refund range can retain gap locks under MySQL REPEATABLE READ.
+  // Taking those before the hotel mutex lets concurrent cancellations deadlock
+  // while the mutex owner tries to insert its obligation.
+  if (paid && options.transaction && options.lock) {
+    await ledgerAccounts.lockHotelBalance(payment.hotel_id, payment.currency, options);
+  }
   const reserved = payment ? await refunds.sumActiveForTransaction(payment.id, options) : 0;
   return {
     payment,
@@ -62,7 +70,9 @@ async function createObligation(
   options
 ) {
   if (!options?.transaction) throw new Error('Refund obligations require a database transaction');
-  const existing = await refunds.findByKey(key, options);
+  const lockedOptions = { ...options, lock: options.transaction.LOCK.UPDATE };
+  await ledgerAccounts.lockHotelBalance(payment.hotel_id, payment.currency, lockedOptions);
+  const existing = await refunds.findByKey(key, lockedOptions);
   if (existing) return presentRefund(existing);
   assertRefundableTransaction(payment);
   if (payment.currency?.toUpperCase() !== 'USD')
@@ -71,12 +81,9 @@ async function createObligation(
       'REFUND_CURRENCY_UNSUPPORTED',
       'This refund requires manual currency review'
     );
-  await require('../repositories/ledger.repository').lockHotelBalance(
-    payment.hotel_id,
-    payment.currency,
-    options
-  );
-  const reserved = await refunds.sumActiveForTransaction(payment.id, options);
+  // Use a current read after waiting for the balance lock, not an older
+  // repeatable-read snapshot that could omit a committed refund.
+  const reserved = await refunds.sumActiveForTransaction(payment.id, lockedOptions);
   const resolvedAmount = resolveRefundAmount(amount, remainingRefundable(payment.amount, reserved));
   const refund = await refunds.create(
     {
@@ -114,11 +121,7 @@ async function createObligation(
 
 async function recordCancellationReview(payment, quote, options) {
   if (!payment) return null;
-  await require('../repositories/ledger.repository').lockHotelBalance(
-    payment.hotel_id,
-    payment.currency,
-    options
-  );
+  await ledgerAccounts.lockHotelBalance(payment.hotel_id, payment.currency, options);
   const refund = await refunds.create(
     {
       bookingId: payment.booking_id,
@@ -159,6 +162,9 @@ async function queueRefund(transactionId, payload = {}, context = {}) {
     const bookingModule = require('@modules/booking');
     const booking = await bookingModule.getBookingForPayment(initial.booking_id, options);
     const payment = await transactions.findById(transactionId, options);
+    if (!payment) throw new ApiError(404, 'TRANSACTION_NOT_FOUND', 'Transaction not found');
+    // Idempotency/review lookups below may also take refund-index gap locks.
+    await ledgerAccounts.lockHotelBalance(payment.hotel_id, payment.currency, options);
     const key = context.reviewId
       ? `review-resolution-${context.reviewId}`
       : context.idempotencyKey || `admin-refund-${uuidv7()}`;

@@ -28,6 +28,7 @@ jest.mock('@modules/booking', () => {
   };
 });
 jest.mock('@modules/inventory', () => ({
+  publishAvailabilityChangedAfterCommit: jest.fn(),
   releaseRooms: (...args) =>
     jest.requireActual('@modules/inventory/services/releaseRooms').releaseRooms(...args),
 }));
@@ -149,6 +150,132 @@ it('parallel duplicate cancellation commits one obligation and releases inventor
     await db.payment_outbox.count({ where: { event_key: `booking-cancelled-${booking.id}` } })
   ).toBe(1);
 });
+it.each([1, 2, 3])(
+  'cancels eight paid bookings at one hotel without exhausting retries (round %i)',
+  async () => {
+    const reservations = [{ booking, payment }];
+    for (let index = 1; index < 8; index += 1) {
+      const nextBooking = await db.bookings.create({
+        buyer_id: buyer.id,
+        hotel_id: hotel.id,
+        room_id: room.id,
+        booking_code: uuidv7(),
+        check_in_date: '2999-01-01',
+        check_out_date: '2999-01-02',
+        total_price: 100,
+        platform_commission_amount: 10,
+        status: 'confirmed',
+        cancellation_policy_snapshot: booking.cancellation_policy_snapshot,
+      });
+      await db.booking_rooms.create({
+        booking_id: nextBooking.id,
+        room_id: room.id,
+        quantity: 1,
+        subtotal: 100,
+        total_price: 100,
+      });
+      const nextPayment = await db.transactions.create({
+        booking_id: nextBooking.id,
+        buyer_id: buyer.id,
+        hotel_id: hotel.id,
+        amount: 100,
+        status: 'completed',
+        stripe_charge_id: `ch_${uuidv7()}`,
+        transaction_type: 'payment',
+      });
+      await ledger.recordPaymentSucceeded({ transaction: nextPayment, booking: nextBooking });
+      reservations.push({ booking: nextBooking, payment: nextPayment });
+    }
+    await db.room_inventory.update(
+      { total_rooms: 8, booked_rooms: 8 },
+      { where: { room_id: room.id } }
+    );
+    const quotes = [];
+    for (const item of reservations)
+      quotes.push(await cancellationQuote(item.booking.id, buyer.id));
+
+    // Align contenders just before the shared hotel lock. With the old order,
+    // they all already own refund-index gap locks, trapping the winning insert.
+    const repository = require('@modules/payment/repositories/ledger.repository');
+    const original = repository.lockHotelBalance.bind(repository);
+    let arrived = 0;
+    let release;
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    let gateTimedOut = false;
+    const timeout = setTimeout(() => {
+      gateTimedOut = true;
+      release();
+    }, 5000);
+    const spy = jest.spyOn(repository, 'lockHotelBalance').mockImplementation(async (...args) => {
+      arrived += 1;
+      if (arrived === 8) release();
+      await gate;
+      return original(...args);
+    });
+    let results;
+    try {
+      results = await Promise.allSettled(
+        reservations.map((item, index) =>
+          cancelBooking(item.booking.id, buyer.id, { quoteId: quotes[index].quoteId })
+        )
+      );
+    } finally {
+      clearTimeout(timeout);
+      spy.mockRestore();
+    }
+    expect(gateTimedOut).toBe(false);
+    expect(arrived).toBeGreaterThanOrEqual(8);
+    expect(
+      results
+        .filter((result) => result.status === 'rejected')
+        .map((result) => result.reason.message)
+    ).toEqual([]);
+    expect(results.every((result) => result.value.transactionAttempts === 1)).toBe(true);
+    expect(await db.refunds.count({ where: { hotel_id: hotel.id } })).toBe(8);
+    expect(Number(await db.refunds.sum('amount', { where: { hotel_id: hotel.id } }))).toBe(800);
+    expect((await db.room_inventory.findOne({ where: { room_id: room.id } })).booked_rooms).toBe(0);
+    const settled = await Promise.allSettled(
+      reservations.map(async (item, index) => {
+        const refund = results[index].value.refund;
+        await reconcileRefund(refund.refundId, {
+          id: `re_${refund.refundId}`,
+          status: 'succeeded',
+          raw: {
+            id: `re_${refund.refundId}`,
+            charge: item.payment.stripe_charge_id,
+            amount: 10000,
+            currency: 'usd',
+            status: 'succeeded',
+          },
+        });
+        await expect(
+          cancelBooking(item.booking.id, buyer.id, { quoteId: quotes[index].quoteId })
+        ).resolves.toMatchObject({ idempotentReplay: true });
+        expect(await db.ledger_entries.count({ where: { refund_id: refund.refundId } })).toBe(3);
+        expect((await item.payment.reload()).status).toBe('refunded');
+      })
+    );
+    expect(
+      settled
+        .filter((result) => result.status === 'rejected')
+        .map((result) => result.reason.message)
+    ).toEqual([]);
+    expect(await db.refunds.count({ where: { hotel_id: hotel.id } })).toBe(8);
+    const account = await db.ledger_accounts.findOne({
+      where: { owner_id: hotel.id, account_type: 'hotel_owner_payable' },
+    });
+    const entries = await db.ledger_entries.findAll({ where: { ledger_account_id: account.id } });
+    expect(
+      entries.reduce(
+        (sum, entry) => sum + (entry.direction === 'credit' ? 1 : -1) * Number(entry.amount),
+        0
+      )
+    ).toBe(0);
+  }
+);
+
 it('a failure writing the cancellation outbox rolls back decision, inventory and refund together', async () => {
   const quote = await cancellationQuote(booking.id, buyer.id);
   const original = outbox.record.bind(outbox);

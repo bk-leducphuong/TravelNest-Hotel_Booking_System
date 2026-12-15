@@ -3,6 +3,7 @@ const ApiError = require('@shared/ApiError');
 const refunds = require('../repositories/refund.repository');
 const transactions = require('../repositories/transaction-admin.repository');
 const ledger = require('./ledger.service');
+const ledgerAccounts = require('../repositories/ledger.repository');
 const outbox = require('../repositories/outbox.repository');
 const { presentRefund } = require('./refund-obligations');
 
@@ -13,6 +14,8 @@ async function reconcileRefund(refundId, providerRefund) {
   return sequelize.transaction(async (transaction) => {
     const options = { transaction, lock: transaction.LOCK.UPDATE };
     const payment = await transactions.findById(initial.transaction_id, options);
+    // Match obligation creation: payment -> hotel payable -> refund rows.
+    await ledgerAccounts.lockHotelBalance(payment.hotel_id, payment.currency, options);
     const refund = await refunds.findById(refundId, options);
     const raw = providerRefund.raw;
     if (

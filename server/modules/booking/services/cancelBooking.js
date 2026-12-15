@@ -34,7 +34,7 @@ async function cancelBooking(bookingId, userId, options = {}) {
       );
       return { ...result, transactionAttempts: attempt };
     } catch (error) {
-      // A deadlock/lock-wait rolls the transaction back completely. Retrying is
+      // The managed transaction has rolled back before this catch. Retrying is
       // safe and keeps one intended cancellation from surfacing as a 500 under
       // concurrent cancellations that share a hotel balance.
       if (attempt >= DEADLOCK_RETRY_LIMIT || !isRetryableTransactionError(error)) {
