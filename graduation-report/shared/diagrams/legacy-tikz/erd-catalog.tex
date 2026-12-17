@@ -1,0 +1,15 @@
+\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
+box/.style={draw,rounded corners=2pt,fill=black!3,align=center,text width=3.7cm,minimum height=1.05cm,font=\fontsize{10}{12}\selectfont},
+link/.style={->,thick},lab/.style={font=\fontsize{7.5}{9}\selectfont,fill=white,inner sep=2pt}]
+\node[box] (h) at (0,3) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{hotels}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{hotels}}}};
+\node[box] (r) at (4.5,3) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{rooms}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{rooms}}}};
+\node[box] (i) at (9,3) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{room\_inventory}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{room\_inventory}}}};
+\node[box] (s) at (0,0) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{hotel\_search\_\\snapshots}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{hotel\_search\_\\snapshots}}}};
+\node[box] (a) at (4.5,0) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{room\_amenities}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{room\_amenities}}}};
+\node[box] (m) at (9,0) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{amenities}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{amenities}}}};
+\draw[link] (r) -- node[lab,midway,above,inner sep=1pt]{FK} (h);
+\draw[link] (i) -- node[lab,midway,above,inner sep=1pt]{FK} (r);
+\draw[link] (s) -- node[lab,midway,above,inner sep=1pt]{FK} (h);
+\draw[link] (a) -- node[lab,midway,above,inner sep=1pt]{FK} (r);
+\draw[link] (a) -- node[lab,midway,above,inner sep=1pt]{FK} (m);
+\end{tikzpicture}

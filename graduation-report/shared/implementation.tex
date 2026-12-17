@@ -1,0 +1,29 @@
+
+\FloatBarrier\subsection{\Bi{Thư viện và công cụ sử dụng}{Libraries and tools}}\label{sec:implementation-tools}
+\Bi{Bảng ghi phiên bản cài đặt được phân giải trong môi trường xây dựng và địa chỉ tài liệu của công cụ. Phiên bản ứng dụng được khóa bằng Yarn; các dịch vụ dữ liệu được tách khỏi gói Node.js.}{The table records installed versions resolved in the build environment and documentation addresses. Yarn locks application packages; data services are separate from Node.js packages.}
+\begin{table}[htbp]\centering\small\setstretch{1.15}\caption{\Bi{Phiên bản thư viện cài đặt}{Installed library versions}}\label{tab:library-versions}\begin{tabular}{L{.23\textwidth}L{.15\textwidth}L{.5\textwidth}}\toprule \Bi{Thư viện}{Library} & \Bi{Phiên bản}{Version} & URL\\\midrule
+Vue & 3.5.38 & \url{https://vuejs.org/}\\
+Nuxt & 4.4.8 & \url{https://nuxt.com/}\\
+Express & 5.3.0 & \url{https://expressjs.com/}\\
+Sequelize & 6.37.8 & \url{https://sequelize.org/}\\
+BullMQ & 5.73.5 & \url{https://docs.bullmq.io/}\\
+ioredis & 5.10.1 & \url{https://github.com/redis/ioredis}\\
+Vite & 5.4.21 & \url{https://vite.dev/}\\
+Jest & 30.3.0 & \url{https://jestjs.io/}\\
+Vitest & 4.1.8 & \url{https://vitest.dev/}\\
+\bottomrule\end{tabular}\end{table}
+
+\FloatBarrier\subsection{\Bi{Quy mô sản phẩm và đầu ra xây dựng}{Product size and build outputs}}\label{sec:implementation-size}
+\Bi{Thống kê được tạo bằng script đi kèm báo cáo từ các tệp mã nguồn được Git quản lý. Phạm vi gồm JS, TS, Vue và SCSS; loại kiểm thử, công cụ quản trị, seed, hạ tầng và tệp sinh. Số dòng là dòng không rỗng, có tính chú thích; đây là thước đo quy mô mã nguồn, không quy đổi thành chất lượng.}{The accompanying script measures Git-tracked JS, TS, Vue and SCSS files, excluding tests, maintenance tools, seeds, infrastructure and generated files. Counts cover nonblank lines including comments; they describe source size rather than quality.}
+\begin{table}[htbp]\centering\small\caption{\Bi{Quy mô mã nguồn ứng dụng}{Application source size}}\label{tab:product-size}\begin{tabular}{L{.4\textwidth}rr}\toprule \Bi{Thành phần}{Component} & \Bi{Tệp}{Files} & \Bi{Dòng không rỗng}{Nonblank lines}\\\midrule
+\Bi{Khách}{Guest} & 159 & \Bi{23.289}{23,289}\\
+\Bi{Quản trị cơ sở}{Property admin} & 88 & \Bi{14.410}{14,410}\\
+\Bi{Quản trị nền tảng}{Platform admin} & 58 & \Bi{3.614}{3,614}\\
+\Bi{Backend}{Backend} & 593 & \Bi{67.841}{67,841}\\
+\bottomrule\end{tabular}\end{table}
+\Bi{Backend có 15 mô-đun nghiệp vụ và 178 lời khai báo phương thức HTTP trong 30 tệp tuyến. Số này đếm điểm đăng ký, vì vậy một tuyến được gắn dưới nhiều tiền tố không được coi là nhiều chức năng khác nhau.}{The backend has 15 feature modules and 178 HTTP method registrations across 30 route files. These count registration sites; mounting a router under several prefixes does not represent additional business capabilities.}
+
+\Bi{Lệnh xây dựng khách tạo thư mục \path{client/dist}; hai ứng dụng Nuxt xuất kết quả dưới \path{.output}. Dockerfile đóng gói đầu ra giao diện và tiến trình API/worker thành các ảnh riêng. GitOps tham chiếu thẻ ảnh trong cấu hình triển khai.}{The guest build produces \path{client/dist}; the Nuxt applications emit \path{.output}. Dockerfiles package interface outputs and API/worker processes into separate images. GitOps references image tags in deployment configuration.}
+
+\FloatBarrier\subsection{\Bi{Quy ước thiết kế giao diện}{Interface design conventions}}\label{sec:interface-conventions}
+\Bi{Giao diện khách đặt tìm kiếm, ngày lưu trú và số phòng ở vị trí đầu; trang chi tiết nhóm giá, điều khoản và lựa chọn phòng trước hành động giữ phòng. Giao diện quản trị dùng điều hướng cố định, bộ lọc theo thời gian và bảng dữ liệu. Nút tạo hiệu ứng tài chính yêu cầu quyền phù hợp; trạng thái đang xử lý và hoàn tất được hiển thị riêng để người dùng có thể theo dõi khi công việc nền chưa kết thúc.}{The guest interface prioritizes destination, stay dates and room count; hotel details group prices, terms and room selection before the hold action. Administration uses persistent navigation, date filters and data tables. Financial actions require corresponding permissions, and processing and completed states remain distinct while background work is pending.}

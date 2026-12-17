@@ -1,0 +1,79 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device" compressed="false" data-conversion-date="2026-12-17">
+  <diagram id="auth-sequence-vi" name="Tiếng Việt">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p0" value="Trình duyệt" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="150" height="789.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" value="Keycloak" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="280" y="40" width="150" height="789.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" value="API" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="520" y="40" width="150" height="789.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" value="Định danh nội bộ" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="760" y="40" width="150" height="789.0" as="geometry" />
+        </mxCell>
+        <mxCell id="m0" value="Đăng nhập và cấp mã" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.188861;entryX=0.5;entryY=0.188861;labelWidth=230;" edge="1" parent="1" source="p0" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="Kết quả xác thực" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.315595;entryX=0.5;entryY=0.315595;labelWidth=230;" edge="1" parent="1" source="p1" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m2" value="Bearer token" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.442330;entryX=0.5;entryY=0.442330;labelWidth=460;" edge="1" parent="1" source="p0" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m3" value="Xác minh JWT; tìm người&lt;br&gt;dùng" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.569065;entryX=0.5;entryY=0.569065;labelWidth=230;" edge="1" parent="1" source="p2" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m4" value="Vai trò / thành viên" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.695799;entryX=0.5;entryY=0.695799;labelWidth=230;" edge="1" parent="1" source="p3" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m5" value="Kiểm tra quyền và tài nguyên" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.822534;entryX=0.5;entryY=0.822534;labelWidth=460;" edge="1" parent="1" source="p2" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="auth-sequence-en" name="English">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p0" value="Browser" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="150" height="789.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" value="Keycloak" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="280" y="40" width="150" height="789.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" value="API" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="520" y="40" width="150" height="789.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" value="Local identity" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="760" y="40" width="150" height="789.0" as="geometry" />
+        </mxCell>
+        <mxCell id="m0" value="Sign in and authorize" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.188861;entryX=0.5;entryY=0.188861;labelWidth=230;" edge="1" parent="1" source="p0" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="Authentication result" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.315595;entryX=0.5;entryY=0.315595;labelWidth=230;" edge="1" parent="1" source="p1" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m2" value="Bearer token" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.442330;entryX=0.5;entryY=0.442330;labelWidth=460;" edge="1" parent="1" source="p0" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m3" value="Verify JWT; resolve&lt;br&gt;user" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.569065;entryX=0.5;entryY=0.569065;labelWidth=230;" edge="1" parent="1" source="p2" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m4" value="Roles / memberships" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.695799;entryX=0.5;entryY=0.695799;labelWidth=230;" edge="1" parent="1" source="p3" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m5" value="Permission and resource decision" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.822534;entryX=0.5;entryY=0.822534;labelWidth=460;" edge="1" parent="1" source="p2" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

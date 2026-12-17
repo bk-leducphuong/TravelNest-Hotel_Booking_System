@@ -1,9 +1,9 @@
 \chapter{Khảo sát và phân tích yêu cầu}\label{ch:requirements}
 
-Chương này xác định tác nhân, ranh giới nghiệp vụ và hợp đồng hành vi của Trestay. Yêu cầu được khôi phục từ mã nguồn cùng phạm vi dự án, sau đó được diễn đạt dưới dạng ca sử dụng và tiêu chí kiểm chứng. Cách tiếp cận này cho phép truy vết từ nhu cầu nghiệp vụ đến cơ chế triển khai; nó không thay thế khảo sát người dùng hoặc xác nhận yêu cầu bởi cơ sở lưu trú.
+Chương này xác định tác nhân, ranh giới nghiệp vụ và hợp đồng hành vi của Trestay. Yêu cầu được khôi phục từ mã nguồn cùng phạm vi dự án, sau đó được diễn đạt dưới dạng ca sử dụng và tiêu chí kiểm chứng. Cách tiếp cận này cho phép truy vết từ nhu cầu nghiệp vụ đến cơ chế triển khai; Cách tiếp cận này không thay thế khảo sát người dùng hoặc xác nhận yêu cầu bởi cơ sở lưu trú.
 
 \FloatBarrier
-\section{Bối cảnh và cơ sở hình thành yêu cầu}\label{sec:req-basis}
+\section{Khảo sát hiện trạng}\label{sec:req-basis}
 
 \FloatBarrier
 \subsection{Quy trình nghiệp vụ và hệ thống liên quan}\label{sec:related}
@@ -33,9 +33,9 @@ Cơ sở trực tiếp của đặc tả là tuyến API, dịch vụ nghiệp v
 Ba quy tắc miền định hướng đặc tả. Thứ nhất, kỳ lưu trú dùng khoảng ngày nhận phòng đến trước ngày trả phòng. Thứ hai, phòng hiển thị trong kết quả tìm kiếm chưa được phân bổ. Thứ ba, quyết định nghiệp vụ nội bộ và kết quả nhà cung cấp thanh toán là hai loại sự kiện riêng. Các quy tắc này được sử dụng xuyên suốt phần ca sử dụng, thiết kế và đánh giá.
 
 \FloatBarrier
-\section{Tác nhân và tổng quan chức năng}\label{sec:actors}
+\section{Tổng quan chức năng}\label{sec:actors}
 
-Khách chưa đăng nhập có thể khám phá thông tin công khai; các thao tác giữ và tạo đặt phòng gắn với người dùng đã xác thực. Quản trị cơ sở gồm chủ cơ sở và nhân viên có quyền theo khách sạn. Quản trị nền tảng sử dụng kênh riêng nhưng vẫn dựa vào quyết định quyền ở backend. Keycloak cung cấp định danh và Stripe xử lý hiệu ứng thanh toán; worker là thành phần thực thi nội bộ, không phải người dùng bên ngoài \cite{repo-architecture,repo-auth}.
+Khách chưa đăng nhập có thể khám phá thông tin công khai; các thao tác giữ và tạo đặt phòng gắn với người dùng đã xác thực. Quản trị cơ sở gồm chủ cơ sở và nhân viên có quyền theo khách sạn. Quản trị nền tảng sử dụng kênh riêng nhưng vẫn dựa vào quyết định quyền ở backend. Keycloak cung cấp định danh và Stripe xử lý hiệu ứng thanh toán; worker đảm nhiệm các công việc nền nội bộ \cite{repo-architecture,repo-auth}.
 
 \begin{table}[htbp]\centering\small\setstretch{1.15}
 \caption{Tác nhân, mục tiêu và phạm vi dữ liệu}\label{tab:actors}
@@ -53,138 +53,52 @@ Stripe & Thanh toán, hoàn tiền và chuyển tiền & Đối tượng nhà cu
 Bảng~\ref{tab:actors} làm rõ rằng người dùng có thể mang vai trò khác nhau tại các khách sạn khác nhau. Kiểm tra sở hữu tài nguyên vì vậy phải dùng ngữ cảnh của yêu cầu và bản ghi được truy cập; một khóa định danh hợp lệ không tự cấp quyền. Ma trận quyền trong Phụ lục~\ref{app:contracts} trình bày các hợp đồng truy cập tiêu biểu ở mức thao tác.
 
 \FloatBarrier
-\section{Đặc tả các ca sử dụng cốt lõi}\label{sec:usecases}
 
-\FloatBarrier
-\subsection{UC-01: Tìm kiếm và lựa chọn phòng}\label{uc:search}
+\FloatBarrier\subsection{\Bi{Biểu đồ ca sử dụng tổng quan}{Overall use-case diagram}}\label{sec:usecase-overall}
+\Bi{Ba nhóm tác nhân có phạm vi quyền khác nhau. Khách theo dõi đặt phòng của mình; quản trị cơ sở xử lý tài nguyên khách sạn; quản trị nền tảng giám sát dữ liệu toàn hệ thống.}{The three actor groups have distinct scopes. Guests track their own reservations, property administrators manage hotel resources, and platform administrators inspect system-wide data.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-overall}
+\caption{\Bi{Biểu đồ ca sử dụng tổng quan}{Overall use-case diagram}}\label{fig:usecase-overall}\end{figure}
 
-\begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Hợp đồng UC-01}\label{tab:uc-search}
-\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
-\toprule Mục & Đặc tả\\\midrule
-Tác nhân & Khách; danh mục và tồn phòng là nguồn dữ liệu nội bộ\\
-Kích hoạt & Gửi điểm đến hoặc văn bản cùng ngày, số người và số phòng\\
-Tiền điều kiện & Khoảng ngày hợp lệ, số đêm và số lượng dương\\
-Luồng 1 & Chuẩn hóa truy vấn và xác định phạm vi ứng viên\\
-Luồng 2 & Đọc snapshot khách sạn rồi đánh giá ưu đãi theo lô\\
-Luồng 3 & Yêu cầu phủ mọi đêm, đủ sức chứa và thống nhất tiền tệ\\
-Luồng 4 & Áp dụng ưu đãi tự động, lọc, xếp hạng và phân trang\\
-Ngoại lệ & Ngày sai bị từ chối; không có ưu đãi phù hợp trả danh sách rỗng\\
-Hậu điều kiện & Trả ưu đãi tại thời điểm đọc; không thay đổi tồn phòng\\
-\bottomrule\end{tabular}
-\end{table}
+\FloatBarrier\subsection{\Bi{Phân rã ca sử dụng đặt phòng}{Booking use-case breakdown}}\label{sec:usecase-booking}
+\Bi{Đặt phòng được phân rã theo chuỗi quyết định của khách: tìm đề nghị hợp lệ, chấp nhận giá và điều khoản, giữ phòng rồi xác nhận hình thức thanh toán.}{Booking follows the guest’s decisions: find an eligible offer, accept pricing and terms, hold rooms, then confirm the payment arrangement.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-booking}
+\caption{\Bi{Phân rã ca sử dụng đặt phòng}{Booking use-case breakdown}}\label{fig:usecase-booking}\end{figure}
 
-Bảng~\ref{tab:uc-search} xác định luồng và kết quả quan sát của ca sử dụng. Nguồn triển khai yêu cầu số đêm được bao phủ bằng số đêm yêu cầu, lấy tồn khả dụng nhỏ nhất trong các đêm và không ghép loại phòng khác nhau để tạo một kỳ lưu trú. Ví dụ tồn ba và một phòng ở hai đêm không đáp ứng yêu cầu hai phòng dù tổng theo đêm bằng bốn. Đây là điều kiện khả dụng, chưa phải bảo đảm phòng sẽ còn khi khách tạo hold \cite{repo-search,repo-ranking}.
+\FloatBarrier\subsection{\Bi{Phân rã ca sử dụng hủy và hoàn tiền}{Cancellation and refund breakdown}}\label{sec:usecase-refund}
+\Bi{Luồng hủy bắt đầu bằng báo giá theo điều khoản đã chụp. Khách xác nhận quyết định, còn nhân viên theo dõi ngoại lệ và kết quả đối soát.}{Cancellation starts with a quote from captured terms. The guest confirms the decision, while staff track exceptions and reconciliation outcomes.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-refund}
+\caption{\Bi{Phân rã ca sử dụng hủy và hoàn tiền}{Cancellation and refund breakdown}}\label{fig:usecase-refund}\end{figure}
 
-\FloatBarrier
-\subsection{UC-02: Giữ phòng và tạo đặt phòng}\label{uc:booking}
+\FloatBarrier\subsection{\Bi{Phân rã ca sử dụng quản lý tồn phòng}{Inventory management breakdown}}\label{sec:usecase-inventory}
+\Bi{Quản trị cơ sở chọn phòng và khoảng ngày để điều chỉnh giá, số lượng và trạng thái bán. Quyền thay đổi được kiểm tra trong ngữ cảnh khách sạn.}{Property administrators select room types and dates to edit prices, capacity and sale state. Mutation rights are checked within hotel scope.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-inventory}
+\caption{\Bi{Phân rã ca sử dụng quản lý tồn phòng}{Inventory management breakdown}}\label{fig:usecase-inventory}\end{figure}
 
-\begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Hợp đồng UC-02}\label{tab:uc-booking}
-\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
-\toprule Mục & Đặc tả\\\midrule
-Tác nhân & Khách đã xác thực\\
-Kích hoạt & Chọn phòng và tiếp tục checkout\\
-Tiền điều kiện & Phòng, ngày và số lượng hợp lệ; tồn theo ngày cho phép giữ\\
-Luồng 1 & Kiểm tra sơ bộ, báo giá, tạo hold và tăng tồn giữ trong giao dịch\\
-Luồng 2 & Trả mã hold và thời hạn; mặc định mười lăm phút\\
-Luồng 3 & Nhận khóa lũy đẳng; khóa hold và kiểm tra sở hữu, trạng thái, hạn\\
-Luồng 4 & Báo giá lại; so dấu vân tay giá nếu được cung cấp\\
-Luồng 5 & Chuyển tồn giữ sang đã đặt; lưu booking, chi tiết và điều khoản\\
-Ngoại lệ & Thiếu tồn trả 409; hold sai hoặc hết hạn bị từ chối; giá đổi cần xác nhận lại\\
-Hậu điều kiện & Booking và tồn được ghi cùng giao dịch, hoặc hoàn tác\\
-\bottomrule\end{tabular}
-\end{table}
+\FloatBarrier\subsection{\Bi{Phân rã ca sử dụng chi trả}{Settlement use-case breakdown}}\label{sec:usecase-payout}
+\Bi{Chủ cơ sở theo dõi số dư, khoản dự phòng và kết quả chuyển tiền. Nhân viên có quyền tài chính lập và xử lý khoản chi trả theo điều kiện đủ.}{Owners track balances, reserves and transfers. Staff with financial permissions generate and process settlements according to eligibility rules.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-payout}
+\caption{\Bi{Phân rã ca sử dụng chi trả}{Settlement use-case breakdown}}\label{fig:usecase-payout}\end{figure}
 
-Bảng~\ref{tab:uc-booking} xác định luồng và kết quả quan sát của ca sử dụng. Khóa lũy đẳng được gắn với người dùng và dấu băm nội dung. Nội dung khác dùng lại cùng khóa bị từ chối; kết quả hoàn tất có thể được phát lại. Khóa xử lý và thời hạn phục hồi giúp phân biệt yêu cầu đang chạy với yêu cầu có thể tiếp tục sau gián đoạn. Nhánh trả trước tạo booking chờ thanh toán; nhánh trả tại cơ sở xác nhận booking mà không đợi webhook thanh toán \cite{repo-holds,repo-checkout}.
+\FloatBarrier\subsection{\Bi{Phân rã ca sử dụng quản trị nền tảng}{Platform governance breakdown}}\label{sec:usecase-platform}
+\Bi{Quản trị nền tảng sử dụng giao diện riêng để tra cứu khách sạn, tài khoản, tài chính và nhật ký. Các quyền toàn cục được kiểm tra ở backend.}{Platform administrators use a dedicated interface to inspect hotels, accounts, finances and audit records. Global permissions are enforced by the backend.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-platform}
+\caption{\Bi{Phân rã ca sử dụng quản trị nền tảng}{Platform governance breakdown}}\label{fig:usecase-platform}\end{figure}
 
-\FloatBarrier
-\subsection{UC-03: Thanh toán và xác nhận}\label{uc:payment}
+\FloatBarrier\subsection{\Bi{Quy trình nghiệp vụ đặt phòng}{Booking business activity}}\label{sec:usecase-activity}
+\Bi{Quy trình chỉ chuyển sang tạo booking sau khi giữ phòng thành công. Khi có cạnh tranh, khách nhận phản hồi để chọn lại; giao dịch thất bại không để lại phân bổ cho một phần kỳ lưu trú.}{The process creates a booking only after the hold succeeds. A conflict returns the guest to selection; a failed transaction leaves no partial-stay allocation.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-activity}
+\caption{\Bi{Sơ đồ hoạt động của quy trình đặt phòng}{Booking business activity diagram}}\label{fig:usecase-activity}\end{figure}
 
-\begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Hợp đồng UC-03}\label{tab:uc-payment}
-\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
-\toprule Mục & Đặc tả\\\midrule
-Tác nhân & Khách, Stripe\\
-Tiền điều kiện & Booking trả trước thuộc khách và đang đủ điều kiện thanh toán\\
-Luồng 1 & API tạo hoặc truy xuất ý định thanh toán cho booking\\
-Luồng 2 & Khách hoàn tất tương tác thanh toán qua tích hợp nhà cung cấp\\
-Luồng 3 & Webhook được kiểm chữ ký trên nội dung gốc và nhận xử lý bằng mã sự kiện\\
-Luồng 4 & Bộ xử lý đối chiếu thanh toán với booking và ghi trạng thái liên quan\\
-Ngoại lệ & Sự kiện đã xử lý được xác nhận lại; sự kiện đang xử lý yêu cầu thử lại\\
-Hậu điều kiện & Trạng thái do sự kiện đã xác minh quyết định; UI đọc lại từ API\\
-\bottomrule\end{tabular}
-\end{table}
+\subsection{Yêu cầu chức năng bổ trợ và truy vết}\label{sec:supporting-requirements}
 
-Bảng~\ref{tab:uc-payment} xác định luồng và kết quả quan sát của ca sử dụng. Điều hướng trở về từ nhà cung cấp là tín hiệu giao diện, không phải bằng chứng tiền đã được ghi nhận. Việc giữ riêng trạng thái booking, giao dịch và payment cho phép xử lý trường hợp thanh toán đến muộn hoặc thất bại. Điểm vào webhook đứng trước bộ phân tích JSON thông thường, giữ dữ liệu cần cho xác minh chữ ký \cite{repo-architecture,repo-webhooks}.
-
-\FloatBarrier
-\subsection{UC-04: Hủy và theo dõi hoàn tiền}\label{uc:cancellation}
-
-\begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Hợp đồng UC-04}\label{tab:uc-cancellation}
-\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
-\toprule Mục & Đặc tả\\\midrule
-Tác nhân & Khách sở hữu booking; worker hoàn tiền\\
-Tiền điều kiện & Booking cho phép chuyển sang hủy và có báo giá hủy mới\\
-Luồng 1 & Khóa booking, đánh giá bản chụp chính sách và phần tiền còn hoàn\\
-Luồng 2 & Phát hành quoteId có thời hạn năm phút\\
-Luồng 3 & Khách gửi quoteId; hệ thống đối chiếu điều khoản và số tiền\\
-Luồng 4 & Ghi quyết định hủy, giải phóng tồn, tạo nghĩa vụ và sự kiện bền vững\\
-Luồng 5 & Worker nhận nghĩa vụ, gọi nhà cung cấp và đối soát kết quả\\
-Ngoại lệ & Quote cũ cần lấy lại; thiếu snapshot hoặc dữ liệu nhà cung cấp chuyển xem xét\\
-Hậu điều kiện & Booking bị hủy độc lập với tiến độ hoàn tiền; truy vấn được cả hai\\
-\bottomrule\end{tabular}
-\end{table}
-
-Bảng~\ref{tab:uc-cancellation} xác định luồng và kết quả quan sát của ca sử dụng. Hủy lặp trả lại quyết định đã lưu khi bản ghi chứa quyết định hủy, tránh tính lại bằng chính sách đang thay đổi. Nghĩa vụ hoàn tiền không được phát sinh vượt phần đã thanh toán còn lại sau các khoản đã cam kết. Lỗi nhà cung cấp không xóa nghĩa vụ; kết quả chưa xác định được giữ để đối soát \cite{repo-booking-rules,repo-refund}.
-
-\FloatBarrier
-\subsection{UC-05: Quản lý tồn phòng và lưu trú}\label{uc:inventory}
-
-\begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Hợp đồng UC-05}\label{tab:uc-inventory}
-\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
-\toprule Mục & Đặc tả\\\midrule
-Tác nhân & Nhân viên có quyền trong khách sạn\\
-Kích hoạt & Sửa giá, tổng phân bổ, trạng thái ngày hoặc trạng thái lưu trú\\
-Tiền điều kiện & Tài nguyên thuộc ngữ cảnh khách sạn; dữ liệu qua kiểm tra đầu vào\\
-Luồng 1 & Chọn danh sách ngày hoặc khoảng ngày và trường có thể sửa\\
-Luồng 2 & Cập nhật trong giao dịch; không cho quản trị ghi bộ đếm giữ/đặt trực tiếp\\
-Luồng 3 & Công bố thay đổi khả dụng và ghi thông tin kiểm toán\\
-Lưu trú & Xác nhận → nhận phòng → hoàn tất; hủy/vắng mặt theo chuyển trạng thái\\
-Ngoại lệ & Thiếu giá khi tạo ngày mới hoặc giảm dưới số đã đặt bị từ chối\\
-Hậu điều kiện & Dữ liệu ngày hoặc trạng thái được cập nhật đúng quyền; thay đổi truy vết được\\
-\bottomrule\end{tabular}
-\end{table}
-
-Bảng~\ref{tab:uc-inventory} xác định luồng và kết quả quan sát của ca sử dụng. Triển khai quản trị kiểm tra tổng mới với số đã đặt, trong khi bộ đếm giữ được quản lý ở luồng khác. Do đó yêu cầu chất lượng về bảo toàn toàn bộ phân bổ mạnh hơn điều kiện đang được kiểm tra ở đường quản trị. Báo cáo ghi nhận khoảng trống này ở phần đánh giá thay vì suy rộng kết quả tranh chấp checkout sang mọi thao tác sửa tồn \cite{repo-admin-inventory,repo-booking-rules}.
-
-\FloatBarrier
-\subsection{UC-06: Lập và xử lý chi trả chủ cơ sở}\label{uc:payout}
-
-\begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Hợp đồng UC-06}\label{tab:uc-payout}
-\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
-\toprule Mục & Đặc tả\\\midrule
-Tác nhân & Quản trị có quyền tài chính; Stripe Connect\\
-Tiền điều kiện & Booking đủ điều kiện; tài khoản kết nối sẵn sàng; số dư khả dụng\\
-Luồng 1 & Chọn booking sau kỳ lưu trú theo điều kiện chi trả\\
-Luồng 2 & Loại nghĩa vụ hoàn tiền đang mở; nhóm theo khách sạn/chủ/tiền tệ\\
-Luồng 3 & Khóa số dư, tạo khoản và mục phân bổ booking duy nhất\\
-Luồng 4 & Nhận xử lý khoản, gọi chuyển tiền với khóa ổn định\\
-Luồng 5 & Đối soát định danh nhà cung cấp, ghi sổ và cập nhật trạng thái\\
-Ngoại lệ & Tài khoản chưa sẵn sàng, tiền đã dành hoặc kết quả chưa xác định\\
-Hậu điều kiện & Theo dõi được khoản và chuyển tiền; không đồng nhất với ngân hàng đã trả\\
-\bottomrule\end{tabular}
-\end{table}
-
-Bảng~\ref{tab:uc-payout} xác định luồng và kết quả quan sát của ca sử dụng. Khóa và ràng buộc duy nhất giải quyết hai rủi ro khác nhau: chi tiêu cùng số dư và phân bổ cùng booking nhiều lần. Quyền trên tuyến API bổ sung kiểm tra khách sạn của khoản được truy cập. Những cơ chế này cần được đánh giá ở cả tầng thành phần lẫn HTTP; một kiểm chứng gọi trực tiếp dịch vụ chưa bao phủ phân quyền và độ trễ giao diện quản trị \cite{repo-auth,repo-ledger,repo-finance-tests}.
-
-\FloatBarrier
-\section{Yêu cầu chức năng bổ trợ và truy vết}\label{sec:supporting-requirements}
-
-Các ca chính chưa mô tả hết trải nghiệm của nền tảng. Khuyến mại tác động trực tiếp giá được chấp nhận; hội thoại và thông báo giúp các bên theo dõi diễn biến; ảnh và đánh giá hỗ trợ lựa chọn. Bảng~\ref{tab:functional-catalog} mở rộng danh mục yêu cầu nhưng giữ ranh giới giữa chức năng được triển khai và mức đánh giá. Mã FR là định danh biên soạn để truy vết, không phải mã khảo sát được tạo trong phỏng vấn.
+Các ca chính chưa mô tả hết trải nghiệm của nền tảng. Khuyến mại tác động trực tiếp giá được chấp nhận; hội thoại và thông báo giúp các bên theo dõi diễn biến; ảnh và đánh giá hỗ trợ lựa chọn. Bảng~\ref{tab:functional-catalog} mở rộng danh mục yêu cầu nhưng giữ ranh giới giữa chức năng được triển khai và mức đánh giá. Mã FR dùng để liên kết yêu cầu với thiết kế và kiểm thử.
 
 \begin{table}[htbp]\centering\small\setstretch{1.15}
 \caption{Danh mục yêu cầu chức năng}\label{tab:functional-catalog}
@@ -213,28 +127,158 @@ FR-19 & Quản trị tài nguyên theo khách sạn và toàn cục & Identity /
 \end{table}
 
 \FloatBarrier
-\subsection{Ưu đãi và quyền lợi được chấp nhận}\label{sec:promotion-requirement}
+\paragraph{Ưu đãi và quyền lợi được chấp nhận}\label{sec:promotion-requirement}
 
 Một mức giảm giá hiển thị chỉ trở thành điều khoản đặt phòng sau khi được đánh giá lại trong checkout. Với mã giới hạn, tổng số lần đã dùng và đang dành cần được kiểm tra khi khóa dữ liệu, nếu không nhiều khách có thể cùng vượt hạn mức giống tranh chấp tồn phòng. Dự án phân biệt ưu đãi tự động dùng cho tìm kiếm chung và mã được khách gửi vào báo giá. Vòng đời reserve/redeem/release cho phép hạn mức không bị chiếm mãi khi booking hết hạn hoặc hủy \cite{repo-promotion}.
 
 Yêu cầu quan sát được là booking giữ số tiền và phiên bản ưu đãi đã chấp nhận, đồng thời lỗi thay đổi giá khiến khách xem lại thay vì âm thầm thu số khác. Báo cáo chưa đánh giá hiệu quả tiếp thị; chất lượng ở đây là nhất quán của giá và giới hạn sử dụng.
 
 \FloatBarrier
-\subsection{Hội thoại và thông báo}\label{sec:communication-requirement}
+\paragraph{Hội thoại và thông báo}\label{sec:communication-requirement}
 
 Tin nhắn cần tồn tại sau khi kết nối bị mất; thông báo cần có thể đọc lại dù bỏ lỡ tín hiệu thời gian thực. Vì vậy, tiêu chí đúng là bản ghi và quyền đọc theo hội thoại/người nhận, còn tốc độ đẩy socket là tiêu chí riêng. Cùng một sự kiện có thể tạo thông báo trong ứng dụng và email; việc email hoàn tất không tự làm thay đổi cờ đã đọc trong hộp thông báo.
 
 Nội dung liên kết sâu cần đưa người nhận tới tài nguyên vẫn được backend cấp quyền. Một thông báo có id booking không được cấp khả năng đọc booking cho người vốn không có quyền. Đây là ví dụ yêu cầu bảo mật xuyên chức năng, không chỉ kiểm ở trang đăng nhập \cite{repo-async,repo-schema}.
 
 \FloatBarrier
-\subsection{Dữ liệu mô tả và phương tiện}\label{sec:media-requirement}
+\paragraph{Dữ liệu mô tả và phương tiện}\label{sec:media-requirement}
 
 Media cần phân biệt bản gốc đã tải lên, bản ghi SQL, biến thể đang xử lý và ảnh đã sẵn sàng để hiển thị. Người dùng không nên phải hiểu chi tiết worker, nhưng giao diện cần trạng thái chờ, lỗi hoặc ảnh thay thế hợp lý. Quyền đọc/ghi theo thực thể vẫn áp dụng với URL hoặc attachment, thay vì coi một object key là quyền truy cập.
 
 Đánh giá khách sạn và phản hồi quản trị thuộc phạm vi hỗ trợ quyết định của khách. Số sao, điểm tổng hợp và số lượt đánh giá là dữ liệu khác nhau; thuật toán xếp hạng không nên mặc định khách sạn chưa có đánh giá là chất lượng bằng không. Phần tìm kiếm hiện dùng prior để biểu diễn trường hợp ít dữ liệu, nhưng báo cáo không gọi đó là chất lượng đã được người dùng xác nhận \cite{repo-media,repo-ranking}.
 
 \FloatBarrier
-\section{Yêu cầu phi chức năng và tiêu chí đánh giá}\label{sec:quality}
+
+\section{Đặc tả chức năng}\label{sec:usecases}
+
+\FloatBarrier
+\subsection{UC-01: Tìm kiếm và lựa chọn phòng}\label{uc:search}
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Hợp đồng UC-01}\label{tab:uc-search}
+\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
+\toprule Mục & Đặc tả\\\midrule
+Tác nhân & Khách; danh mục và tồn phòng là nguồn dữ liệu nội bộ\\
+Kích hoạt & Gửi điểm đến hoặc văn bản cùng ngày, số người và số phòng\\
+Tiền điều kiện & Khoảng ngày hợp lệ, số đêm và số lượng dương\\
+Luồng 1 & Chuẩn hóa truy vấn và xác định phạm vi ứng viên\\
+Luồng 2 & Đọc snapshot khách sạn rồi đánh giá ưu đãi theo lô\\
+Luồng 3 & Yêu cầu phủ mọi đêm, đủ sức chứa và thống nhất tiền tệ\\
+Luồng 4 & Áp dụng ưu đãi tự động, lọc, xếp hạng và phân trang\\
+Ngoại lệ & Ngày sai bị từ chối; không có ưu đãi phù hợp trả danh sách rỗng\\
+Hậu điều kiện & Trả ưu đãi tại thời điểm đọc; không thay đổi tồn phòng\\
+\bottomrule\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:uc-search} mô tả cách khách thu hẹp lựa chọn theo điểm đến và kỳ lưu trú. Hệ thống kiểm tra đủ bản ghi tồn phòng cho mọi đêm của kỳ lưu trú, lấy tồn khả dụng nhỏ nhất trong các đêm và không ghép loại phòng khác nhau để tạo một kỳ lưu trú. Ví dụ tồn ba và một phòng ở hai đêm không đáp ứng yêu cầu hai phòng dù tổng theo đêm bằng bốn. Đây là điều kiện khả dụng, chưa phải bảo đảm phòng sẽ còn khi khách tạo hold \cite{repo-search,repo-ranking}.
+
+\FloatBarrier
+\subsection{UC-02: Giữ phòng và tạo đặt phòng}\label{uc:booking}
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Hợp đồng UC-02}\label{tab:uc-booking}
+\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
+\toprule Mục & Đặc tả\\\midrule
+Tác nhân & Khách đã xác thực\\
+Kích hoạt & Chọn phòng và tiếp tục checkout\\
+Tiền điều kiện & Phòng, ngày và số lượng hợp lệ; tồn theo ngày cho phép giữ\\
+Luồng 1 & Kiểm tra sơ bộ, báo giá, tạo hold và tăng tồn giữ trong giao dịch\\
+Luồng 2 & Trả mã hold và thời hạn; mặc định mười lăm phút\\
+Luồng 3 & Nhận khóa lũy đẳng; khóa hold và kiểm tra sở hữu, trạng thái, hạn\\
+Luồng 4 & Báo giá lại; so dấu vân tay giá nếu được cung cấp\\
+Luồng 5 & Chuyển tồn giữ sang đã đặt; lưu booking, chi tiết và điều khoản\\
+Ngoại lệ & Thiếu tồn trả 409; hold sai hoặc hết hạn bị từ chối; giá đổi cần xác nhận lại\\
+Hậu điều kiện & Booking và tồn được ghi cùng giao dịch, hoặc hoàn tác\\
+\bottomrule\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:uc-booking} xác định thời điểm giữ phòng và chuyển thành đơn đặt phòng. Khóa lũy đẳng được gắn với người dùng và dấu băm nội dung. Nội dung khác dùng lại cùng khóa bị từ chối; kết quả hoàn tất có thể được phát lại. Khóa xử lý và thời hạn phục hồi giúp phân biệt yêu cầu đang chạy với yêu cầu có thể tiếp tục sau gián đoạn. Nhánh trả trước tạo booking chờ thanh toán; nhánh trả tại cơ sở xác nhận booking mà không đợi webhook thanh toán \cite{repo-holds,repo-checkout}.
+
+\FloatBarrier
+\subsection{UC-03: Thanh toán và xác nhận}\label{uc:payment}
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Hợp đồng UC-03}\label{tab:uc-payment}
+\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
+\toprule Mục & Đặc tả\\\midrule
+Tác nhân & Khách, Stripe\\
+Tiền điều kiện & Booking trả trước thuộc khách và đang đủ điều kiện thanh toán\\
+Luồng 1 & API tạo hoặc truy xuất ý định thanh toán cho booking\\
+Luồng 2 & Khách hoàn tất tương tác thanh toán qua tích hợp nhà cung cấp\\
+Luồng 3 & Webhook được kiểm chữ ký trên nội dung gốc và nhận xử lý bằng mã sự kiện\\
+Luồng 4 & Bộ xử lý đối chiếu thanh toán với booking và ghi trạng thái liên quan\\
+Ngoại lệ & Sự kiện đã xử lý được xác nhận lại; sự kiện đang xử lý yêu cầu thử lại\\
+Hậu điều kiện & Trạng thái do sự kiện đã xác minh quyết định; UI đọc lại từ API\\
+\bottomrule\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:uc-payment} phân biệt kết quả thanh toán từ nhà cung cấp với trạng thái hiển thị cho khách. Kết quả thanh toán được ghi nhận từ dữ liệu đã xác thực của nhà cung cấp; điều hướng trở về chỉ cập nhật trải nghiệm giao diện. Việc giữ riêng trạng thái booking, giao dịch và payment cho phép xử lý trường hợp thanh toán đến muộn hoặc thất bại. Điểm vào webhook đứng trước bộ phân tích JSON thông thường, giữ dữ liệu cần cho xác minh chữ ký \cite{repo-architecture,repo-webhooks}.
+
+\FloatBarrier
+\subsection{UC-04: Hủy và theo dõi hoàn tiền}\label{uc:cancellation}
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Hợp đồng UC-04}\label{tab:uc-cancellation}
+\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
+\toprule Mục & Đặc tả\\\midrule
+Tác nhân & Khách sở hữu booking; worker hoàn tiền\\
+Tiền điều kiện & Booking cho phép chuyển sang hủy và có báo giá hủy mới\\
+Luồng 1 & Khóa booking, đánh giá bản chụp chính sách và phần tiền còn hoàn\\
+Luồng 2 & Phát hành quoteId có thời hạn năm phút\\
+Luồng 3 & Khách gửi quoteId; hệ thống đối chiếu điều khoản và số tiền\\
+Luồng 4 & Ghi quyết định hủy, giải phóng tồn, tạo nghĩa vụ và sự kiện bền vững\\
+Luồng 5 & Worker nhận nghĩa vụ, gọi nhà cung cấp và đối soát kết quả\\
+Ngoại lệ & Quote cũ cần lấy lại; thiếu snapshot hoặc dữ liệu nhà cung cấp chuyển xem xét\\
+Hậu điều kiện & Booking bị hủy độc lập với tiến độ hoàn tiền; truy vấn được cả hai\\
+\bottomrule\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:uc-cancellation} liên kết điều khoản hủy với nghĩa vụ hoàn tiền. Hủy lặp trả lại quyết định đã lưu khi bản ghi chứa quyết định hủy, tránh tính lại bằng chính sách đang thay đổi. Nghĩa vụ hoàn tiền không được phát sinh vượt phần đã thanh toán còn lại sau các khoản đã cam kết. Lỗi nhà cung cấp không xóa nghĩa vụ; kết quả chưa xác định được giữ để đối soát \cite{repo-booking-rules,repo-refund}.
+
+\FloatBarrier
+\subsection{UC-05: Quản lý tồn phòng và lưu trú}\label{uc:inventory}
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Hợp đồng UC-05}\label{tab:uc-inventory}
+\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
+\toprule Mục & Đặc tả\\\midrule
+Tác nhân & Nhân viên có quyền trong khách sạn\\
+Kích hoạt & Sửa giá, tổng phân bổ, trạng thái ngày hoặc trạng thái lưu trú\\
+Tiền điều kiện & Tài nguyên thuộc ngữ cảnh khách sạn; dữ liệu qua kiểm tra đầu vào\\
+Luồng 1 & Chọn danh sách ngày hoặc khoảng ngày và trường có thể sửa\\
+Luồng 2 & Cập nhật trong giao dịch; không cho quản trị ghi bộ đếm giữ/đặt trực tiếp\\
+Luồng 3 & Công bố thay đổi khả dụng và ghi thông tin kiểm toán\\
+Lưu trú & Xác nhận → nhận phòng → hoàn tất; hủy/vắng mặt theo chuyển trạng thái\\
+Ngoại lệ & Thiếu giá khi tạo ngày mới hoặc giảm dưới số đã đặt bị từ chối\\
+Hậu điều kiện & Dữ liệu ngày hoặc trạng thái được cập nhật đúng quyền; thay đổi truy vết được\\
+\bottomrule\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:uc-inventory} mô tả quyền thay đổi số phòng và theo dõi lưu trú. Triển khai quản trị kiểm tra tổng mới với số đã đặt, trong khi bộ đếm giữ được quản lý ở luồng khác. Do đó yêu cầu chất lượng về bảo toàn toàn bộ phân bổ mạnh hơn điều kiện đang được kiểm tra ở đường quản trị. Báo cáo ghi nhận khoảng trống này ở phần đánh giá thay vì suy rộng kết quả tranh chấp checkout sang mọi thao tác sửa tồn \cite{repo-admin-inventory,repo-booking-rules}.
+
+\FloatBarrier
+\subsection{UC-06: Lập và xử lý chi trả chủ cơ sở}\label{uc:payout}
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Hợp đồng UC-06}\label{tab:uc-payout}
+\begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
+\toprule Mục & Đặc tả\\\midrule
+Tác nhân & Quản trị có quyền tài chính; Stripe Connect\\
+Tiền điều kiện & Booking đủ điều kiện; tài khoản kết nối sẵn sàng; số dư khả dụng\\
+Luồng 1 & Chọn booking sau kỳ lưu trú theo điều kiện chi trả\\
+Luồng 2 & Loại nghĩa vụ hoàn tiền đang mở; nhóm theo khách sạn/chủ/tiền tệ\\
+Luồng 3 & Khóa số dư, tạo khoản và mục phân bổ booking duy nhất\\
+Luồng 4 & Nhận xử lý khoản, gọi chuyển tiền với khóa ổn định\\
+Luồng 5 & Đối soát định danh nhà cung cấp, ghi sổ và cập nhật trạng thái\\
+Ngoại lệ & Tài khoản chưa sẵn sàng, tiền đã dành hoặc kết quả chưa xác định\\
+Hậu điều kiện & Theo dõi được khoản và chuyển tiền; không đồng nhất với ngân hàng đã trả\\
+\bottomrule\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:uc-payout} mô tả lựa chọn và xử lý nghĩa vụ với chủ cơ sở. Khóa và ràng buộc duy nhất giải quyết hai rủi ro khác nhau: chi tiêu cùng số dư và phân bổ cùng booking nhiều lần. Quyền trên tuyến API bổ sung kiểm tra khách sạn của khoản được truy cập. Những cơ chế này cần được đánh giá ở cả tầng thành phần lẫn HTTP; một kiểm chứng gọi trực tiếp dịch vụ chưa bao phủ phân quyền và độ trễ giao diện quản trị \cite{repo-auth,repo-ledger,repo-finance-tests}.
+
+\FloatBarrier
+\section{Yêu cầu phi chức năng}\label{sec:quality}
 
 Yêu cầu chất lượng được đặt theo điều kiện nghiệp vụ thay vì dùng nhận định chung như nhanh hoặc an toàn. Bảng~\ref{tab:requirements} liên kết mỗi yêu cầu với cơ chế và bằng chứng đánh giá. Mục tiêu mong muốn, ngưỡng trong bộ sinh tải và kết quả quan sát là ba giá trị khác nhau; ngưỡng thử nghiệm không tự trở thành SLA của môi trường sản xuất.
 
@@ -255,6 +299,8 @@ NFR-07 & Mô-đun và giao diện hỗ trợ duy trì, thao tác rõ ràng & Ki�
 \FloatBarrier
 \subsection{Truy vết và nguyên tắc chấp nhận}\label{sec:acceptance}
 
-Một kiểm thử đạt được hiểu trong phạm vi dữ liệu, đường thực thi và môi trường đã chạy. Kiểm thử đơn vị cô lập quyết định và chuyển đổi; kiểm thử MySQL kiểm tra giao dịch và khóa thực; trình duyệt quan sát hợp đồng liên kết các kênh. Không cộng số lượng của các tầng thành một tỷ lệ bao phủ chức năng. Đặc biệt, số ca kiểm thử đạt không chứng minh mọi tổ hợp lỗi tài chính đã được thử.
+Một kiểm thử đạt được hiểu trong phạm vi dữ liệu, đường thực thi và môi trường đã chạy. Kiểm thử đơn vị cô lập quyết định và chuyển đổi; kiểm thử MySQL kiểm tra giao dịch và khóa thực; trình duyệt quan sát hợp đồng liên kết các kênh. Kết quả của từng tầng được trình bày riêng theo mục tiêu kiểm chứng.
 
-Báo cáo đánh giá riêng ba câu hỏi ở Chương~\ref{ch:introduction}. RQ1 dùng kiểm chứng tồn, RQ2 dùng sự tương ứng nghĩa vụ/hiệu ứng/sổ cái, RQ3 dùng tốc độ và chỉ số tài nguyên trong giới hạn hiện vật sẵn có. Kết quả thất bại và chưa kết luận vẫn được giữ trong tập bằng chứng. Các yêu cầu này định hướng thiết kế và đánh giá.
+Báo cáo đánh giá riêng ba câu hỏi ở Chương~\ref{ch:introduction}. RQ1 dùng kiểm chứng tồn, RQ2 dùng sự tương ứng nghĩa vụ/hiệu ứng/sổ cái, RQ3 dùng tốc độ và chỉ số tài nguyên trong giới hạn dữ liệu lưu trữ sẵn có. Kết quả thất bại và chưa kết luận vẫn được giữ trong tập bằng chứng. Các yêu cầu này định hướng thiết kế và đánh giá.
+
+\Bi{Chương này đã xác định tác nhân, mục tiêu tương tác và các tiêu chí chất lượng cho Trestay. Chương tiếp theo lựa chọn nền tảng lý thuyết và công nghệ để đáp ứng các yêu cầu đó.}{This chapter established actors, interaction goals and quality criteria. The next chapter selects the theoretical foundations and technologies that address these requirements.}

@@ -83,7 +83,7 @@ Reconciliation checks more than a success code. A refund must match the original
 
 Trestay's financial constants currently restrict supported currency to USD. SQL stores decimal amounts while provider adapters use minor units. Conversion is explicit at that boundary. A unit mismatch can leave a structurally valid request with an amount wrong by a factor of one hundred, so financial reconciliation checks both amount and currency \cite{repo-ledger,repo-refund}.
 
-Each posting group must satisfy $\sum D=\sum C$ with positive totals. Payment postings record cash, property liability and fees; refund postings reverse the corresponding liability and revenue. Stable group identity supports replay detection and unique line identity prevents duplicate insertion. Balance is necessary for posting structure, without proving that every external movement has been reconciled.
+Let $D$ denote debits and $C$ credits. Each posting group must satisfy $\sum D=\sum C$ with positive totals. Payment postings record cash, property liability and fees; refund postings reverse the corresponding liability and revenue. Stable group identity supports replay detection and unique line identity prevents duplicate insertion. Balance is necessary for posting structure, without proving that every external movement has been reconciled.
 
 Partial refunds introduce rounding. Applying today's fee percentage independently to each refund can produce a cumulative reversal that differs from the original fee. The implementation derives allocation from the original payment posting and computes cumulative reversal in minor units. Chapter~\ref{ch:contributions} develops the formula and an explanatory example, keeping arithmetic illustration separate from experimental measurements \cite{repo-ledger}.
 
@@ -115,3 +115,25 @@ k3s / Argo CD & Orchestration and declarative delivery & Replica count does not 
 \end{table}
 
 Table~\ref{tab:technology} connects technologies to requirements. JWT carries claims as specified by RFC 7519, while authority over a particular hotel remains an application decision \cite{rfc7519}. Argo CD provides declarative configuration; Trestay stores manifests in Git as desired state \cite{argocd-setup}. These choices establish implementation foundations whose actual quality depends on the concrete usage analyzed in the following chapters.
+
+\FloatBarrier\subsection{\Bi{Giao diện và dịch vụ web}{Web interfaces and services}}\label{sec:technology-web}
+\Bi{Yêu cầu liên quan: }{Related requirements: }FR-01--FR-06. \Bi{Giải pháp lựa chọn: Vue/Nuxt và Express.}{Selected solution: Vue/Nuxt and Express.}
+
+\Bi{Các phương án thay thế gồm React/Next.js; Angular; Spring Boot. Vue dùng chung mô hình thành phần giữa ba giao diện; Nuxt tổ chức tuyến quản trị, còn Express phù hợp backend JavaScript và middleware xác thực hiện có. Cách tổ chức này giảm số ngôn ngữ cần phối hợp trong đồ án và giữ API tách khỏi giao diện.}{Alternatives include React/Next.js; Angular; Spring Boot. Vue shares a component model across the interfaces; Nuxt organizes administration routes, while Express fits the JavaScript backend and existing authentication middleware. This reduces language coordination and keeps the API independent of the interface.}
+
+\FloatBarrier\subsection{\Bi{Dữ liệu giao dịch và công việc nền}{Transactional data and background work}}\label{sec:technology-storage}
+\Bi{Yêu cầu liên quan: }{Related requirements: }FR-03, FR-04, FR-08, FR-11, FR-12. \Bi{Giải pháp lựa chọn: MySQL, Sequelize, Redis và BullMQ.}{Selected solution: MySQL, Sequelize, Redis and BullMQ.}
+
+\Bi{Các phương án thay thế gồm PostgreSQL; MongoDB; RabbitMQ. MySQL cung cấp giao dịch nhiều hàng và cập nhật có điều kiện cho toàn kỳ lưu trú. Sequelize ánh xạ mô hình và truyền transaction. Redis/BullMQ hỗ trợ đánh thức công việc và thử lại; nghĩa vụ tài chính vẫn được lưu tại MySQL để phục hồi độc lập với trạng thái hàng đợi.}{Alternatives include PostgreSQL; MongoDB; RabbitMQ. MySQL provides multi-row transactions and guarded updates for the complete stay. Sequelize maps models and propagates transactions. Redis/BullMQ schedules jobs and retries; financial obligations remain in MySQL so recovery does not depend on queue state.}
+
+\FloatBarrier\subsection{\Bi{Định danh và tích hợp thanh toán}{Identity and payment integration}}\label{sec:technology-identity}
+\Bi{Yêu cầu liên quan: }{Related requirements: }FR-05, FR-06, FR-08, FR-19. \Bi{Giải pháp lựa chọn: Keycloak và Stripe.}{Selected solution: Keycloak and Stripe.}
+
+\Bi{Các phương án thay thế gồm tự xây xác thực, Cognito hoặc cổng thanh toán nội địa. Keycloak tách phiên đăng nhập và cấp token khỏi nghiệp vụ khách sạn; backend vẫn kiểm quyền theo khách sạn. Stripe có khóa lũy đẳng, webhook và tài khoản kết nối phù hợp mô hình thanh toán, hoàn tiền và chuyển tiền. Đồ án giới hạn tiền tệ USD và tách adapter để có thể thay nhà cung cấp.}{Alternatives include custom identity, Cognito and local payment gateways. Keycloak separates sign-in and token issuance from hotel operations; the backend retains hotel-scoped authorization. Stripe offers idempotency keys, webhooks and connected accounts for payments, refunds and transfers. The project limits currency to USD and isolates provider adapters.}
+
+\FloatBarrier\subsection{\Bi{Đóng gói và triển khai}{Packaging and delivery}}\label{sec:technology-delivery}
+\Bi{Yêu cầu liên quan: }{Related requirements: }NFR-05. \Bi{Giải pháp lựa chọn: Docker, k3s và Argo CD.}{Selected solution: Docker, k3s and Argo CD.}
+
+\Bi{Các phương án thay thế gồm Docker Compose, Kubernetes đầy đủ và triển khai thủ công. Compose thuận tiện cho phụ thuộc cục bộ. k3s cung cấp cơ chế triển khai Kubernetes phù hợp máy chủ nhỏ; Argo CD đối chiếu cấu hình trong Git để giữ lịch sử và hỗ trợ quay lại phiên bản. Cấu hình probe tách khởi tạo, kiểm tra sống và khả năng nhận lưu lượng.}{Alternatives include Docker Compose, full Kubernetes and manual deployment. Compose suits local dependencies. k3s provides Kubernetes deployment mechanisms on a small server; Argo CD reconciles Git configuration, retaining history and rollback options. Probes distinguish startup, process liveness and traffic readiness.}
+
+\Bi{Các lựa chọn trên tạo nền tảng cho thiết kế ở chương tiếp theo: API giữ quyền quyết định nghiệp vụ, MySQL giữ trạng thái bền vững và tiến trình nền thực hiện công việc có thể thử lại.}{These choices underpin the next chapter: the API owns business decisions, MySQL holds durable state, and background processes execute retryable work.}

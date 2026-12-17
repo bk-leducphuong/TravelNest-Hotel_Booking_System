@@ -1,0 +1,2331 @@
+{
+  "conversion_date": "2026-12-17",
+  "diagrams": [
+    {
+      "id": "auth-sequence",
+      "type": "sequence",
+      "source": "auth-sequence.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/auth-sequence.tex",
+      "legacy_sha256": "2e3e979b0046dcd3bc55d33b888416f7f4a239a9708907bbb7b4471100bbe9f0",
+      "semantic_nodes": [
+        {
+          "id": "p0",
+          "vi": "Trình duyệt",
+          "en": "Browser"
+        },
+        {
+          "id": "p1",
+          "vi": "Keycloak",
+          "en": "Keycloak"
+        },
+        {
+          "id": "p2",
+          "vi": "API",
+          "en": "API"
+        },
+        {
+          "id": "p3",
+          "vi": "Định danh nội bộ",
+          "en": "Local identity"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "p0",
+          "to": "p1",
+          "vi": "Đăng nhập và cấp mã",
+          "en": "Sign in and authorize"
+        },
+        {
+          "from": "p1",
+          "to": "p0",
+          "vi": "Kết quả xác thực",
+          "en": "Authentication result"
+        },
+        {
+          "from": "p0",
+          "to": "p2",
+          "vi": "Bearer token",
+          "en": "Bearer token"
+        },
+        {
+          "from": "p2",
+          "to": "p3",
+          "vi": "Xác minh JWT; tìm người dùng",
+          "en": "Verify JWT; resolve user"
+        },
+        {
+          "from": "p3",
+          "to": "p2",
+          "vi": "Vai trò / thành viên",
+          "en": "Roles / memberships"
+        },
+        {
+          "from": "p2",
+          "to": "p0",
+          "vi": "Kiểm tra quyền và tài nguyên",
+          "en": "Permission and resource decision"
+        }
+      ]
+    },
+    {
+      "id": "booking-states",
+      "type": "state",
+      "source": "booking-states.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/booking-states.tex",
+      "legacy_sha256": "3913e29650cecb5033b14ab202552349e110dcc50f9d0938544d4ae73301bd3c",
+      "semantic_nodes": [
+        {
+          "id": "p",
+          "vi": "pending_payment",
+          "en": "pending_payment"
+        },
+        {
+          "id": "c",
+          "vi": "confirmed",
+          "en": "confirmed"
+        },
+        {
+          "id": "i",
+          "vi": "checked_in",
+          "en": "checked_in"
+        },
+        {
+          "id": "e",
+          "vi": "expired",
+          "en": "expired"
+        },
+        {
+          "id": "x",
+          "vi": "cancelled",
+          "en": "cancelled"
+        },
+        {
+          "id": "d",
+          "vi": "completed",
+          "en": "completed"
+        },
+        {
+          "id": "n",
+          "vi": "no_show",
+          "en": "no_show"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "p",
+          "to": "c",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "p",
+          "to": "e",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "p",
+          "to": "x",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "c",
+          "to": "i",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "c",
+          "to": "x",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "i",
+          "to": "d",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "i",
+          "to": "x",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "c",
+          "to": "n",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "type": "architecture",
+      "source": "context.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/context.tex",
+      "legacy_sha256": "4b429fe6bd427b81ac23c49085b77b425300da7a4cb0be2e51952081b0daec27",
+      "semantic_nodes": [
+        {
+          "id": "g",
+          "vi": "Khách",
+          "en": "Guest"
+        },
+        {
+          "id": "a",
+          "vi": "Quản trị cơ sở",
+          "en": "Property staff"
+        },
+        {
+          "id": "s",
+          "vi": "Quản trị nền tảng",
+          "en": "Platform staff"
+        },
+        {
+          "id": "ui",
+          "vi": "Vue/Vite",
+          "en": "Vue/Vite"
+        },
+        {
+          "id": "au",
+          "vi": "Nuxt quản trị",
+          "en": "Nuxt admin"
+        },
+        {
+          "id": "su",
+          "vi": "Nuxt nền tảng",
+          "en": "Nuxt platform"
+        },
+        {
+          "id": "api",
+          "vi": "API Express / Socket.IO",
+          "en": "Express / Socket.IO API"
+        },
+        {
+          "id": "id",
+          "vi": "Keycloak",
+          "en": "Keycloak"
+        },
+        {
+          "id": "pay",
+          "vi": "Stripe",
+          "en": "Stripe"
+        },
+        {
+          "id": "db",
+          "vi": "MySQL",
+          "en": "MySQL"
+        },
+        {
+          "id": "w",
+          "vi": "Worker BullMQ",
+          "en": "BullMQ worker"
+        },
+        {
+          "id": "red",
+          "vi": "Redis",
+          "en": "Redis"
+        },
+        {
+          "id": "s3",
+          "vi": "Lưu trữ tương thích S3",
+          "en": "S3-compatible storage"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "g",
+          "to": "ui",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "au",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "s",
+          "to": "su",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "ui",
+          "to": "api",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "au",
+          "to": "api",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "su",
+          "to": "api",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "id",
+          "to": "api",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "api",
+          "to": "pay",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "api",
+          "to": "db",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "w",
+          "to": "red",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "w",
+          "to": "db",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "api",
+          "to": "red",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "api",
+          "to": "s3",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "w",
+          "to": "s3",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "core-models",
+      "type": "class",
+      "source": "core-models.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/core-models.tex",
+      "legacy_sha256": "0b3f7b443c230fc9cf531c10c2430554bb378ef3d5e34398c80f6707a41a6479",
+      "semantic_nodes": [
+        {
+          "id": "hold",
+          "vi": "Hold\nid, user_id, status\nexpires_at\nPhân bổ tạm thời",
+          "en": "Hold\nid, user_id, status\nexpires_at\nTemporary allocation"
+        },
+        {
+          "id": "booking",
+          "vi": "Booking\nid, hold_id, buyer_id\nstatus, total_price\nĐiều khoản được chấp nhận",
+          "en": "Booking\nid, hold_id, buyer_id\nstatus, total_price\nAccepted reservation terms"
+        },
+        {
+          "id": "transaction",
+          "vi": "Transaction\nid, booking_id, amount\ncurrency, status\nKhoản thu và định danh nhà cung cấp",
+          "en": "Transaction\nid, booking_id, amount\ncurrency, status\nPayment and provider identity"
+        },
+        {
+          "id": "refund",
+          "vi": "Refund\nid, transaction_id\nbooking_id, amount, status\nNghĩa vụ và kết quả hoàn tiền",
+          "en": "Refund\nid, transaction_id\nbooking_id, amount, status\nRefund obligation and outcome"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "booking",
+          "to": "hold",
+          "vi": "hold_id",
+          "en": "hold_id"
+        },
+        {
+          "from": "transaction",
+          "to": "booking",
+          "vi": "booking_id",
+          "en": "booking_id"
+        },
+        {
+          "from": "refund",
+          "to": "transaction",
+          "vi": "transaction_id",
+          "en": "transaction_id"
+        },
+        {
+          "from": "refund",
+          "to": "booking",
+          "vi": "booking_id",
+          "en": "booking_id"
+        }
+      ]
+    },
+    {
+      "id": "erd-booking",
+      "type": "ERD",
+      "source": "erd-booking.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/erd-booking.tex",
+      "legacy_sha256": "f5b58331d593b3829aea90ea59208411414049c75dd1b018ef6ea44e7d1e3d27",
+      "semantic_nodes": [
+        {
+          "id": "h",
+          "vi": "holds",
+          "en": "holds"
+        },
+        {
+          "id": "hr",
+          "vi": "hold_rooms",
+          "en": "hold_rooms"
+        },
+        {
+          "id": "r",
+          "vi": "rooms",
+          "en": "rooms"
+        },
+        {
+          "id": "b",
+          "vi": "bookings",
+          "en": "bookings"
+        },
+        {
+          "id": "br",
+          "vi": "booking_rooms",
+          "en": "booking_rooms"
+        },
+        {
+          "id": "u",
+          "vi": "users",
+          "en": "users"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "hr",
+          "to": "h",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "hr",
+          "to": "r",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "b",
+          "to": "h",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "br",
+          "to": "b",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "br",
+          "to": "r",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "b",
+          "to": "u",
+          "vi": "FK",
+          "en": "FK"
+        }
+      ]
+    },
+    {
+      "id": "erd-catalog",
+      "type": "ERD",
+      "source": "erd-catalog.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/erd-catalog.tex",
+      "legacy_sha256": "09610a14ecbb131dc5df7b0844aba9717d622f90adc002a4d30f4ce20e8bdf45",
+      "semantic_nodes": [
+        {
+          "id": "h",
+          "vi": "hotels",
+          "en": "hotels"
+        },
+        {
+          "id": "r",
+          "vi": "rooms",
+          "en": "rooms"
+        },
+        {
+          "id": "i",
+          "vi": "room_inventory",
+          "en": "room_inventory"
+        },
+        {
+          "id": "s",
+          "vi": "hotel_search_\nsnapshots",
+          "en": "hotel_search_\nsnapshots"
+        },
+        {
+          "id": "a",
+          "vi": "room_amenities",
+          "en": "room_amenities"
+        },
+        {
+          "id": "m",
+          "vi": "amenities",
+          "en": "amenities"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "r",
+          "to": "h",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "i",
+          "to": "r",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "s",
+          "to": "h",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "a",
+          "to": "r",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "a",
+          "to": "m",
+          "vi": "FK",
+          "en": "FK"
+        }
+      ]
+    },
+    {
+      "id": "erd-finance",
+      "type": "ERD",
+      "source": "erd-finance.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/erd-finance.tex",
+      "legacy_sha256": "7fe802a890c4dd7080dd409ed0fba91047f17fff8dd96a01e6c9aa3ee380fe4e",
+      "semantic_nodes": [
+        {
+          "id": "b",
+          "vi": "bookings",
+          "en": "bookings"
+        },
+        {
+          "id": "t",
+          "vi": "transactions",
+          "en": "transactions"
+        },
+        {
+          "id": "p",
+          "vi": "payments",
+          "en": "payments"
+        },
+        {
+          "id": "r",
+          "vi": "refunds",
+          "en": "refunds"
+        },
+        {
+          "id": "w",
+          "vi": "webhook_event_logs",
+          "en": "webhook_event_logs"
+        },
+        {
+          "id": "o",
+          "vi": "payment_outbox",
+          "en": "payment_outbox"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "t",
+          "to": "b",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "p",
+          "to": "t",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "r",
+          "to": "t",
+          "vi": "FK",
+          "en": "FK"
+        }
+      ]
+    },
+    {
+      "id": "erd-identity",
+      "type": "ERD",
+      "source": "erd-identity.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/erd-identity.tex",
+      "legacy_sha256": "36f770ff5e7ff11fc11d84f1b779acad9ca35216f96b9e345fd3d0851ab06a23",
+      "semantic_nodes": [
+        {
+          "id": "u",
+          "vi": "users",
+          "en": "users"
+        },
+        {
+          "id": "h",
+          "vi": "hotels",
+          "en": "hotels"
+        },
+        {
+          "id": "hu",
+          "vi": "hotel_users",
+          "en": "hotel_users"
+        },
+        {
+          "id": "r",
+          "vi": "roles",
+          "en": "roles"
+        },
+        {
+          "id": "rp",
+          "vi": "role_permissions",
+          "en": "role_permissions"
+        },
+        {
+          "id": "p",
+          "vi": "permissions",
+          "en": "permissions"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "hu",
+          "to": "u",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "hu",
+          "to": "h",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "hu",
+          "to": "r",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "rp",
+          "to": "r",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "rp",
+          "to": "p",
+          "vi": "FK",
+          "en": "FK"
+        }
+      ]
+    },
+    {
+      "id": "erd-payout",
+      "type": "ERD",
+      "source": "erd-payout.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/erd-payout.tex",
+      "legacy_sha256": "492ba757d7019c7b760337c3a513acf1823c5c0c0bf15c5ffa891b9e6f1153af",
+      "semantic_nodes": [
+        {
+          "id": "p",
+          "vi": "payouts",
+          "en": "payouts"
+        },
+        {
+          "id": "pi",
+          "vi": "payout_items",
+          "en": "payout_items"
+        },
+        {
+          "id": "b",
+          "vi": "bookings",
+          "en": "bookings"
+        },
+        {
+          "id": "ca",
+          "vi": "connected_payment_\naccounts",
+          "en": "connected_payment_\naccounts"
+        },
+        {
+          "id": "le",
+          "vi": "ledger_entries",
+          "en": "ledger_entries"
+        },
+        {
+          "id": "la",
+          "vi": "ledger_accounts",
+          "en": "ledger_accounts"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "pi",
+          "to": "p",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "pi",
+          "to": "b",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "p",
+          "to": "ca",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "le",
+          "to": "p",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "le",
+          "to": "la",
+          "vi": "FK",
+          "en": "FK"
+        }
+      ]
+    },
+    {
+      "id": "erd-support",
+      "type": "ERD",
+      "source": "erd-support.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/erd-support.tex",
+      "legacy_sha256": "8fefeb2fb8f2a611faa1562c9036f2d87e1ef508c2adcdc2f2bbecf9634334df",
+      "semantic_nodes": [
+        {
+          "id": "n",
+          "vi": "notifications",
+          "en": "notifications"
+        },
+        {
+          "id": "d",
+          "vi": "notification_\ndeliveries",
+          "en": "notification_\ndeliveries"
+        },
+        {
+          "id": "u",
+          "vi": "users",
+          "en": "users"
+        },
+        {
+          "id": "c",
+          "vi": "conversations",
+          "en": "conversations"
+        },
+        {
+          "id": "m",
+          "vi": "messages",
+          "en": "messages"
+        },
+        {
+          "id": "a",
+          "vi": "message_\nattachments",
+          "en": "message_\nattachments"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "d",
+          "to": "n",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "m",
+          "to": "c",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "a",
+          "to": "m",
+          "vi": "FK",
+          "en": "FK"
+        },
+        {
+          "from": "n",
+          "to": "u",
+          "vi": "FK",
+          "en": "FK"
+        }
+      ]
+    },
+    {
+      "id": "experiment-pipeline",
+      "type": "architecture",
+      "source": "experiment-pipeline.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/experiment-pipeline.tex",
+      "legacy_sha256": "8ed27e460ecee6f5cad4412b376f449d16dba4cd2df4d80b1dcc3ab8e412f2bb",
+      "semantic_nodes": [
+        {
+          "id": "f",
+          "vi": "Fixture / phiên bản",
+          "en": "Fixture / revision"
+        },
+        {
+          "id": "p",
+          "vi": "Preflight và tải k6",
+          "en": "Preflight and k6 load"
+        },
+        {
+          "id": "a",
+          "vi": "API / worker / provider",
+          "en": "API / worker / provider"
+        },
+        {
+          "id": "v",
+          "vi": "Kiểm chứng độc lập",
+          "en": "Independent verification"
+        },
+        {
+          "id": "t",
+          "vi": "Chỉ số / nhật ký",
+          "en": "Telemetry / logs"
+        },
+        {
+          "id": "r",
+          "vi": "Kết luận theo từng chiều",
+          "en": "Dimensional verdict"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "f",
+          "to": "p",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "p",
+          "to": "a",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "v",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "t",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "v",
+          "to": "r",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "t",
+          "to": "r",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "frontend-layers",
+      "type": "architecture",
+      "source": "frontend-layers.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/frontend-layers.tex",
+      "legacy_sha256": "9963a4725ce7b4405b3d8406c1cd91f86a8a81bc3475ee73bff52d397dab29a7",
+      "semantic_nodes": [
+        {
+          "id": "page",
+          "vi": "Trang / thành phần",
+          "en": "Pages / components"
+        },
+        {
+          "id": "state",
+          "vi": "Vuex hoặc Pinia / composable",
+          "en": "Vuex or Pinia / composables"
+        },
+        {
+          "id": "svc",
+          "vi": "Service HTTP / API kiểu",
+          "en": "HTTP service / typed API"
+        },
+        {
+          "id": "id",
+          "vi": "Định danh trình duyệt",
+          "en": "Browser identity"
+        },
+        {
+          "id": "api",
+          "vi": "API: xác thực và quyền",
+          "en": "API: authentication and authority"
+        },
+        {
+          "id": "db",
+          "vi": "Trạng thái nghiệp vụ đã lưu",
+          "en": "Persisted business state"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "page",
+          "to": "state",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "state",
+          "to": "svc",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "svc",
+          "to": "api",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "id",
+          "to": "api",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "api",
+          "to": "db",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "hold-sequence",
+      "type": "sequence",
+      "source": "hold-sequence.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/hold-sequence.tex",
+      "legacy_sha256": "453466d70c21f01e4d2e7e3e75aca8d31861cc1c5aaa9f6354592af9cbdcd50d",
+      "semantic_nodes": [
+        {
+          "id": "p0",
+          "vi": "Khách",
+          "en": "Guest"
+        },
+        {
+          "id": "p1",
+          "vi": "Đặt phòng",
+          "en": "Booking"
+        },
+        {
+          "id": "p2",
+          "vi": "Tồn phòng",
+          "en": "Inventory"
+        },
+        {
+          "id": "p3",
+          "vi": "MySQL",
+          "en": "MySQL"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "p0",
+          "to": "p1",
+          "vi": "Yêu cầu giữ phòng",
+          "en": "Create hold"
+        },
+        {
+          "from": "p1",
+          "to": "p2",
+          "vi": "Kiểm tra và báo giá",
+          "en": "Check and quote"
+        },
+        {
+          "from": "p1",
+          "to": "p3",
+          "vi": "Bắt đầu giao dịch; tạo hold",
+          "en": "Begin transaction; create hold"
+        },
+        {
+          "from": "p1",
+          "to": "p2",
+          "vi": "Giữ toàn bộ các đêm",
+          "en": "Hold every night"
+        },
+        {
+          "from": "p2",
+          "to": "p3",
+          "vi": "UPDATE có điều kiện",
+          "en": "Guarded UPDATE"
+        },
+        {
+          "from": "p3",
+          "to": "p2",
+          "vi": "Đúng một hàng hoặc lỗi",
+          "en": "One row or error"
+        },
+        {
+          "from": "p1",
+          "to": "p3",
+          "vi": "COMMIT hoặc ROLLBACK",
+          "en": "COMMIT or ROLLBACK"
+        },
+        {
+          "from": "p1",
+          "to": "p0",
+          "vi": "Mã giữ phòng / xung đột",
+          "en": "Hold identifier / conflict"
+        }
+      ]
+    },
+    {
+      "id": "hold-states",
+      "type": "state",
+      "source": "hold-states.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/hold-states.tex",
+      "legacy_sha256": "8041a7f3a6ebb2f94771f297bad0c53267a8d8752785eea96977d9601a55741b",
+      "semantic_nodes": [
+        {
+          "id": "a",
+          "vi": "active: đang giữ",
+          "en": "active: held"
+        },
+        {
+          "id": "e",
+          "vi": "expired: hết hạn",
+          "en": "expired"
+        },
+        {
+          "id": "r",
+          "vi": "released: giải phóng",
+          "en": "released"
+        },
+        {
+          "id": "c",
+          "vi": "completed: chuyển đổi",
+          "en": "completed: converted"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "a",
+          "to": "e",
+          "vi": "Hết thời hạn",
+          "en": "Deadline reached"
+        },
+        {
+          "from": "a",
+          "to": "r",
+          "vi": "Khách rời checkout",
+          "en": "Guest releases"
+        },
+        {
+          "from": "a",
+          "to": "c",
+          "vi": "Tạo booking",
+          "en": "Create booking"
+        }
+      ]
+    },
+    {
+      "id": "media-flow",
+      "type": "architecture",
+      "source": "media-flow.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/media-flow.tex",
+      "legacy_sha256": "57ad018d6190c48f5b928a4fac33b493ceb2417f64b287e7d48cb852dc25ffdb",
+      "semantic_nodes": [
+        {
+          "id": "u",
+          "vi": "Yêu cầu upload có quyền",
+          "en": "Authorized upload"
+        },
+        {
+          "id": "o",
+          "vi": "Object gốc",
+          "en": "Original object"
+        },
+        {
+          "id": "r",
+          "vi": "Bản ghi image / profile",
+          "en": "Image record / profile"
+        },
+        {
+          "id": "j",
+          "vi": "Job xử lý",
+          "en": "Processing job"
+        },
+        {
+          "id": "v",
+          "vi": "Biến thể và trạng thái",
+          "en": "Variants and status"
+        },
+        {
+          "id": "d",
+          "vi": "URL đọc theo quyền",
+          "en": "Authorized read URL"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "u",
+          "to": "o",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "o",
+          "to": "r",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "r",
+          "to": "j",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "j",
+          "to": "v",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "v",
+          "to": "d",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "modules",
+      "type": "architecture",
+      "source": "modules.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/modules.tex",
+      "legacy_sha256": "84d30bc2b334f5a979754940b5e30d64e8df1dfe48a7ae6f21e74c88013aac53",
+      "semantic_nodes": [
+        {
+          "id": "b",
+          "vi": "Đặt phòng",
+          "en": "Booking"
+        },
+        {
+          "id": "i",
+          "vi": "Tồn phòng",
+          "en": "Inventory"
+        },
+        {
+          "id": "p",
+          "vi": "Thanh toán",
+          "en": "Payment"
+        },
+        {
+          "id": "c",
+          "vi": "Danh mục / tìm kiếm",
+          "en": "Catalog / search"
+        },
+        {
+          "id": "n",
+          "vi": "Thông báo",
+          "en": "Notification"
+        },
+        {
+          "id": "o",
+          "vi": "Chi trả",
+          "en": "Payout"
+        },
+        {
+          "id": "db",
+          "vi": "Platform: dữ liệu, xác thực, sự kiện, chỉ số",
+          "en": "Platform: database, auth, events, metrics"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "b",
+          "to": "i",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "b",
+          "to": "p",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "b",
+          "to": "n",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "c",
+          "to": "i",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "o",
+          "to": "p",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "i",
+          "to": "db",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "n",
+          "to": "db",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "o",
+          "to": "db",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "notification-flow",
+      "type": "architecture",
+      "source": "notification-flow.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/notification-flow.tex",
+      "legacy_sha256": "44e3594d3c3cc70a9f3eff69f27efad86f476f129f09cb6d6e7d1fdd1d6ebed7",
+      "semantic_nodes": [
+        {
+          "id": "b",
+          "vi": "Giao dịch nghiệp vụ",
+          "en": "Business transaction"
+        },
+        {
+          "id": "e",
+          "vi": "Sự kiện đầu vào bền vững",
+          "en": "Durable inbound event"
+        },
+        {
+          "id": "w",
+          "vi": "Worker nhận / receipt",
+          "en": "Worker claim / receipt"
+        },
+        {
+          "id": "n",
+          "vi": "Thông báo người nhận",
+          "en": "Recipient notification"
+        },
+        {
+          "id": "d",
+          "vi": "Delivery: in-app / email",
+          "en": "Delivery: in-app / email"
+        },
+        {
+          "id": "s",
+          "vi": "Socket hint / đọc lại API",
+          "en": "Socket hint / API reread"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "b",
+          "to": "e",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "e",
+          "to": "w",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "w",
+          "to": "n",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "n",
+          "to": "d",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "d",
+          "to": "s",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "type": "architecture",
+      "source": "operations.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/operations.tex",
+      "legacy_sha256": "1b840e9f2efef9975685e16f42441ecdee085a62d711a92a164e6a0a5db51f42",
+      "semantic_nodes": [
+        {
+          "id": "git",
+          "vi": "Git: mã / manifest",
+          "en": "Git: code / manifests"
+        },
+        {
+          "id": "ci",
+          "vi": "CI: kiểm tra / ảnh",
+          "en": "CI: checks / image"
+        },
+        {
+          "id": "argo",
+          "vi": "Argo CD",
+          "en": "Argo CD"
+        },
+        {
+          "id": "edge",
+          "vi": "Cloudflare / tunnel",
+          "en": "Cloudflare / tunnel"
+        },
+        {
+          "id": "api",
+          "vi": "k3s: API + worker",
+          "en": "k3s: API + worker"
+        },
+        {
+          "id": "db",
+          "vi": "MySQL / Redis / Keycloak",
+          "en": "MySQL / Redis / Keycloak"
+        },
+        {
+          "id": "met",
+          "vi": "Alloy → Grafana Cloud",
+          "en": "Alloy → Grafana Cloud"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "git",
+          "to": "ci",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "ci",
+          "to": "argo",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "argo",
+          "to": "api",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "edge",
+          "to": "api",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "api",
+          "to": "db",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "api",
+          "to": "met",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "payout-sequence",
+      "type": "sequence",
+      "source": "payout-sequence.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/payout-sequence.tex",
+      "legacy_sha256": "2b16f427f7580674af943a21381a41b26c0a73ebb1cb4a700b78d1f45b7be326",
+      "semantic_nodes": [
+        {
+          "id": "p0",
+          "vi": "Quản trị",
+          "en": "Admin"
+        },
+        {
+          "id": "p1",
+          "vi": "Chi trả",
+          "en": "Payout"
+        },
+        {
+          "id": "p2",
+          "vi": "MySQL",
+          "en": "MySQL"
+        },
+        {
+          "id": "p3",
+          "vi": "Stripe Connect",
+          "en": "Stripe Connect"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "p0",
+          "to": "p1",
+          "vi": "Lập khoản đủ điều kiện",
+          "en": "Generate eligible payout"
+        },
+        {
+          "from": "p1",
+          "to": "p2",
+          "vi": "Khóa số dư; phân bổ booking",
+          "en": "Lock balance; allocate bookings"
+        },
+        {
+          "from": "p0",
+          "to": "p1",
+          "vi": "Xử lý khoản chi trả",
+          "en": "Process payout"
+        },
+        {
+          "from": "p1",
+          "to": "p2",
+          "vi": "Nhận xử lý; khóa tiền",
+          "en": "Claim; reserve funds"
+        },
+        {
+          "from": "p1",
+          "to": "p3",
+          "vi": "Chuyển với khóa ổn định",
+          "en": "Transfer with stable key"
+        },
+        {
+          "from": "p3",
+          "to": "p1",
+          "vi": "Kết quả hoặc chưa xác định",
+          "en": "Result or uncertainty"
+        },
+        {
+          "from": "p1",
+          "to": "p2",
+          "vi": "Đối soát và ghi sổ",
+          "en": "Reconcile and post ledger"
+        }
+      ]
+    },
+    {
+      "id": "promotion-sequence",
+      "type": "sequence",
+      "source": "promotion-sequence.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/promotion-sequence.tex",
+      "legacy_sha256": "73747fe12a68f93f664fd4f956513045addc1c20ba6d6b4db1062cb0536ac692",
+      "semantic_nodes": [
+        {
+          "id": "p0",
+          "vi": "Booking",
+          "en": "Booking"
+        },
+        {
+          "id": "p1",
+          "vi": "Promotion",
+          "en": "Promotion"
+        },
+        {
+          "id": "p2",
+          "vi": "Usage",
+          "en": "Usage"
+        },
+        {
+          "id": "p3",
+          "vi": "MySQL",
+          "en": "MySQL"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "p0",
+          "to": "p1",
+          "vi": "Báo giá và phiên bản được chọn",
+          "en": "Quote and selected version"
+        },
+        {
+          "from": "p1",
+          "to": "p3",
+          "vi": "Khóa promotion",
+          "en": "Lock promotion"
+        },
+        {
+          "from": "p1",
+          "to": "p2",
+          "vi": "Khóa usage người dùng",
+          "en": "Lock user usage"
+        },
+        {
+          "from": "p1",
+          "to": "p3",
+          "vi": "Kiểm reserved + redeemed",
+          "en": "Check reserved + redeemed"
+        },
+        {
+          "from": "p1",
+          "to": "p3",
+          "vi": "Tạo redemption liên kết booking",
+          "en": "Create booking-linked redemption"
+        },
+        {
+          "from": "p0",
+          "to": "p3",
+          "vi": "Commit hoặc rollback chung",
+          "en": "Commit or roll back together"
+        }
+      ]
+    },
+    {
+      "id": "refund-sequence",
+      "type": "sequence",
+      "source": "refund-sequence.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/refund-sequence.tex",
+      "legacy_sha256": "995e42c7e3559f05c4544fdc0b1d81d5aa248d68821d01e75b23cd72003414ec",
+      "semantic_nodes": [
+        {
+          "id": "p0",
+          "vi": "API",
+          "en": "API"
+        },
+        {
+          "id": "p1",
+          "vi": "MySQL",
+          "en": "MySQL"
+        },
+        {
+          "id": "p2",
+          "vi": "Worker",
+          "en": "Worker"
+        },
+        {
+          "id": "p3",
+          "vi": "Nhà cung cấp",
+          "en": "Provider"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "p0",
+          "to": "p1",
+          "vi": "Ghi hủy + nghĩa vụ + outbox",
+          "en": "Commit cancellation + obligation + outbox"
+        },
+        {
+          "from": "p2",
+          "to": "p1",
+          "vi": "Nhận xử lý có khóa thuê",
+          "en": "Claim with lease"
+        },
+        {
+          "from": "p2",
+          "to": "p3",
+          "vi": "Hoàn tiền với khóa ổn định",
+          "en": "Refund with stable key"
+        },
+        {
+          "from": "p3",
+          "to": "p2",
+          "vi": "Mất phản hồi / chưa xác định",
+          "en": "Lost response / unknown"
+        },
+        {
+          "from": "p2",
+          "to": "p1",
+          "vi": "Giữ nghĩa vụ; hẹn thử lại",
+          "en": "Preserve obligation; schedule retry"
+        },
+        {
+          "from": "p2",
+          "to": "p3",
+          "vi": "Tìm cùng hiệu ứng nhà cung cấp",
+          "en": "Find the same provider effect"
+        },
+        {
+          "from": "p3",
+          "to": "p2",
+          "vi": "Định danh và trạng thái",
+          "en": "Identifier and status"
+        },
+        {
+          "from": "p2",
+          "to": "p1",
+          "vi": "Đối soát + sổ cái nguyên tử",
+          "en": "Atomic reconciliation + ledger"
+        }
+      ]
+    },
+    {
+      "id": "refund-states",
+      "type": "state",
+      "source": "refund-states.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/refund-states.tex",
+      "legacy_sha256": "41c94fba90668a07d77cd313e5d3ca0dce3b2170ee35d573d9fd05eda5b25785",
+      "semantic_nodes": [
+        {
+          "id": "q",
+          "vi": "queued / pending",
+          "en": "queued / pending"
+        },
+        {
+          "id": "s",
+          "vi": "submitting / processing",
+          "en": "submitting / processing"
+        },
+        {
+          "id": "p",
+          "vi": "provider_pending",
+          "en": "provider_pending"
+        },
+        {
+          "id": "u",
+          "vi": "unknown",
+          "en": "unknown"
+        },
+        {
+          "id": "a",
+          "vi": "needs_attention",
+          "en": "needs_attention"
+        },
+        {
+          "id": "d",
+          "vi": "succeeded / failed",
+          "en": "succeeded / failed"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "q",
+          "to": "s",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "s",
+          "to": "p",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "s",
+          "to": "u",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "u",
+          "to": "s",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "u",
+          "to": "a",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "p",
+          "to": "d",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "usecase-activity",
+      "type": "activity",
+      "source": "usecase-activity.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/usecase-activity.tex",
+      "legacy_sha256": "3bb4e89f20f71f05040cc221edd2511e6161c2a04a47beee97b76da60febc46d",
+      "semantic_nodes": [
+        {
+          "id": "s",
+          "vi": "Chọn kỳ lưu trú và phòng",
+          "en": "Select stay dates and rooms"
+        },
+        {
+          "id": "h",
+          "vi": "Giữ phòng trong giao dịch",
+          "en": "Hold rooms transactionally"
+        },
+        {
+          "id": "d",
+          "vi": "Đủ phòng?",
+          "en": "Available?"
+        },
+        {
+          "id": "b",
+          "vi": "Chấp nhận điều khoản; tạo booking",
+          "en": "Accept terms; create booking"
+        },
+        {
+          "id": "p",
+          "vi": "Ghi nhận thanh toán hoặc trả tại cơ sở",
+          "en": "Record payment or pay-at-property choice"
+        },
+        {
+          "id": "c",
+          "vi": "Xác nhận; theo dõi và quản lý lưu trú",
+          "en": "Confirm; track and manage stay"
+        },
+        {
+          "id": "x",
+          "vi": "Thông báo xung đột",
+          "en": "Report conflict"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "s",
+          "to": "h",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "h",
+          "to": "d",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "d",
+          "to": "b",
+          "vi": "Có",
+          "en": "Yes"
+        },
+        {
+          "from": "d",
+          "to": "x",
+          "vi": "Không",
+          "en": "No"
+        },
+        {
+          "from": "x",
+          "to": "s",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "b",
+          "to": "p",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "p",
+          "to": "c",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "usecase-booking",
+      "type": "use-case",
+      "source": "usecase-booking.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/usecase-booking.tex",
+      "legacy_sha256": "158352367c7c41a5e12a24c14576450941fee693c97568fe5a12229446c40728",
+      "semantic_nodes": [
+        {
+          "id": "a",
+          "vi": "Khách",
+          "en": "Guest"
+        },
+        {
+          "id": "u0",
+          "vi": "Tìm phòng theo kỳ lưu trú",
+          "en": "Search a complete stay"
+        },
+        {
+          "id": "u1",
+          "vi": "Xem giá và điều khoản",
+          "en": "Review price and terms"
+        },
+        {
+          "id": "u2",
+          "vi": "Giữ phòng có thời hạn",
+          "en": "Create expiring hold"
+        },
+        {
+          "id": "u3",
+          "vi": "Tạo đơn đặt phòng",
+          "en": "Create booking"
+        },
+        {
+          "id": "u4",
+          "vi": "Thanh toán và theo dõi",
+          "en": "Pay and track status"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "a",
+          "to": "u0",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u1",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u2",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u3",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u4",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "usecase-inventory",
+      "type": "use-case",
+      "source": "usecase-inventory.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/usecase-inventory.tex",
+      "legacy_sha256": "04d8e45c49ff2120252e2e525c0612b96db83e3d18ff36810e26b62b9e6305f8",
+      "semantic_nodes": [
+        {
+          "id": "a",
+          "vi": "Quản trị cơ sở",
+          "en": "Property admin"
+        },
+        {
+          "id": "u0",
+          "vi": "Chọn loại phòng và ngày",
+          "en": "Select room type and dates"
+        },
+        {
+          "id": "u1",
+          "vi": "Cập nhật giá theo ngày",
+          "en": "Edit nightly price"
+        },
+        {
+          "id": "u2",
+          "vi": "Mở hoặc đóng bán",
+          "en": "Open or close sale"
+        },
+        {
+          "id": "u3",
+          "vi": "Điều chỉnh số phòng",
+          "en": "Adjust daily capacity"
+        },
+        {
+          "id": "u4",
+          "vi": "Xem booking và lưu trú",
+          "en": "Inspect bookings and stays"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "a",
+          "to": "u0",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u1",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u2",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u3",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u4",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "usecase-overall",
+      "type": "use-case",
+      "source": "usecase-overall.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/usecase-overall.tex",
+      "legacy_sha256": "4ced50a3d2f44efc277d94c06c0d6e1ef7eb66b57d6c2316fd5cfc526721d9dc",
+      "semantic_nodes": [
+        {
+          "id": "guest",
+          "vi": "Khách",
+          "en": "Guest"
+        },
+        {
+          "id": "property",
+          "vi": "Quản trị cơ sở",
+          "en": "Property admin"
+        },
+        {
+          "id": "platform",
+          "vi": "Quản trị nền tảng",
+          "en": "Platform admin"
+        },
+        {
+          "id": "booking",
+          "vi": "Tìm và đặt phòng",
+          "en": "Search and book"
+        },
+        {
+          "id": "cancel",
+          "vi": "Hủy và theo dõi hoàn tiền",
+          "en": "Cancel and track refund"
+        },
+        {
+          "id": "inventory",
+          "vi": "Quản lý tồn phòng và lưu trú",
+          "en": "Manage inventory and stays"
+        },
+        {
+          "id": "payout",
+          "vi": "Quản lý chi trả",
+          "en": "Manage settlement"
+        },
+        {
+          "id": "governance",
+          "vi": "Giám sát và quản trị nền tảng",
+          "en": "Platform monitoring and governance"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "guest",
+          "to": "booking",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "guest",
+          "to": "cancel",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "property",
+          "to": "inventory",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "property",
+          "to": "payout",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "property",
+          "to": "cancel",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "platform",
+          "to": "governance",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "usecase-payout",
+      "type": "use-case",
+      "source": "usecase-payout.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/usecase-payout.tex",
+      "legacy_sha256": "5cbd0c6e6e8e7d8c026b4a422e92c67773d578ecc0c04aed91b4b8800fbcf89f",
+      "semantic_nodes": [
+        {
+          "id": "a",
+          "vi": "Chủ cơ sở / Nhân viên",
+          "en": "Owner / Staff"
+        },
+        {
+          "id": "u0",
+          "vi": "Xem số dư và khoản giữ lại",
+          "en": "Read balance and reserves"
+        },
+        {
+          "id": "u1",
+          "vi": "Lập khoản chi trả",
+          "en": "Generate settlement"
+        },
+        {
+          "id": "u2",
+          "vi": "Xử lý chuyển tiền",
+          "en": "Process transfer"
+        },
+        {
+          "id": "u3",
+          "vi": "Theo dõi trạng thái",
+          "en": "Track settlement state"
+        },
+        {
+          "id": "u4",
+          "vi": "Đối chiếu phân bổ và sổ cái",
+          "en": "Inspect allocations and ledger"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "a",
+          "to": "u0",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u1",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u2",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u3",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u4",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "usecase-platform",
+      "type": "use-case",
+      "source": "usecase-platform.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/usecase-platform.tex",
+      "legacy_sha256": "e8d4312d37d0097f0fc7c49d8cdbbbfd6c5771c8a04a5cbe051bbab8062d8ab6",
+      "semantic_nodes": [
+        {
+          "id": "a",
+          "vi": "Quản trị nền tảng",
+          "en": "Platform admin"
+        },
+        {
+          "id": "u0",
+          "vi": "Tra cứu khách sạn",
+          "en": "Inspect hotels"
+        },
+        {
+          "id": "u1",
+          "vi": "Tra cứu người dùng",
+          "en": "Inspect users"
+        },
+        {
+          "id": "u2",
+          "vi": "Giám sát tài chính",
+          "en": "Inspect financial records"
+        },
+        {
+          "id": "u3",
+          "vi": "Tra cứu nhật ký kiểm toán",
+          "en": "Read audit trail"
+        },
+        {
+          "id": "u4",
+          "vi": "Theo dõi số liệu nền tảng",
+          "en": "Read platform statistics"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "a",
+          "to": "u0",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u1",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u2",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u3",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u4",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    },
+    {
+      "id": "usecase-refund",
+      "type": "use-case",
+      "source": "usecase-refund.drawio",
+      "languages": [
+        "vi",
+        "en"
+      ],
+      "legacy_source": "../legacy-tikz/usecase-refund.tex",
+      "legacy_sha256": "369ed6376e943cca4c44edc02b73eb380632cd0181849ff47c47969fc4762577",
+      "semantic_nodes": [
+        {
+          "id": "a",
+          "vi": "Khách / Nhân viên",
+          "en": "Guest / Staff"
+        },
+        {
+          "id": "u0",
+          "vi": "Xem báo giá hủy",
+          "en": "Read cancellation quote"
+        },
+        {
+          "id": "u1",
+          "vi": "Xác nhận hủy",
+          "en": "Confirm cancellation"
+        },
+        {
+          "id": "u2",
+          "vi": "Theo dõi hoàn tiền",
+          "en": "Track refund"
+        },
+        {
+          "id": "u3",
+          "vi": "Xem xét trường hợp ngoại lệ",
+          "en": "Review exceptions"
+        },
+        {
+          "id": "u4",
+          "vi": "Đối soát kết quả",
+          "en": "Reconcile outcome"
+        }
+      ],
+      "semantic_edges": [
+        {
+          "from": "a",
+          "to": "u0",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u1",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u2",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u3",
+          "vi": "",
+          "en": ""
+        },
+        {
+          "from": "a",
+          "to": "u4",
+          "vi": "",
+          "en": ""
+        }
+      ]
+    }
+  ]
+}

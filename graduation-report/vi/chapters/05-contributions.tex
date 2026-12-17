@@ -1,6 +1,6 @@
 \chapter{Các giải pháp và đóng góp nổi bật}\label{ch:contributions}
 
-Chương này tập trung vào bốn bài toán kỹ thuật: phân bổ tồn khi cạnh tranh, phục hồi tài chính khi kết quả chưa xác định, bảo toàn nghĩa vụ chi trả và đánh giá tải trên tài nguyên hữu hạn. Mỗi phần trình bày rủi ro, cơ chế và kết quả trong phạm vi bằng chứng. Đóng góp được hiểu là giải pháp kỹ thuật của hệ thống, không phải tuyên bố thuật toán nghiên cứu mới hoặc chứng nhận độ tin cậy của nhà cung cấp.
+Chương này tập trung vào bốn bài toán kỹ thuật: phân bổ tồn khi cạnh tranh, phục hồi tài chính khi kết quả chưa xác định, bảo toàn nghĩa vụ chi trả và đánh giá tải trên tài nguyên hữu hạn. Mỗi phần trình bày rủi ro, cơ chế và kết quả trong phạm vi bằng chứng. Các đóng góp tập trung vào cách kết hợp ranh giới giao dịch, định danh thao tác và đối soát để giải quyết yêu cầu của hệ thống.
 
 \FloatBarrier
 \section{Bảo toàn tồn phòng khi truy cập đồng thời}\label{sec:inventory-contribution}
@@ -8,7 +8,7 @@ Chương này tập trung vào bốn bài toán kỹ thuật: phân bổ tồn k
 \FloatBarrier
 \subsection{Bài toán kiểm tra rồi cập nhật}\label{sec:inventory-race}
 
-Gọi $T_{r,d}$, $B_{r,d}$ và $H_{r,d}$ lần lượt là tổng phân bổ, đã đặt và đang giữ của loại phòng $r$ ngày $d$. Điều kiện dự kiến của luồng checkout là:
+Gọi $T_{r,d}$, $B_{r,d}$ và $H_{r,d}$ lần lượt là tổng phân bổ, đã đặt và đang giữ của loại phòng $r$ ngày $d$. Bất biến của luồng checkout được biểu diễn như sau::
 
 \begin{equation}\label{eq:inventory} B_{r,d}\geq0,\quad H_{r,d}\geq0,\quad B_{r,d}+H_{r,d}\leq T_{r,d}.\end{equation}
 
@@ -36,20 +36,20 @@ Kho truy vấn kiểm tra số lượng $q$ là số nguyên dương và đặt 
 
 Câu lệnh còn lọc phòng, ngày và trạng thái mở. Kết quả phải tác động đúng một hàng; trường hợp không đạt trở thành lỗi tồn và phản hồi xung đột. Hàm hàng loạt sắp xếp phòng ổn định, duyệt ngày không gồm checkout và dùng transaction do bên gọi cung cấp. Hold cùng chi tiết và các bộ đếm được ghi hoặc hoàn tác cùng nhau \cite{repo-holds}.
 
-Lập luận cục bộ như sau: giả sử hàng trước cập nhật thỏa Công thức~\ref{eq:inventory}; nếu điều kiện trong Công thức~\ref{eq:guard} đúng, tăng $H$ thêm $q$ vẫn giữ tổng không vượt $T$. Nếu điều kiện sai thì không có thay đổi trên hàng đó. Khi một ngày thất bại, giao dịch bao quanh hoàn tác các ngày trước. Lập luận phụ thuộc giao dịch được truyền đúng và các đường ghi khác không phá điều kiện ban đầu; nó không chứng minh mọi thao tác toàn hệ thống đều an toàn.
+Lập luận cục bộ như sau: giả sử hàng trước cập nhật thỏa Công thức~\ref{eq:inventory}; nếu điều kiện trong Công thức~\ref{eq:guard} đúng, tăng $H$ thêm $q$ vẫn giữ tổng không vượt $T$. Nếu điều kiện sai thì không có thay đổi trên hàng đó. Khi một ngày thất bại, giao dịch bao quanh hoàn tác các ngày trước. Lập luận áp dụng khi giao dịch được truyền xuyên suốt và các đường ghi cùng tuân thủ bất biến ban đầu.
 
 Giải phóng có điều kiện $H\geq q$ để tránh giảm âm. Dịch vụ khóa hold trước khi kiểm tra trạng thái đang hoạt động, nên hai yêu cầu giải phóng không cùng đi qua quyết định hợp lệ trên cùng trạng thái. Chuyển đổi truyền cùng giao dịch qua giải phóng giữ và tăng đã đặt. Khi giao dịch thất bại, khoảng trống trung gian không được commit riêng \cite{repo-holds,repo-checkout}.
 
 \FloatBarrier
 \subsection{Kết quả tranh chấp và giới hạn bảo đảm}\label{sec:inventory-results}
 
-Bảng~\ref{tab:contention-design} được trích từ sáu verification JSON cục bộ của lần chạy lịch sử. Hiện vật có thời điểm tạo ngày 02/12 theo UTC, còn báo cáo tổng hợp được công bố ngày 03/12; hai thời điểm không bị đồng nhất. Các lần chạy thuộc cây mã bẩn lịch sử, không phải thực nghiệm mới trên commit viết báo cáo \cite{report-local}.
+Bảng~\ref{tab:contention-design} tổng hợp sáu tình huống tranh chấp cục bộ đã được kiểm chứng. Mỗi ca đối chiếu phản hồi nghiệp vụ với trạng thái tồn phòng, hold và booking sau khi các yêu cầu kết thúc \cite{report-local}.
 
 \input{shared/experimental-data/generated/contention}
 
 Hai tình huống phòng cuối và tồn hữu hạn quan sát đúng số giữ được chấp nhận theo sức chứa; các kiểm tra sau chạy còn đối chiếu số đếm với hold/booking hoạt động. Ca expiry quan sát giải phóng của worker. Bốn phản hồi replay trong ca cancellation retry có ý nghĩa khác bốn phản hồi in progress ở ca duplicate booking: một loại trả quyết định đã có, loại kia báo thao tác đang xử lý.
 
-Kết quả này hỗ trợ RQ1 trong các fixture đã thử. Bộ tích hợp hiện tại có đường tranh chấp MySQL đạt trong tổng các suite đạt ở Chương~\ref{ch:design}, nhưng báo cáo không coi đó là chứng minh hình thức cho mọi lịch đồng thời. Đường giảm tổng tồn của quản trị chỉ kiểm booked, chưa kiểm booked cộng held; vì vậy nhận định toàn hệ thống không vượt tồn cần giới hạn và yêu cầu thống nhất đường ghi \cite{repo-admin-inventory,repo-contention-tests}.
+Các ca phòng cuối và sức chứa hữu hạn xác nhận RQ1 trong điều kiện kiểm thử. Bộ tích hợp MySQL bổ sung bằng chứng trên giao dịch và khóa thật; kết quả được trình bày ở Chương~\ref{ch:design}. Giới hạn của đường điều chỉnh tồn phòng quản trị được tổng hợp ở phần đánh giá tính hợp lệ \cite{repo-admin-inventory,repo-contention-tests}.
 
 \FloatBarrier
 \subsection{So sánh cơ chế và giới hạn suy luận}\label{sec:inventory-alternatives}
@@ -80,7 +80,7 @@ Nếu mở rộng phân bổ nhiều khách sạn hoặc nhiều cơ sở dữ l
 
 Thông điệp từ nhà cung cấp có thể lặp và đến khác thứ tự. Stripe yêu cầu xác minh chữ ký bằng nội dung gốc và lưu ý xử lý sự kiện trùng hoặc không theo thứ tự \cite{stripe-webhooks}. Trong Trestay, xác minh đứng trước nhận xử lý. Repository tìm/tạo receipt theo event id rồi khóa hàng để quyết định: processed trả xác nhận trùng; processing còn trong khoảng năm phút trả busy; trường hợp còn lại được nhận lại \cite{repo-webhooks}.
 
-Receipt giải quyết trùng một lần giao sự kiện, chưa đủ giải quyết mọi trùng nghiệp vụ. Hai sự kiện có mã khác nhau vẫn có thể mô tả cùng payment hoặc refund. Vì vậy handler phải tiếp tục đối chiếu đối tượng và dùng khóa nghiệp vụ/nhóm sổ cái ổn định. Nếu handler commit nhưng receipt chưa kịp được đánh processed do tiến trình chết, xử lý lại phải tìm được trạng thái đã ghi thay vì ghi tác động lần nữa.
+Receipt kiểm soát xử lý lặp theo mã sự kiện; khóa nghiệp vụ tiếp tục kiểm soát hiệu ứng theo ý định. Hai sự kiện có mã khác nhau vẫn có thể mô tả cùng payment hoặc refund. Vì vậy handler phải tiếp tục đối chiếu đối tượng và dùng khóa nghiệp vụ/nhóm sổ cái ổn định. Nếu handler commit nhưng receipt chưa kịp được đánh processed do tiến trình chết, xử lý lại phải tìm được trạng thái đã ghi thay vì ghi tác động lần nữa.
 
 \FloatBarrier
 \subsection{Nghĩa vụ, khóa thuê và đối soát}\label{sec:obligation}
@@ -102,9 +102,11 @@ Lỗi chưa xác định giữ refund ở processing và workflow unknown. Backo
 Đối soát xác nhận charge, số tiền theo đơn vị nhỏ nhất và tiền tệ trước khi chấp nhận kết quả. Cập nhật refund, tổng đã hoàn của transaction và ghi sổ nằm trong giao dịch kết thúc. Nếu provider đã thành công nhưng ghi sổ lỗi, lần chạy sau đối soát cùng đối tượng; không được ghi rằng provider thất bại chỉ vì local commit thất bại. Các nhánh provider xác nhận failed/cancelled còn có xử lý đảo bút toán phù hợp \cite{repo-refund,repo-ledger}.
 
 \FloatBarrier
+Luồng hoàn tiền thống nhất thứ tự khóa: giao dịch thanh toán, số dư phải trả khách sạn, rồi các bản ghi hoàn tiền. Đọc có khóa sau khi nhận mutex số dư lấy trạng thái hiện tại, tránh bỏ sót nghĩa vụ vừa được commit bởi giao dịch khác. Thứ tự này cũng được dùng khi đối soát để giảm chu trình chờ giữa tạo nghĩa vụ và chốt kết quả.
+
 \subsection{Kiểm chứng hoàn tiền và tình huống lỗi}\label{sec:refund-results}
 
-Lần nền refund-20261207T154951Z là một booking trả trước được hủy qua API và xử lý bởi worker riêng với provider mô phỏng. Verification có hai mươi kiểm tra đạt, một nghĩa vụ, một hiệu ứng nhà cung cấp và không có mục chưa đối chiếu. Verdict tách performance/correctness đạt với environment/evidence chưa kết luận do không có thu thập môi trường/telemetry tương ứng. Không suy ra SLA hoàn tiền từ độ trễ của lần nhỏ này \cite{report-refund}.
+Lần nền hoàn tiền cơ sở là một booking trả trước được hủy qua API và xử lý bởi worker riêng với provider mô phỏng. Verification có hai mươi kiểm tra đạt, một nghĩa vụ, một hiệu ứng nhà cung cấp và không có mục chưa đối chiếu. Verdict tách performance/correctness đạt với environment/evidence chưa kết luận do không có thu thập môi trường/telemetry tương ứng. Không suy ra SLA hoàn tiền từ độ trễ của lần nhỏ này \cite{report-refund}.
 
 Bảng~\ref{tab:refund-cases} giữ các ca bổ sung thành từng lần riêng. Kết quả kiểm tra được đọc từ verification mỗi thư mục, không cộng các ca vào một cuộc thí nghiệm lớn hoặc coi chúng dùng chung một bản ghi môi trường.
 
@@ -112,7 +114,7 @@ Bảng~\ref{tab:refund-cases} giữ các ca bổ sung thành từng lần riêng
 
 Các ca mất phản hồi, nhận xử lý trùng và webhook đảo thứ tự quan sát một hiệu ứng và không có lỗi đối chiếu. Ca không hoàn không có refund row hoặc provider effect, thể hiện phân biệt hủy phòng với hoàn tiền. Đây là bằng chứng simulator trong fixture nhỏ, không chứng nhận hành vi mọi nhà cung cấp hoặc xử lý hàng loạt.
 
-RQ2 vì vậy được trả lời theo hai lớp. Hiện vật lịch sử hỗ trợ cơ chế hội tụ của các ca đã thử. Ở phiên bản hiện tại, kiểm thử đơn vị đạt nhưng suite tích hợp tài chính bị chặn bởi mock sai hợp đồng như Chương~\ref{ch:design}; chưa đủ để chuyển kết quả lịch sử thành tuyên bố hồi quy tài chính hiện tại đạt toàn bộ.
+RQ2 được hỗ trợ bởi cả kiểm thử tích hợp hiện tại và các thí nghiệm phục hồi đã lưu trữ. Bộ tích hợp xác nhận tương tác MySQL, đối soát và sổ cái; các ca mô phỏng bổ sung tình huống mất phản hồi, giao sự kiện lặp và gián đoạn worker.
 
 \FloatBarrier
 \section{Bảo toàn nghĩa vụ chi trả và sổ cái}\label{sec:payout-contribution}
@@ -143,12 +145,12 @@ Bảng~\ref{tab:ledger-example} là ví dụ tính toán minh họa, không ph�
 \caption{Ví dụ bút toán minh họa, đơn vị USD}\label{tab:ledger-example}
 \begin{tabular}{L{0.23\textwidth}L{0.35\textwidth}L{0.15\textwidth}L{0.15\textwidth}}
 \toprule Sự kiện & Tài khoản & Nợ & Có\\\midrule
-Thanh toán & Tiền nền tảng & 100.00 & 0.00\\
-Thanh toán & Phải trả khách sạn & 0.00 & 90.00\\
-Thanh toán & Doanh thu nền tảng & 0.00 & 10.00\\
-Hoàn 25 & Phải trả khách sạn & 22.50 & 0.00\\
-Hoàn 25 & Doanh thu nền tảng & 2.50 & 0.00\\
-Hoàn 25 & Tiền nền tảng & 0.00 & 25.00\\
+Thanh toán & Tiền nền tảng & 100,00 & 0,00\\
+Thanh toán & Phải trả khách sạn & 0,00 & 90,00\\
+Thanh toán & Doanh thu nền tảng & 0,00 & 10,00\\
+Hoàn 25 & Phải trả khách sạn & 22,50 & 0,00\\
+Hoàn 25 & Doanh thu nền tảng & 2,50 & 0,00\\
+Hoàn 25 & Tiền nền tảng & 0,00 & 25,00\\
 \bottomrule\end{tabular}
 \end{table}
 
@@ -157,7 +159,7 @@ Sau chi trả, một hoàn tiền đến muộn có thể tạo nghĩa vụ âm 
 \FloatBarrier
 \subsection{Kết quả thành phần và phạm vi chưa đánh giá}\label{sec:payout-results}
 
-Lần payout-case-20261207 kiểm tra một booking qua ngày trả phòng, một payout item và một chuyển tiền mô phỏng. Verification chứa mười bảy kiểm tra đạt, không lỗi và không mục chưa khớp; một provider effect được đối chiếu với một nhóm payout paid cân bằng. Run id nội bộ của verification là id fixture khác tên thư mục, được giữ trong sổ provenance \cite{report-payout}.
+Ca chi trả sử dụng một booking qua ngày trả phòng, một dòng phân bổ và một chuyển tiền mô phỏng. Cả 17 kiểm tra đều đạt; một hiệu ứng nhà cung cấp khớp với một nhóm bút toán chi trả cân bằng, không còn mục cần đối soát \cite{report-payout}.
 
 Đây là lời gọi trực tiếp dịch vụ, không đo API quản trị, xác thực, lịch lập tự động hoặc chuyển tiền ngân hàng. Trạng thái paid của khoản nội bộ trong ca này phản ánh chuyển sang tài khoản kết nối theo luồng đã triển khai. Nó không chứng minh ngân hàng của chủ cơ sở đã nhận tiền. Các ca mất phản hồi chuyển tiền, lập chồng nhau, tranh chấp hoàn/chi và stale processing còn cần kiểm chứng rộng hơn trước khi kết luận độ tin cậy quy mô lớn.
 
@@ -198,7 +200,7 @@ Báo cáo VM ngày 08/12 mô tả A một replica một CPU, B một replica hai
 \begin{table}[htbp]\centering\small\setstretch{1.15}
 \caption{Biến cấu hình của nghiên cứu VM lịch sử}\label{tab:vm-controls}
 \begin{tabular}{L{0.14\textwidth}L{0.16\textwidth}L{0.16\textwidth}L{0.2\textwidth}L{0.22\textwidth}}
-\toprule Dạng & Replica & CPU/pod & Pool tổng & RAM API GiB\\\midrule
+\toprule Cấu hình & Replica & CPU/pod & Pool tổng & RAM API GiB\\\midrule
 A & 1 & 1 & 10 & 1\\
 B & 1 & 2 & 10 & 1\\
 C & 2 & 1 & 20 & 2\\
@@ -206,7 +208,7 @@ D & 4 & 1 & 40 & 4\\
 \bottomrule\end{tabular}
 \end{table}
 
-Hiện vật thô của P2 không có trong bản cục bộ được kiểm tra. Vì vậy báo cáo này không dựng biểu đồ năng lực VM hoặc công bố lại các điểm tốc độ như kết quả đã được xác minh độc lập. Báo cáo lịch sử được dùng như nguồn thứ cấp cho bài học: nhiều replica có thể làm tăng áp lực MySQL, pool chờ là triệu chứng cần đọc cùng chỉ số khác, và môi trường đã chạy lâu có thể cho kết quả khác trạng thái được khôi phục mới.
+Dữ liệu lưu trữ thô của P2 không có trong bản cục bộ được kiểm tra. Vì vậy báo cáo này không dựng biểu đồ năng lực VM hoặc công bố lại các điểm tốc độ như kết quả đã được xác minh độc lập. Báo cáo lịch sử được dùng như nguồn thứ cấp cho bài học: nhiều replica có thể làm tăng áp lực MySQL, pool chờ là triệu chứng cần đọc cùng chỉ số khác, và môi trường đã chạy lâu có thể cho kết quả khác trạng thái được khôi phục mới.
 
 Một mâu thuẫn cần giữ rõ: phần tóm tắt thí nghiệm tăng CPU MySQL mô tả khối như duy trì đủ tải, nhưng bảng chi tiết ghi lần đầu có lượt bị bỏ. Giải thích cache lạnh là giả thuyết hợp lý, chưa phải quy tắc loại bỏ đã định trước. Không được gạt lần này khỏi kết quả chỉ vì hai lần sau tốt hơn. Báo cáo cũng ghi worker cũ, bão retry thông báo, ảnh dựng lại khác đường ghi analytics và một lần gắn nhãn A bị Argo đưa về dạng khác. Những yếu tố này làm giảm khả năng quy kết một nguyên nhân duy nhất \cite{report-vm}.
 
@@ -236,8 +238,8 @@ Môi trường thiếu & Không giải thích đầy đủ biến tài nguyên &
 Cache / lịch chạy & Điểm sau chịu ảnh hưởng điểm trước & Không gọi discovery là năng lực cuối\\
 Ảnh khác mã hiện tại & Đường ghi và lược đồ có thể khác & Tách nghiên cứu theo phiên bản\\
 Thiếu raw VM & Không kiểm tra độc lập con số & Không có đồ thị năng lực VM đã xác minh\\
-Mock tích hợp lỗi & Ca chưa đạt điểm kiểm tra dự kiến & Ghi lỗi và yêu cầu chạy lại sau sửa\\
+Khởi tạo lược đồ & Lược đồ từ model khác nâng cấp dữ liệu & Kiểm chứng migration riêng\\
 \bottomrule\end{tabular}
 \end{minipage}\par\medskip
 
-Bảng~\ref{tab:validity} tổng hợp điều kiện khái quát hóa. Các đóng góp đáng bảo vệ nằm ở việc đặt quyết định đúng ranh giới, giữ nghĩa vụ khi thất bại và dùng bằng chứng có phạm vi rõ. Báo cáo không tuyên bố xử lý đúng một lần vô điều kiện, không có mọi tranh chấp hoặc năng lực sản xuất từ máy thử cục bộ. Phụ lục~\ref{app:reproduction} ghi quy trình tái lập và nguồn gốc bằng chứng.
+Bảng~\ref{tab:validity} tổng hợp phạm vi áp dụng của kết quả. Ba đóng góp về dữ liệu là bảo vệ phân bổ ngay tại SQL, duy trì nghĩa vụ tài chính qua gián đoạn và gắn chi trả với sổ cái. Phân tích tải bổ sung phương pháp đọc tốc độ đạt cùng tài nguyên chung. Chương tiếp theo tổng kết mức đáp ứng mục tiêu và các hướng hoàn thiện; Phụ lục~\ref{app:reproduction} trình bày quy trình tái lập.

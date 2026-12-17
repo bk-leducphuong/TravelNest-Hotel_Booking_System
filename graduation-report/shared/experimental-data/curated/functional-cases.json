@@ -1,0 +1,362 @@
+[
+  {
+    "id": "TC-01",
+    "suite": "server/__tests__/integration/hold-inventory-contention.test.js",
+    "title": "ten concurrent guests cannot hold the last room",
+    "status": "passed",
+    "input": {
+      "vi": "10 yêu cầu giữ phòng cuối",
+      "en": "10 requests for the final room"
+    },
+    "expected": {
+      "vi": "Chỉ một hold được chấp nhận",
+      "en": "Exactly one hold accepted"
+    },
+    "technique": {
+      "vi": "Đồng thời",
+      "en": "Concurrency"
+    }
+  },
+  {
+    "id": "TC-02",
+    "suite": "server/__tests__/integration/hold-inventory-contention.test.js",
+    "title": "twenty concurrent guests cannot take more than the five rooms for sale",
+    "status": "passed",
+    "input": {
+      "vi": "20 khách, 5 phòng khả dụng",
+      "en": "20 guests, 5 available rooms"
+    },
+    "expected": {
+      "vi": "Số giữ thành công bằng 5",
+      "en": "Five successful holds"
+    },
+    "technique": {
+      "vi": "Biên / đồng thời",
+      "en": "Boundary / concurrency"
+    }
+  },
+  {
+    "id": "TC-03",
+    "suite": "server/__tests__/integration/hold-inventory-contention.test.js",
+    "title": "releasing a hold twice decrements held inventory exactly once",
+    "status": "passed",
+    "input": {
+      "vi": "Giải phóng cùng hold hai lần",
+      "en": "Release the same hold twice"
+    },
+    "expected": {
+      "vi": "Bộ đếm chỉ giảm một lần",
+      "en": "Counter decremented once"
+    },
+    "technique": {
+      "vi": "Chuyển trạng thái",
+      "en": "State transition"
+    }
+  },
+  {
+    "id": "TC-04",
+    "suite": "server/__tests__/integration/search.repository.test.js",
+    "title": "requires every requested night (missing night rejects the offer)",
+    "status": "passed",
+    "input": {
+      "vi": "Thiếu tồn phòng một đêm",
+      "en": "One stay date has no inventory"
+    },
+    "expected": {
+      "vi": "Loại đề nghị thiếu đêm",
+      "en": "Incomplete stay excluded"
+    },
+    "technique": {
+      "vi": "Phân vùng tương đương",
+      "en": "Equivalence partition"
+    }
+  },
+  {
+    "id": "TC-05",
+    "suite": "server/__tests__/integration/search.repository.test.js",
+    "title": "treats closed and sold-out nights as unavailable",
+    "status": "passed",
+    "input": {
+      "vi": "Một đêm đóng bán hoặc hết phòng",
+      "en": "One closed or sold-out night"
+    },
+    "expected": {
+      "vi": "Không trả đề nghị khả dụng",
+      "en": "Offer unavailable"
+    },
+    "technique": {
+      "vi": "Biên",
+      "en": "Boundary"
+    }
+  },
+  {
+    "id": "TC-06",
+    "suite": "server/__tests__/integration/search.repository.test.js",
+    "title": "never stitches different room types across nights",
+    "status": "passed",
+    "input": {
+      "vi": "Hai đêm chỉ còn hai loại phòng khác nhau",
+      "en": "Different room types on successive dates"
+    },
+    "expected": {
+      "vi": "Không ghép thành cùng một loại phòng",
+      "en": "No cross-type stay offer"
+    },
+    "technique": {
+      "vi": "Phân vùng tương đương",
+      "en": "Equivalence partition"
+    }
+  },
+  {
+    "id": "TC-07",
+    "suite": "server/__tests__/integration/search.repository.test.js",
+    "title": "subtracts booked and held rooms from nightly availability",
+    "status": "passed",
+    "input": {
+      "vi": "Phòng đã đặt và phòng đang giữ",
+      "en": "Booked and held allocations"
+    },
+    "expected": {
+      "vi": "Khả dụng trừ cả hai bộ đếm",
+      "en": "Both counters reduce availability"
+    },
+    "technique": {
+      "vi": "Giá trị biên",
+      "en": "Boundary value"
+    }
+  },
+  {
+    "id": "TC-08",
+    "suite": "server/__tests__/integration/cancellation-refunds.test.js",
+    "title": "parallel duplicate cancellation commits one obligation and releases inventory exactly once",
+    "status": "passed",
+    "input": {
+      "vi": "Gửi đồng thời yêu cầu hủy trùng",
+      "en": "Parallel duplicate cancellations"
+    },
+    "expected": {
+      "vi": "Một nghĩa vụ hoàn; trả phòng một lần",
+      "en": "One obligation; one inventory release"
+    },
+    "technique": {
+      "vi": "Đồng thời",
+      "en": "Concurrency"
+    }
+  },
+  {
+    "id": "TC-09",
+    "suite": "server/__tests__/integration/cancellation-refunds.test.js",
+    "title": "a failure writing the cancellation outbox rolls back decision, inventory and refund together",
+    "status": "passed",
+    "input": {
+      "vi": "Lỗi khi ghi sự kiện hủy",
+      "en": "Cancellation outbox write failure"
+    },
+    "expected": {
+      "vi": "Hoàn tác quyết định, tồn phòng và hoàn tiền",
+      "en": "Decision, inventory and refund roll back"
+    },
+    "technique": {
+      "vi": "Tiêm lỗi",
+      "en": "Fault injection"
+    }
+  },
+  {
+    "id": "TC-10",
+    "suite": "server/__tests__/integration/cancellation-refunds.test.js",
+    "title": "refund finalization rolls back on ledger failure and can recover without duplicated postings",
+    "status": "passed",
+    "input": {
+      "vi": "Lỗi ghi sổ khi chốt hoàn tiền",
+      "en": "Ledger failure at refund finalization"
+    },
+    "expected": {
+      "vi": "Thử lại khôi phục, không lặp bút toán",
+      "en": "Recovery without duplicate postings"
+    },
+    "technique": {
+      "vi": "Tiêm lỗi / phục hồi",
+      "en": "Fault / recovery"
+    }
+  },
+  {
+    "id": "TC-11",
+    "suite": "server/__tests__/integration/cancellation-refunds.test.js",
+    "title": "reverses the original commission despite later configuration changes",
+    "status": "passed",
+    "input": {
+      "vi": "Đổi cấu hình phí sau thanh toán",
+      "en": "Change commission after payment"
+    },
+    "expected": {
+      "vi": "Đảo đúng phí gốc",
+      "en": "Original commission reversed"
+    },
+    "technique": {
+      "vi": "Hồi quy",
+      "en": "Regression"
+    }
+  },
+  {
+    "id": "TC-12",
+    "suite": "server/__tests__/integration/cancellation-refunds.test.js",
+    "title": "serializes partial admin obligations against the payment balance",
+    "status": "passed",
+    "input": {
+      "vi": "Hai nghĩa vụ hoàn một phần",
+      "en": "Competing partial refunds"
+    },
+    "expected": {
+      "vi": "Tổng nghĩa vụ trong số dư được phép",
+      "en": "Obligations bounded by available balance"
+    },
+    "technique": {
+      "vi": "Đồng thời / biên",
+      "en": "Concurrency / boundary"
+    }
+  },
+  {
+    "id": "TC-13",
+    "suite": "server/__tests__/integration/cancellation-refunds.test.js",
+    "title": "recovers a provider timeout and a lost response through the same operation",
+    "status": "passed",
+    "input": {
+      "vi": "Timeout hoặc mất phản hồi",
+      "en": "Provider timeout or lost response"
+    },
+    "expected": {
+      "vi": "Phục hồi theo cùng định danh thao tác",
+      "en": "Recovery under the same operation identity"
+    },
+    "technique": {
+      "vi": "Tiêm lỗi",
+      "en": "Fault injection"
+    }
+  },
+  {
+    "id": "TC-14",
+    "suite": "server/__tests__/integration/cancellation-refunds.test.js",
+    "title": "correlates a webhook arriving before the API response by refund-record metadata",
+    "status": "passed",
+    "input": {
+      "vi": "Webhook đến trước phản hồi API",
+      "en": "Webhook before API response"
+    },
+    "expected": {
+      "vi": "Khớp đúng nghĩa vụ nhờ metadata",
+      "en": "Correct obligation correlation"
+    },
+    "technique": {
+      "vi": "Thứ tự sự kiện",
+      "en": "Event ordering"
+    }
+  },
+  {
+    "id": "TC-15",
+    "suite": "server/__tests__/integration/cancellation-refunds.test.js",
+    "title": "reclaims a failed webhook and suppresses only a completed event",
+    "status": "passed",
+    "input": {
+      "vi": "Gửi lại webhook lỗi và webhook hoàn tất",
+      "en": "Replay failed and completed webhooks"
+    },
+    "expected": {
+      "vi": "Nhận lại ca lỗi; bỏ qua ca đã xong",
+      "en": "Failed event reclaimed; completed event suppressed"
+    },
+    "technique": {
+      "vi": "Chuyển trạng thái",
+      "en": "State transition"
+    }
+  },
+  {
+    "id": "TC-16",
+    "suite": "server/__tests__/integration/cancellation-refunds.test.js",
+    "title": "does not revive a cancelled booking when payment succeeds later",
+    "status": "passed",
+    "input": {
+      "vi": "Thanh toán thành công sau hủy",
+      "en": "Payment succeeds after cancellation"
+    },
+    "expected": {
+      "vi": "Booking giữ trạng thái đã hủy",
+      "en": "Booking remains cancelled"
+    },
+    "technique": {
+      "vi": "Thứ tự sự kiện",
+      "en": "Event ordering"
+    }
+  },
+  {
+    "id": "TC-17",
+    "suite": "server/__tests__/integration/cancellation-refunds.test.js",
+    "title": "claims duplicate worker deliveries once",
+    "status": "passed",
+    "input": {
+      "vi": "Giao cùng việc cho worker nhiều lần",
+      "en": "Duplicate worker deliveries"
+    },
+    "expected": {
+      "vi": "Một tiến trình nhận quyền xử lý",
+      "en": "Single processing claim"
+    },
+    "technique": {
+      "vi": "Đồng thời",
+      "en": "Concurrency"
+    }
+  },
+  {
+    "id": "TC-18",
+    "suite": "server/__tests__/integration/cancellation-refunds.test.js",
+    "title": "enforces permanent refund business uniqueness in MySQL",
+    "status": "passed",
+    "input": {
+      "vi": "Ghi lặp khóa nghiệp vụ hoàn tiền",
+      "en": "Duplicate refund business key"
+    },
+    "expected": {
+      "vi": "MySQL chặn nghĩa vụ trùng",
+      "en": "MySQL rejects duplicate obligation"
+    },
+    "technique": {
+      "vi": "Ràng buộc dữ liệu",
+      "en": "Data constraint"
+    }
+  },
+  {
+    "id": "TC-19",
+    "suite": "server/__tests__/integration/payouts.test.js",
+    "title": "only selects the requested hotel and excludes bookings with an open refund",
+    "status": "passed",
+    "input": {
+      "vi": "Hai khách sạn và một nghĩa vụ hoàn mở",
+      "en": "Two hotels and an open refund"
+    },
+    "expected": {
+      "vi": "Chỉ chọn booking hợp lệ đúng khách sạn",
+      "en": "Only eligible in-scope booking selected"
+    },
+    "technique": {
+      "vi": "Phân vùng / quyền",
+      "en": "Partition / scope"
+    }
+  },
+  {
+    "id": "TC-20",
+    "suite": "server/__tests__/integration/payouts.test.js",
+    "title": "creates one payout with one item and is idempotent on re-run",
+    "status": "passed",
+    "input": {
+      "vi": "Chạy lập chi trả hai lần",
+      "en": "Generate the same settlement twice"
+    },
+    "expected": {
+      "vi": "Một payout và một dòng phân bổ",
+      "en": "One payout and one allocation"
+    },
+    "technique": {
+      "vi": "Lũy đẳng",
+      "en": "Idempotency"
+    }
+  }
+]

@@ -1,0 +1,10 @@
+\begin{tikzpicture}[>=Latex,model/.style={draw,align=left,text width=5.4cm,minimum height=2.1cm,font=\small},rel/.style={->,thick}]
+\node[model] (hold) at (0,3.5) {\textbf{Hold}\\\texttt{id, user\_id, status}\\\texttt{expires\_at}\\\Bi{Phân bổ tạm thời}{Temporary allocation}};
+\node[model] (booking) at (7,3.5) {\textbf{Booking}\\\texttt{id, hold\_id, buyer\_id}\\\texttt{status, total\_price}\\\Bi{Điều khoản được chấp nhận}{Accepted reservation terms}};
+\node[model] (transaction) at (7,0) {\textbf{Transaction}\\\texttt{id, booking\_id, amount}\\\texttt{currency, status}\\\Bi{Khoản thu và định danh nhà cung cấp}{Payment and provider identity}};
+\node[model] (refund) at (0,0) {\textbf{Refund}\\\texttt{id, transaction\_id}\\\texttt{booking\_id, amount, status}\\\Bi{Nghĩa vụ và kết quả hoàn tiền}{Refund obligation and outcome}};
+\draw[rel] (booking)--node[above,font=\small]{\texttt{hold\_id}}(hold);
+\draw[rel] (transaction)--node[right,font=\small]{\texttt{booking\_id}}(booking);
+\draw[rel] (refund)--node[above,font=\small]{\texttt{transaction\_id}}(transaction);
+\draw[rel] (refund.north)--node[above,sloped,font=\small]{\texttt{booking\_id}}(booking.south west);
+\end{tikzpicture}

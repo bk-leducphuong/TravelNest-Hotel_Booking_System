@@ -1,0 +1,28 @@
+{
+  "method": "Tracked JS/TS/Vue/SCSS; exclude tests, scripts, seeders, infra, generated output and declaration files. Nonblank lines include comments; route method calls are registrations, not unique mounted URLs.",
+  "areas": [
+    {
+      "area": "Guest",
+      "files": 159,
+      "nonblank_source_lines_including_comments": 23289
+    },
+    {
+      "area": "Property admin",
+      "files": 88,
+      "nonblank_source_lines_including_comments": 14410
+    },
+    {
+      "area": "Platform admin",
+      "files": 58,
+      "nonblank_source_lines_including_comments": 3614
+    },
+    {
+      "area": "Backend",
+      "files": 593,
+      "nonblank_source_lines_including_comments": 67841
+    }
+  ],
+  "backend_feature_modules": 15,
+  "route_files": 30,
+  "route_method_registrations": 178
+}

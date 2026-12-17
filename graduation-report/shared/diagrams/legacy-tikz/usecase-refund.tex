@@ -1,0 +1,13 @@
+\begin{tikzpicture}[>=Latex,uc/.style={draw,ellipse,align=center,text width=6.4cm,minimum height=1cm,font=\small},actor/.style={draw,align=center,text width=2.5cm,font=\small}]
+\node[actor] (a) at (0,0) {\Bi{Khách / Nhân viên}{Guest / Staff}};
+\node[uc] (u0) at (7,3.0) {\Bi{Xem báo giá hủy}{Read cancellation quote}};
+\draw (a.east) -- (u0.west);
+\node[uc] (u1) at (7,1.5) {\Bi{Xác nhận hủy}{Confirm cancellation}};
+\draw (a.east) -- (u1.west);
+\node[uc] (u2) at (7,0.0) {\Bi{Theo dõi hoàn tiền}{Track refund}};
+\draw (a.east) -- (u2.west);
+\node[uc] (u3) at (7,-1.5) {\Bi{Xem xét trường hợp ngoại lệ}{Review exceptions}};
+\draw (a.east) -- (u3.west);
+\node[uc] (u4) at (7,-3.0) {\Bi{Đối soát kết quả}{Reconcile outcome}};
+\draw (a.east) -- (u4.west);
+\end{tikzpicture}

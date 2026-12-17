@@ -1,0 +1,13 @@
+\begin{tikzpicture}[>=Latex,uc/.style={draw,ellipse,align=center,text width=6.4cm,minimum height=1cm,font=\small},actor/.style={draw,align=center,text width=2.5cm,font=\small}]
+\node[actor] (a) at (0,0) {\Bi{Quản trị nền tảng}{Platform admin}};
+\node[uc] (u0) at (7,3.0) {\Bi{Tra cứu khách sạn}{Inspect hotels}};
+\draw (a.east) -- (u0.west);
+\node[uc] (u1) at (7,1.5) {\Bi{Tra cứu người dùng}{Inspect users}};
+\draw (a.east) -- (u1.west);
+\node[uc] (u2) at (7,0.0) {\Bi{Giám sát tài chính}{Inspect financial records}};
+\draw (a.east) -- (u2.west);
+\node[uc] (u3) at (7,-1.5) {\Bi{Tra cứu nhật ký kiểm toán}{Read audit trail}};
+\draw (a.east) -- (u3.west);
+\node[uc] (u4) at (7,-3.0) {\Bi{Theo dõi số liệu nền tảng}{Read platform statistics}};
+\draw (a.east) -- (u4.west);
+\end{tikzpicture}

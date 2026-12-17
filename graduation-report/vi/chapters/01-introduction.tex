@@ -15,7 +15,7 @@ Truy cập đồng thời tạo ra rủi ro nhất quán cụ thể. Nếu hai y
 
 Thanh toán tạo thêm ranh giới xử lý khác. Giao dịch trong cơ sở dữ liệu nội bộ không thể xác định kết quả của thao tác thanh toán từ xa chỉ dựa trên việc có nhận được phản hồi HTTP hay không. Hết thời gian chờ có thể để lại kết quả chưa xác định; cùng một sự kiện nghiệp vụ có thể được gửi nhiều lần. Vì vậy, hủy phòng, hoàn tiền và thanh toán cho chủ cơ sở cần bản ghi rõ ràng cùng đường phục hồi. Mã nguồn có các kiểm thử về thử lại và đối soát hoàn tiền, đồng thời có cơ chế bảo vệ khi xử lý chi trả. Sự tồn tại của chúng thể hiện cơ chế triển khai và ý định kiểm chứng, chưa phải bảo đảm độ tin cậy đã được đo độc lập \cite{repo-finance-tests}.
 
-Đồ án giải quyết các bài toán phối hợp trên trong một backend dùng chung. Việc tăng số bản sao API chưa đủ để kết luận đã loại bỏ nút thắt cơ sở dữ liệu; một tình huống thành công trên bộ mô phỏng cũng chưa xác lập độ tin cậy của thanh toán thực tế. Những nhận định này cần được đánh giá trong điều kiện được công bố.
+Đồ án giải quyết các bài toán phối hợp trên bằng cách đặt quyết định phân bổ tại cơ sở dữ liệu, duy trì định danh cho thao tác có thể gửi lại và lưu nghĩa vụ tài chính để phục hồi. Phần đánh giá sử dụng các tình huống tranh chấp và gián đoạn được xác định rõ để kiểm tra từng cơ chế.
 
 \FloatBarrier
 \section{Mục tiêu và phạm vi}\label{sec:objectives}
@@ -29,7 +29,7 @@ Phạm vi trọng tâm của báo cáo gồm điều kiện tìm kiếm, tồn p
 \subsection{Mục tiêu kỹ thuật và câu hỏi đánh giá}
 Mục tiêu kỹ thuật thứ nhất là bảo toàn ràng buộc tồn phòng khi nhiều yêu cầu cạnh tranh cùng loại phòng và ngày lưu trú. Mục tiêu thứ hai là cho phép phục hồi công việc tài chính bị lặp hoặc gián đoạn mà không xem việc mất phản hồi là thất bại chắc chắn. Mục tiêu thứ ba là đánh giá khả năng mở rộng với sự quan tâm đến cơ sở dữ liệu và nhóm kết nối dùng chung. Phân quyền và khả năng quan sát là các yêu cầu hỗ trợ xuyên suốt.
 
-Ba câu hỏi đánh giá định hướng phần thực nghiệm. RQ1 xem xét các tình huống tranh chấp được chọn có bảo toàn tồn phòng và tính duy nhất của đặt phòng hay không. RQ2 xem xét các tình huống thử lại và gián đoạn có đưa bản ghi hoàn tiền, chi trả và kế toán về trạng thái nhất quán hay không. RQ3 xem xét ảnh hưởng của CPU cho API, số bản sao và nhóm kết nối đến tải duyệt phòng duy trì trong môi trường thử nghiệm xác định. Đây là phạm vi đánh giá dự kiến; đánh giá cuối phân biệt câu trả lời có đủ bằng chứng với kết luận bị giới hạn bởi nguồn thực nghiệm.
+Ba câu hỏi đánh giá định hướng phần thực nghiệm. RQ1 xem xét các tình huống tranh chấp được chọn có bảo toàn tồn phòng và tính duy nhất của đặt phòng hay không. RQ2 xem xét các tình huống thử lại và gián đoạn có đưa bản ghi hoàn tiền, chi trả và kế toán về trạng thái nhất quán hay không. RQ3 xem xét ảnh hưởng của CPU cho API, số bản sao và nhóm kết nối đến tải duyệt phòng duy trì trong môi trường thử nghiệm xác định. Các câu hỏi này liên kết yêu cầu với phép đo và kết quả phân tích trong báo cáo.
 
 \FloatBarrier
 \section{Định hướng giải pháp và đóng góp}\label{sec:direction}
@@ -41,9 +41,9 @@ Cách tổ chức này cho phép các thay đổi cơ sở dữ liệu liên qua
 
 \FloatBarrier
 \subsection{Các đóng góp chính của đồ án}
-Báo cáo phát triển bốn hướng kỹ thuật: cập nhật tồn phòng có điều kiện trên toàn bộ kỳ lưu trú; phục hồi luồng đặt phòng và tài chính; phân bổ và ghi sổ nhất quán cho chi trả chủ cơ sở; phân tích khả năng mở rộng dựa trên bằng chứng trong điều kiện tài nguyên hữu hạn. Đây là các hướng triển khai và đánh giá, không phải tuyên bố về thuật toán mới. Thảo luận đóng góp tập trung vào kỹ thuật của dự án, không quy công phát triển các framework và công nghệ nhà cung cấp cho tác giả đồ án.
+Báo cáo phát triển bốn hướng kỹ thuật: cập nhật tồn phòng có điều kiện trên toàn bộ kỳ lưu trú; phục hồi luồng đặt phòng và tài chính; phân bổ và ghi sổ nhất quán cho chi trả chủ cơ sở; phân tích khả năng mở rộng dựa trên bằng chứng trong điều kiện tài nguyên hữu hạn. Các hướng này liên kết bài toán nghiệp vụ với quyết định thiết kế và phương pháp kiểm chứng của đồ án.
 
-Phân tích kỹ thuật trình bày điều kiện tồn, phục hồi hoàn tiền, kế toán chi trả và đánh giá tải có giới hạn. Mô tả mã, thực thi mới và hiện vật lịch sử được giữ tách biệt để kết luận xuất phát từ bằng chứng có thể kiểm tra.
+Phân tích kỹ thuật trình bày điều kiện tồn, phục hồi hoàn tiền, kế toán chi trả và đánh giá tải có giới hạn. Mô tả mã, thực thi mới và dữ liệu lưu trữ lịch sử được giữ tách biệt để kết luận xuất phát từ bằng chứng có thể kiểm tra.
 
 \FloatBarrier
 \section{Bố cục đồ án}\label{sec:organization}

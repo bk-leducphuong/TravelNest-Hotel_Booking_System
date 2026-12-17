@@ -50,3 +50,27 @@ System Poppler (`/usr/bin/pdftoppm`, `/usr/bin/pdftotext`, `/usr/bin/pdfinfo`) p
 ## Operational boundaries
 
 No production commands, new load experiments, real financial operations, destructive shared-database changes or message sending were performed. A completed report does not imply that every stated application objective passed evaluation: integration-double drift, administrative capacity-reduction limits, incomplete long-duration evidence and missing VM artifacts are documented findings.
+
+## Review revision — 15 December 2026
+
+Application revision: `6f14947073eb90e53c71a28607736946530a4ed7`. Backend unit rerun: 201 passing suites, 1 skipped suite, 1,195 passing cases and 2 skipped cases. Isolated integration rerun: 14 passing suites, 92 passing cases, no failures or skips. Full Jest JSON outputs are in `/tmp/trestay-report-unit-revised.json` and `/tmp/trestay-report-integration-revised.json`; SHA-256 values are in the curated aggregate. Frontend unit observations remain dated 14 December. Twenty selected passing integration assertions are mapped to TC-01–TC-20 in functional-cases.json.
+
+Local screenshot capture authenticated through Keycloak with existing fixture accounts. Checkout capture created two expiring temporary holds, without confirming a booking or initiating payment. Cancellation was viewed without submission. Property payout screens contain no rows and are captioned as empty-state examples. Platform and property pages were read without financial mutations. A bounded, non-replacing image seed (`--hotels-only --resume --no-replace --limit=12`) added 48 images and variants for 12 local fixture hotels, preserving existing images; source assets came from the repository. No production access or new load experiment was performed.
+
+Source-size methodology and measured outputs are preserved in scripts/product-statistics.py and curated/product-statistics.json. Counts include comments and exclude tests/generated/dependency/seed/infra/script trees; route registrations are not advertised as unique fully mounted URLs. Library versions were resolved from locally installed package metadata, separately from manifest version ranges.
+
+### Final document checks
+
+Both editions build successfully at 101 pages. Contact sheets were inspected across the complete editions; the final room-selection page and bibliography/appendix pages were re-rendered after layout refinements. Checks cover cover/signature differences, Vietnamese glyphs, uppercase headings/lists, diagrams, functional-case tables, complete DECIMAL precision/scale, locale-specific numeric formatting and all seven localized application screens. Source identifiers were removed from printed bibliography notes while the original snapshot remains in evidence/history.
+
+Final XeLaTeX logs have no overfull boxes, missing glyphs, undefined references/citations or duplicate labels. Remaining notices are the unavailable Vietnamese hyphenation patterns and the harmless hypcap notice for an inline validity-table caption. Architecture verification passed. `make check` passes with 238 paired semantic labels, 136 source records, 31 claim links and all 35 available historical raw hashes.
+
+## Editable draw.io conversion — 17 December 2026
+
+Converted all 29 non-chart diagrams into native editable draw.io documents, each with Vietnamese and English pages. The use-case, architecture, ERD, sequence and state views retain 171 original relationships and their labels. The class and activity views were converted as well. Original TikZ inputs and the previous asset register remain in evidence history; the measured load chart remains PGFPlots. No application source, historical measurement or test aggregate was rebaselined for this conversion.
+
+Draw.io Desktop 32.5.5 produced 58 cropped vector PDFs with embedded editable diagram metadata. Native structural validation reports zero errors and warnings for all 29 documents. The report validator checks page IDs, native objects, bilingual geometry/topology, preserved labels and relationships, archived-source hashes and current export fingerprints. Independent PDF text checks found no missing source-label words; Poppler reports no raster images in any diagram export.
+
+Both editions build successfully: Vietnamese 108 pages and English 110 pages. Every page was reviewed in rendered contact sheets, with representative use-case, architecture, ERD, sequence and state pages inspected at 1,400 pixels. Diagram previews were also reviewed. Final XeLaTeX logs contain no overfull boxes, missing glyphs, undefined references/citations or duplicate labels. The existing Vietnamese hyphenation and inline-caption hypcap notices remain.
+
+`make check` passes with 238 paired semantic labels, 136 source records, 31 claim links and all 35 historical raw hashes; current application HEAD differs from the inspected revision, but all cited source hashes still match. `git diff --check -- graduation-report` passes. Application tests were not rerun for this diagram-only conversion; the dated 14–15 December observations remain unchanged. Final PDF page counts and SHA-256 values are recorded in delivery.json, with the prior delivery receipt archived. The editable source ZIP is generated under ignored build/drawio/.

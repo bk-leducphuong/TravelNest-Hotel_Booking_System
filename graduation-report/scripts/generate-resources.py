@@ -7,7 +7,7 @@ d = json.loads((ROOT/'shared/experimental-data/curated/results.json').read_text(
 macros=[]
 for item,key in zip(d['currentUnitTests'],['Backend','Guest','Admin','Superadmin']):
     for field in ('passed','failed','skipped'):
-        macros.append('\\newcommand{\\'+key+field.title()+'}{'+str(item[field])+'}')
+        macros.append('\\newcommand{\\'+key+field.title()+'}{'+(r'\Bi{'+format(item[field],',').replace(',','.')+'}{'+format(item[field],',')+'}')+'}')
 x=d['currentIntegration']
 for field,name in [('numPassedTests','IntegrationPassed'),('numFailedTests','IntegrationFailed')]:
     macros.append('\\newcommand{\\'+name+'}{'+str(x[field])+'}')
@@ -37,6 +37,10 @@ OUT.mkdir(parents=True,exist_ok=True)
 def bi(value):
     if isinstance(value,(tuple,list)):
         return r'\Bi{'+str(value[0])+'}{'+str(value[1])+'}'
+    if isinstance(value,(int,float)):
+        en=format(value,',')
+        vi=en.translate(str.maketrans({',':'.','.':','}))
+        return r'\Bi{'+vi+'}{'+en+'}'
     return str(value)
 def table(name,label,caption,headers,rows,widths):
     spec=''.join('L{'+str(w)+r'\textwidth}' for w in widths)
@@ -44,9 +48,10 @@ def table(name,label,caption,headers,rows,widths):
     body='\n'.join(' & '.join(map(bi,row))+r'\\' for row in rows)
     result='\n'.join([r'% Generated; edit curated/results.json and rerun scripts/generate-resources.py.',r'\begin{table}[htbp]\centering\small\setstretch{1.15}',r'\caption{'+bi(caption)+r'}\label{'+label+'}',r'\begin{tabular}{'+spec+'}',r'\toprule '+head,body,r'\bottomrule',r'\end{tabular}',r'\end{table}'])+'\n'
     (OUT/(name+'.tex')).write_text(result)
-rows=[[x['area'],x['passed'],x['failed'],x['skipped']] for x in d['currentUnitTests']]
+names=[('Backend đơn vị','Backend unit'),('Khách','Guest'),('Quản trị cơ sở','Property admin'),('Quản trị nền tảng','Platform admin')]
+rows=[[names[i],x['passed'],x['failed'],x['skipped']] for i,x in enumerate(d['currentUnitTests'])]
 x=d['currentIntegration'];rows.append([('Backend tích hợp','Backend integration'),x['numPassedTests'],x['numFailedTests'],x['numPendingTests']])
-table('current-tests','tab:current-tests',('Kết quả thực thi hiện tại ngày 14/12/2026','Current execution results on 14 December 2026'),[('Bộ kiểm thử','Suite'),('Đạt','Passed'),('Lỗi','Failed'),('Bỏ qua','Skipped')],rows,[.43,.15,.15,.15])
+table('current-tests','tab:current-tests',('Kết quả kiểm thử ngày 14--15/12/2026','Test results on 14--15 December 2026'),[('Bộ kiểm thử','Suite'),('Đạt','Passed'),('Lỗi','Failed'),('Bỏ qua','Skipped')],rows,[.43,.15,.15,.15])
 table('contention','tab:contention-design',('Kết quả xác minh tranh chấp lịch sử','Historical contention verification outcomes'),[('Ca','Case'),('Nhận','Accept'),('Hết','Sold out'),('Bận','Busy'),('Phát lại','Replay'),('Đạt/tổng','Checks')],[[c['case'].replace('-',r'-\allowbreak '),c['business']['accepted'],c['business']['soldOut'],c['business']['inProgress'],c['business']['replay'],f"{c['passed']}/{c['checks']}"] for c in d['contention']],[.29,.09,.09,.09,.10,.12])
 case_names={'duplicate-cancel':('Hủy trùng','Duplicate cancellation'),'duplicate-refund':('Nhận hoàn trùng','Duplicate refund attempts'),'duplicate-webhook':('Webhook lặp / đảo thứ tự','Duplicate / reordered webhook'),'lost-response':('Mất phản hồi','Lost response'),'non-refundable':('Không hoàn','Non-refundable policy'),'partial-refund':('Hoàn một phần','Partial refund'),'provider-decline':('Nhà cung cấp từ chối rồi thử lại','Provider decline and retry'),'worker-interruption':('Dừng / tiếp tục worker','Worker interruption')}
 rows=[]
@@ -56,5 +61,6 @@ for f in d['financial'][2:]:
 table('refund-cases','tab:refund-cases',('Các ca hoàn tiền lịch sử được kiểm tra riêng','Separately verified historical refund cases'),[('Ca','Case'),('Kiểm tra','Checks'),('Nghĩa vụ','Refunds'),('Hiệu ứng','Effects'),('Chưa khớp','Open items')],rows,[.39,.12,.12,.12,.12])
 table('baseline','tab:baseline',('Baseline đọc cục bộ lịch sử, độ trễ ms','Historical local read baseline, latency in ms'),['Endpoint',('Mẫu','Samples'),'p50','p95','p99'],[[e['name'].replace('-',r'-\allowbreak '),e['samples'],e['latencyMs']['p50'],e['latencyMs']['p95'],e['latencyMs']['p99']] for e in d['baseline']['endpoints']],[.36,.13,.13,.13,.13])
 table('capacity','tab:capacity',('Ma trận tải cục bộ lịch sử','Historical local load matrix'),[('Ô','Cell'),('Đề nghị/s','Offered/s'),('Đạt/s','Achieved/s'),('Bỏ lượt','Drops'),('Search p95 ms','Search p95 ms')],[[x['cell'],x['offered']['ratePerSecond'],x['achieved']['requestsPerSecond'],x['achieved']['droppedIterations'],x['searchP95']] for x in d['localCapacity']],[.20,.17,.17,.14,.20])
-table('p7','tab:p7',('Kết quả P7 lịch sử theo từng chiều','Historical P7 outcomes by dimension'),[('Lần','Run'),('Yêu cầu','Requests'),('Bỏ lượt','Drops'),('Hiệu năng','Performance'),('Môi trường','Environment')],[[p['run'].replace('-',r'-\allowbreak '),p['achieved']['requests'],p['achieved']['droppedIterations'],p['dimensions']['performance'],p['dimensions']['environment']] for p in d['p7']],[.30,.13,.11,.17,.17])
+status={'pass':('Đạt','Pass'),'fail':('Không đạt','Fail'),'inconclusive':('Chưa kết luận','Inconclusive')}
+table('p7','tab:p7',('Kết quả P7 lịch sử theo từng chiều','Historical P7 outcomes by dimension'),[('Lần','Run'),('Yêu cầu','Requests'),('Bỏ lượt','Drops'),('Hiệu năng','Performance'),('Môi trường','Environment')],[[p['run'].replace('-',r'-\allowbreak '),p['achieved']['requests'],p['achieved']['droppedIterations'],status[p['dimensions']['performance']],status[p['dimensions']['environment']]] for p in d['p7']],[.30,.13,.11,.17,.17])
 print('Generated six shared measured-result tables.')

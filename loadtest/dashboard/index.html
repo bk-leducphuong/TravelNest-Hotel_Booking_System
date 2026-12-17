@@ -20,7 +20,7 @@
       </div>
       <aside class="scope-card" aria-label="Scope">
         <p class="scope-kicker">Read this first</p>
-        <p class="scope-title">Lab evidence, not production.</p>
+        <p class="scope-title">Lab evidence · latest candidate</p>
         <p class="scope-body" id="scope"></p>
         <div class="scope-actions">
           <button type="button" class="button" id="print-button">Print / PDF</button>
@@ -46,35 +46,7 @@
           <div class="section-meta" id="overview-meta"></div>
         </div>
 
-        <div class="finding-grid">
-          <article class="panel">
-            <h3>1 · Capacity depends on duration</h3>
-            <p>
-              160 requests/s passed short confirmations, then failed two-hour
-              tests. At 120/s the original image recovered from a transient,
-              with some dropped requests.
-            </p>
-            <a href="#capacity">Compare short and long tests →</a>
-          </article>
-          <article class="panel">
-            <h3>2 · Tested business checks passed</h3>
-            <p>
-              Room holds were released and refunds/payouts reconciled under the
-              tested concurrency and restarts. These are bounded tests, not a
-              guarantee for every workload.
-            </p>
-            <a href="#correctness">Inspect correctness checks →</a>
-          </article>
-          <article class="panel">
-            <h3>3 · Sustained load remains a risk</h3>
-            <p>
-              Analytics writes contend with browsing on shared MySQL. The
-              rebuilt image has not demonstrated sustained traffic above 100/s.
-              Production has not been tested.
-            </p>
-            <a href="#incidents">Inspect failures and recovery →</a>
-          </article>
-        </div>
+        <div class="finding-grid" id="latest-highlights"></div>
         <article class="panel reading-guide">
           <h3>How to read this evidence</h3>
           <p>
@@ -122,7 +94,7 @@
           </dl>
         </article>
         <article class="panel reading-guide">
-          <h3>How we tested anonymous browsing</h3>
+          <h3>Browsing method and acceptance criteria</h3>
           <p>
             <strong>Workload:</strong> search 30%, hotel details 25%, rooms 20%,
             availability 20%, trending destinations 5%. One browsing iteration
@@ -130,7 +102,7 @@
             journey.
           </p>
           <p>
-            <strong>Lab:</strong> one k3s VM, 12 vCPU backed by 6 physical
+            <strong>Historical P2 lab:</strong> one k3s VM, 12 vCPU backed by 6 physical
             P-cores, 16 GiB RAM; API and database share resources. k6 runs
             separately on the host E-cores. Dataset: 5,040 hotels and 20,066
             rooms.
@@ -244,19 +216,33 @@
       <section id="view-capacity" class="view" aria-labelledby="capacity-title">
         <div class="section-head">
           <div>
-            <p class="eyebrow">P2 · controlled scaling</p>
+            <p class="eyebrow">Candidate rerun and historical scaling</p>
             <h2 id="capacity-title">Where the boundary is</h2>
             <p class="section-sub">
-              Original-image lab results: A–D vary the number of API instances
-              and CPU per instance. Boundary confirmations last 10 minutes; D at
-              200/s is a separate 3-minute probe, not a confirmed boundary.
+              Read the latest candidate results first. Historical A–D configurations
+              and charts below use different images and conditions; they are not
+              merged into the new operating-rate conclusion.
             </p>
           </div>
           <div class="section-meta" id="capacity-meta"></div>
         </div>
 
+        <article class="panel panel-amber reading-guide" aria-labelledby="latest-vm-title">
+          <p class="eyebrow">Latest candidate · b15afc18 · curated VM rerun</p>
+          <h3 id="latest-vm-title">90 requests/s is provisional, not repeatable zero-drop capacity</h3>
+          <p id="latest-vm-caveat" class="verdict-callout"></p>
+          <p id="latest-vm-environment"></p>
+          <p id="latest-vm-diagnostics"></p>
+          <div class="table-wrap"><table class="data-table" id="latest-vm-table">
+            <thead><tr><th>Experiment / execution group</th><th>Offered</th><th>Repetitions × duration</th><th>Verdict</th><th>Dropped per execution</th><th>Latency</th><th>Interpretation</th></tr></thead><tbody></tbody>
+          </table></div>
+          <p id="latest-vm-health"></p>
+          <details><summary>Source and baseline</summary><p id="latest-vm-provenance"></p></details>
+          <a id="latest-vm-report" href="#">Read the candidate rerun evidence →</a>
+        </article>
+        <h3 class="history-heading">Historical experiments · different images and conditions</h3>
         <article class="panel reading-guide">
-          <h3>Why 160/s can pass here and fail endurance</h3>
+          <h3>Historical: why 160/s passed short tests and failed endurance</h3>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
@@ -399,6 +385,13 @@
           </div>
         </div>
 
+        <article class="panel panel-red reading-guide">
+          <p class="eyebrow">Historical P9 mixed-workload incident</p>
+          <h3>Refund requests failed before follow-up reconciliation</h3>
+          <p id="latest-incident-text"></p>
+          <a id="latest-incident-report" href="#">Inspect the original failure and later verification →</a>
+        </article>
+        <h3 class="history-heading">Historical overload and recovery evidence</h3>
         <article class="panel panel-red incident-card">
           <div class="incident-head">
             <div>
@@ -480,6 +473,35 @@
           </div>
         </div>
 
+        <article class="panel panel-amber reading-guide" aria-labelledby="post-fix-title">
+          <p class="eyebrow">P10 · fresh candidate validation</p>
+          <h3 id="post-fix-title">Fresh candidate: cancellation and clean mixed workload pass</h3>
+          <p id="post-fix-summary" class="verdict-callout"></p>
+          <p id="post-fix-candidate" class="panel-sub"></p>
+          <div class="table-wrap"><table class="data-table" id="post-fix-stages">
+            <thead><tr><th>Stage</th><th>Recorded verdict</th><th>Evidence</th></tr></thead><tbody></tbody>
+          </table></div>
+          <h4>Earlier P10 executions · retained verdicts</h4>
+          <div class="table-wrap"><table class="data-table" id="post-fix-history">
+            <thead><tr><th>Run</th><th>Parent</th><th>Browsing</th><th>Business legs</th></tr></thead><tbody></tbody>
+          </table></div>
+          <p id="post-fix-latencies" class="panel-sub"></p>
+          <p id="post-fix-context" class="panel-sub"></p>
+          <a id="post-fix-report" href="#">Read the P10 candidate report →</a>
+        </article>
+        <article class="panel panel-red reading-guide" aria-labelledby="latest-mixed-title">
+          <p class="eyebrow">Historical P9 evidence · first-attempt failure retained</p>
+          <h3 id="latest-mixed-title">Latest 15-minute local mixed run</h3>
+          <div class="badge-row" id="latest-mixed-badges"></div>
+          <div class="metric-grid" id="latest-mixed-metrics"></div>
+          <div class="table-wrap"><table class="data-table" id="latest-mixed-stages">
+            <thead><tr><th>Evidence stage</th><th>Verdict</th><th>Observed outcome</th></tr></thead><tbody></tbody>
+          </table></div>
+          <p id="latest-mixed-fix" class="verdict-callout"></p>
+          <p id="latest-mixed-limitations" class="panel-sub"></p>
+          <a id="latest-mixed-report" href="#">Read the mixed run and post-retry evidence →</a>
+        </article>
+        <h3 class="history-heading">Historical correctness suites · earlier runs</h3>
         <div class="panel">
           <div class="panel-head">
             <div>
@@ -521,7 +543,7 @@
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h3>Mixed browsing + holds + refunds</h3>
+              <h3>Historical P7 mixed browsing + holds + refunds</h3>
               <p class="panel-sub">One parent run, three cooperating children, independent verification for each.</p>
             </div>
             <div id="mixed-badges" class="badge-row"></div>
@@ -532,7 +554,7 @@
 
         <div class="two-col">
           <article class="panel">
-            <h3>Refund reconciliation</h3>
+            <h3>Historical P7 refund reconciliation</h3>
             <div id="refund-box"></div>
           </article>
           <article class="panel">

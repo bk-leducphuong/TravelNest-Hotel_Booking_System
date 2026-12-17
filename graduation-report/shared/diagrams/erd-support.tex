@@ -1,14 +1,6 @@
-\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
-box/.style={draw,rounded corners=2pt,fill=black!3,align=center,text width=3.7cm,minimum height=1.05cm,font=\fontsize{10}{12}\selectfont},
-link/.style={->,thick},lab/.style={font=\fontsize{7.5}{9}\selectfont,fill=white,inner sep=2pt}]
-\node[box] (n) at (0,3) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{notifications}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{notifications}}}};
-\node[box] (d) at (4.5,3) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{notification\_\\deliveries}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{notification\_\\deliveries}}}};
-\node[box] (u) at (9,3) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{users}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{users}}}};
-\node[box] (c) at (0,0) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{conversations}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{conversations}}}};
-\node[box] (m) at (4.5,0) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{messages}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{messages}}}};
-\node[box] (a) at (9,0) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{message\_\\attachments}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{message\_\\attachments}}}};
-\draw[link] (d) -- node[lab,midway,above,inner sep=1pt]{FK} (n);
-\draw[link] (m) -- node[lab,midway,above,inner sep=1pt]{FK} (c);
-\draw[link] (a) -- node[lab,midway,above,inner sep=1pt]{FK} (m);
-\draw[link] (n) to[bend left=25] node[lab,midway,above,inner sep=1pt]{FK} (u);
-\end{tikzpicture}
+% Vector exports of the editable bilingual draw.io source.
+\ifVietnamese
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/vi/erd-support.pdf}
+\else
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/en/erd-support.pdf}
+\fi

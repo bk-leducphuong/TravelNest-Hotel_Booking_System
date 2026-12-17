@@ -1,0 +1,144 @@
+{
+  "assets": [
+    {
+      "path": "shared/diagrams/auth-sequence.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "2e3e979b0046dcd3bc55d33b888416f7f4a239a9708907bbb7b4471100bbe9f0",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/booking-states.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "3913e29650cecb5033b14ab202552349e110dcc50f9d0938544d4ae73301bd3c",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/context.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "4b429fe6bd427b81ac23c49085b77b425300da7a4cb0be2e51952081b0daec27",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/erd-booking.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "f5b58331d593b3829aea90ea59208411414049c75dd1b018ef6ea44e7d1e3d27",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/erd-catalog.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "09610a14ecbb131dc5df7b0844aba9717d622f90adc002a4d30f4ce20e8bdf45",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/erd-finance.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "7fe802a890c4dd7080dd409ed0fba91047f17fff8dd96a01e6c9aa3ee380fe4e",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/erd-identity.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "36f770ff5e7ff11fc11d84f1b779acad9ca35216f96b9e345fd3d0851ab06a23",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/erd-payout.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "492ba757d7019c7b760337c3a513acf1823c5c0c0bf15c5ffa891b9e6f1153af",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/erd-support.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "8fefeb2fb8f2a611faa1562c9036f2d87e1ef508c2adcdc2f2bbecf9634334df",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/experiment-pipeline.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "8ed27e460ecee6f5cad4412b376f449d16dba4cd2df4d80b1dcc3ab8e412f2bb",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/frontend-layers.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "9963a4725ce7b4405b3d8406c1cd91f86a8a81bc3475ee73bff52d397dab29a7",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/hold-sequence.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "453466d70c21f01e4d2e7e3e75aca8d31861cc1c5aaa9f6354592af9cbdcd50d",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/hold-states.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "8041a7f3a6ebb2f94771f297bad0c53267a8d8752785eea96977d9601a55741b",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/local-capacity-plot.tex",
+      "type": "generated vector plot",
+      "sha256": "c2c348ef6800e3a4c2eb02c5b8c3546abac2ea5cc3586823ad61968da6084d4c",
+      "provenance": "Curated local-capacity data"
+    },
+    {
+      "path": "shared/diagrams/media-flow.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "57ad018d6190c48f5b928a4fac33b493ceb2417f64b287e7d48cb852dc25ffdb",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/modules.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "84d30bc2b334f5a979754940b5e30d64e8df1dfe48a7ae6f21e74c88013aac53",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/notification-flow.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "44e3594d3c3cc70a9f3eff69f27efad86f476f129f09cb6d6e7d1fdd1d6ebed7",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/operations.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "1b840e9f2efef9975685e16f42441ecdee085a62d711a92a164e6a0a5db51f42",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/payout-sequence.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "2b16f427f7580674af943a21381a41b26c0a73ebb1cb4a700b78d1f45b7be326",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/promotion-sequence.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "73747fe12a68f93f664fd4f956513045addc1c20ba6d6b4db1062cb0536ac692",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/refund-sequence.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "995e42c7e3559f05c4544fdc0b1d81d5aa248d68821d01e75b23cd72003414ec",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/diagrams/refund-states.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "41c94fba90668a07d77cd313e5d3ca0dce3b2170ee35d573d9fd05eda5b25785",
+      "provenance": "Reconstructed from inspected source; shared topology and bilingual labels"
+    },
+    {
+      "path": "shared/figures/guest-home.png",
+      "type": "screenshot",
+      "sha256": "ebfd6b3612702c4e7bf513dc5c916616ec4413796ad64c960c28933f4efad7cf",
+      "captured": "2026-12-14",
+      "surface": "Local guest application, anonymous, seeded data",
+      "provenance": "Headless Chromium via Playwright; viewport 1440x1000; no screenshot edits. Runtime revision not independently pinned; illustration only."
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device" compressed="false" data-conversion-date="2026-12-17">
+  <diagram id="hold-sequence-vi" name="Tiếng Việt">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p0" value="Khách" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="150" height="989.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" value="Đặt phòng" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="280" y="40" width="150" height="989.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" value="Tồn phòng" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="520" y="40" width="150" height="989.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" value="MySQL" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="760" y="40" width="150" height="989.0" as="geometry" />
+        </mxCell>
+        <mxCell id="m0" value="Yêu cầu giữ phòng" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.150686;entryX=0.5;entryY=0.150686;labelWidth=230;" edge="1" parent="1" source="p0" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="Kiểm tra và báo giá" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.251768;entryX=0.5;entryY=0.251768;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m2" value="Bắt đầu giao dịch; tạo hold" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.352849;entryX=0.5;entryY=0.352849;labelWidth=460;" edge="1" parent="1" source="p1" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m3" value="Giữ toàn bộ các đêm" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.454026;entryX=0.5;entryY=0.454026;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m4" value="UPDATE có điều kiện" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.555108;entryX=0.5;entryY=0.555108;labelWidth=230;" edge="1" parent="1" source="p2" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m5" value="Đúng một hàng hoặc lỗi" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.656189;entryX=0.5;entryY=0.656189;labelWidth=230;" edge="1" parent="1" source="p3" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m6" value="COMMIT hoặc ROLLBACK" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.757366;entryX=0.5;entryY=0.757366;labelWidth=460;" edge="1" parent="1" source="p1" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m7" value="Mã giữ phòng / xung đột" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.858448;entryX=0.5;entryY=0.858448;labelWidth=230;" edge="1" parent="1" source="p1" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="hold-sequence-en" name="English">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p0" value="Guest" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="150" height="989.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" value="Booking" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="280" y="40" width="150" height="989.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" value="Inventory" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="520" y="40" width="150" height="989.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" value="MySQL" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="760" y="40" width="150" height="989.0" as="geometry" />
+        </mxCell>
+        <mxCell id="m0" value="Create hold" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.150686;entryX=0.5;entryY=0.150686;labelWidth=230;" edge="1" parent="1" source="p0" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="Check and quote" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.251768;entryX=0.5;entryY=0.251768;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m2" value="Begin transaction; create hold" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.352849;entryX=0.5;entryY=0.352849;labelWidth=460;" edge="1" parent="1" source="p1" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m3" value="Hold every night" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.454026;entryX=0.5;entryY=0.454026;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m4" value="Guarded UPDATE" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.555108;entryX=0.5;entryY=0.555108;labelWidth=230;" edge="1" parent="1" source="p2" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m5" value="One row or error" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.656189;entryX=0.5;entryY=0.656189;labelWidth=230;" edge="1" parent="1" source="p3" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m6" value="COMMIT or ROLLBACK" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.757366;entryX=0.5;entryY=0.757366;labelWidth=460;" edge="1" parent="1" source="p1" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m7" value="Hold identifier /&lt;br&gt;conflict" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.858448;entryX=0.5;entryY=0.858448;labelWidth=230;" edge="1" parent="1" source="p1" target="p0">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

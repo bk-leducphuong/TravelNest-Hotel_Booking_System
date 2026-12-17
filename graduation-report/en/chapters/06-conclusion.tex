@@ -7,14 +7,14 @@ Trestay implements a hotel booking platform with three user channels and a modul
 
 Functionally, the source implements discovery and room selection, temporary holds, booking creation with two payment policies, cancellation against retained terms, refund obligations and owner settlement. Separate property and platform channels divide administrative responsibilities while the API enforces authority. Notifications, messaging, media, promotions and analytics support this lifecycle.
 
-For current verification, backend and all three frontend unit suites passed at the recorded revision. The architecture ratchet passed within its baseline limits. Integration is only partially passing because the financial suite's inventory double no longer matches the public interface. Whole-system integration regression therefore cannot be declared passing. This is an evaluation finding that neither historical success nor a large unit count overrides \cite{report-current-tests,repo-ci}.
+For verification, the backend passed \BackendPassed{} unit cases and the three interfaces passed \GuestPassed{}, \AdminPassed{} and \SuperadminPassed{} cases. Integration passed \IntegrationPassed{} cases on isolated MySQL and Redis instances. Checks cover search, hold contention, cancellation rollback, refund recovery and idempotent settlement generation \cite{report-current-tests,repo-ci}.
 
 \begin{table}[htbp]\centering\small\setstretch{1.15}
 \caption{Answers to the evaluation questions}\label{tab:rq-answers}
 \begin{tabular}{L{0.11\textwidth}L{0.43\textwidth}L{0.34\textwidth}}
 \toprule Question & Supported conclusion & Limit\\\midrule
 RQ1 & Guarded SQL and complete-stay transactions support inventory preservation; historical cases reconcile & Not every writer is covered; administrative reduction omits held quantity\\
-RQ2 & Simulator cases observe a single effect and matching postings for exercised faults & Small cases, incomplete environment capture; current financial integration blocked by mock drift\\
+RQ2 & Simulator cases observe a single effect and matching postings for exercised faults & Small cases, incomplete environment capture; limited scenario and data scale\\
 RQ3 & Local matrix verifies a bounded lower limit; shared resources matter in scaling analysis & No VM raw evidence for validated quantitative conclusions; no production capacity inference\\
 \bottomrule\end{tabular}
 \end{table}
@@ -24,6 +24,23 @@ Table~\ref{tab:rq-answers} states results at the scope of each question. For RQ1
 The mechanisms do not guarantee unconditional exactly-once behavior. They combine identity, constraints, locks and recovery to limit unintended effects within the designed scope. The recurring lesson is that unknown state must be represented and observed rather than converted into assumed success or failure.
 
 \FloatBarrier
+
+\FloatBarrier\subsection{\Bi{Đối chiếu sản phẩm}{Product comparison}}\label{sec:comparison-lessons}
+\Bi{Đối chiếu với Booking.com và Airbnb ở Mục~\ref{sec:related} cho thấy Trestay đã xây dựng chuỗi nghiệp vụ tương ứng từ tìm kiếm đến quản lý đặt phòng và hủy theo chính sách. Phạm vi so sánh là chức năng được mô tả công khai và sản phẩm của đồ án; chất lượng thương mại, quy mô lưu lượng và tỷ lệ chuyển đổi cần nghiên cứu riêng.}{Compared with Booking.com and Airbnb in Section~\ref{sec:related}, Trestay implements a corresponding journey from search to reservation management and policy-based cancellation. The comparison concerns publicly described functions and the project’s scope; commercial quality, traffic scale and conversion would require a separate study.} \cite{booking-how,airbnb-cancel}.
+\begin{table}[htbp]\centering\small\caption{\Bi{Đối chiếu phạm vi sản phẩm}{Comparison of product scope}}\label{tab:product-comparison}\begin{tabular}{L{.23\textwidth}L{.31\textwidth}L{.34\textwidth}}\toprule \Bi{Khía cạnh}{Aspect} & \Bi{Booking.com / Airbnb}{Booking.com / Airbnb} & Trestay\\\midrule
+\Bi{Khám phá và lựa chọn}{Discovery and selection} & \Bi{Nền tảng thương mại có nhiều loại nơi lưu trú}{Commercial platforms with multiple accommodation types} & \Bi{Tìm khách sạn, so sánh phòng theo kỳ lưu trú}{Hotel search and room offers for a complete stay}\\
+\Bi{Chính sách hủy}{Cancellation policy} & \Bi{Chính sách tùy nơi lưu trú hoặc lựa chọn đặt}{Policies depend on accommodation or reservation} & \Bi{Chụp điều khoản; báo giá hủy và theo dõi hoàn}{Accepted policy snapshot; quote and refund tracking}\\
+\Bi{Vai trò cơ sở}{Property role} & \Bi{Phân phối thông tin và dịch vụ lưu trú}{Distribution of accommodation information and services} & \Bi{Giao diện riêng quản lý tồn phòng, giá và booking}{Dedicated inventory, price and booking administration}\\
+\Bi{Mục tiêu đánh giá}{Evaluation focus} & \Bi{Mô tả công khai về dịch vụ và chính sách}{Public service and policy descriptions} & \Bi{Kiểm chứng giao dịch, thử lại và phục hồi}{Transaction, retry and recovery verification}\\
+\bottomrule\end{tabular}\end{table}
+
+\FloatBarrier\subsection{\Bi{Bài học rút ra}{Engineering lessons}}\label{sec:engineering-lessons}
+\Bi{Bài học thứ nhất là xác định bất biến trước khi thiết kế API. Với phòng bán theo ngày, số lượng khả dụng và ranh giới ngày trả phòng phải được thống nhất giữa tìm kiếm, giữ phòng và quản trị. Kiểm tra tại SQL giúp quyết định phân bổ gắn với chính dữ liệu được cập nhật.}{The first lesson is to define invariants before API design. Daily inventory and the exclusive checkout boundary must agree across search, holds and administration. SQL guards bind allocation decisions to the state being updated.}
+
+\Bi{Bài học thứ hai là mô hình hóa kết quả chưa xác định thành trạng thái có thể phục hồi. Timeout không cho biết hiệu ứng từ xa đã xảy ra hay chưa; định danh thao tác, nghĩa vụ bền vững và đối soát giúp hệ thống tiếp tục mà vẫn truy vết được quyết định.}{The second lesson is to model uncertain outcomes as recoverable states. A timeout does not reveal whether a remote effect occurred; operation identity, durable obligations and reconciliation allow progress with a traceable decision history.}
+
+\Bi{Bài học thứ ba là giữ kiểm thử sát hợp đồng giữa các mô-đun. Kiểm thử đơn vị nhanh hỗ trợ thay đổi cục bộ, còn MySQL thật làm lộ tranh chấp và thứ tự khóa. Phân tách cấu hình tải, tốc độ đề nghị, tốc độ đạt và tài nguyên quan sát giúp diễn giải kết quả đúng điều kiện thực thi.}{The third lesson is to keep tests aligned with module contracts. Fast unit tests support local changes, while real MySQL exposes contention and lock ordering. Separating workload configuration, offered and achieved rates, and observed resources makes performance results interpretable.}
+
 \section{Limitations}\label{sec:conclusion-limitations}
 
 \FloatBarrier
@@ -38,7 +55,7 @@ Multiple replicas do not remove stateful dependencies or a single-node failure d
 
 Small simulator financial cases support mechanism claims only within their fixtures. A connected-account transfer is not bank settlement. Historical local artifacts include dirty source state and missing telemetry in some blocks; short stability windows say little about multi-hour behavior. P2 raw data is absent locally, so VM scaling remains a secondary-source discussion.
 
-Current integration is additionally blocked by mock drift. Even a repaired passing run on model-created schema would not establish a correct upgrade migration path. The executed checks are useful evidence with explicit limits rather than production-readiness certification.
+The integration suite initializes schema from models; upgrades from older databases require separate migration verification. Longer workload evaluation, backup recovery and independent security assessment remain further work.
 
 \FloatBarrier
 \section{Future work}\label{sec:conclusion-future}
@@ -46,7 +63,7 @@ Current integration is additionally blocked by mock drift. Even a repaired passi
 \FloatBarrier
 \subsection{Strengthen verification and consistency}\label{sec:verification-roadmap}
 
-The first priority is restoring the financial integration contract, retaining failure scenarios and rerunning a frozen revision. Next, administrative allotment reduction should account for both booked and held quantities, with races against checkout, expiry and conversion. Stronger inventory conclusions should follow actual tests and fresh results.
+The next priority is to align administrative capacity reduction with booked and held quantities, adding races against checkout, expiry and conversion. The passing integration suite should become a CI gate to preserve verification when module interfaces change.
 
 Financial verification should extend to concurrent refund and payout liabilities, overlapping generation, lost transfer responses, provider reversals and stale processing. Verification should remain independent from the service producing the effect and compare SQL, journal and ledger. Environment, image, fixture and artifact hashes should be captured at execution time instead of reconstructed afterward.
 

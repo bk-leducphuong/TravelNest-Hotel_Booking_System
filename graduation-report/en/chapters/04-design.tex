@@ -44,9 +44,14 @@ Repository & Queries, locks and guarded mutations & Dropping the caller transact
 Table~\ref{tab:components} shows why transaction propagation is an architectural contract. An inventory function that is correct inside its surrounding transaction can still leave partial allocation when a caller accidentally opens another transaction. Call-path review and failures between steps must accompany individual query review.
 
 \FloatBarrier
-\section{Data design}\label{sec:data-design}
+\section{Detailed design}\label{sec:data-design}
 
 \FloatBarrier
+
+\FloatBarrier\subsection{\Bi{Các lớp mô hình trọng tâm}{Core model classes}}\label{sec:core-models}
+\Bi{Bốn lớp mô hình Sequelize trong Hình~\ref{fig:core-models} phân chia trách nhiệm theo vòng đời. Hold giới hạn thời gian giữ; Booking lưu ý định và điều khoản; Transaction liên kết khoản thu; Refund biểu diễn nghĩa vụ hoàn có thể xử lý lại. Các thao tác nghiệp vụ đặt tại service CommonJS thay vì phương thức trên model: giữ phòng điều phối cập nhật tồn, chuyển đổi tạo booking, còn hủy phối hợp nghĩa vụ hoàn và sổ cái. Các sơ đồ tuần tự ở Mục~\ref{sec:checkout-design} và Chương~\ref{ch:contributions} mô tả sự phối hợp đó.}{The four Sequelize model classes in Figure~\ref{fig:core-models} divide responsibility by lifecycle. Hold bounds temporary allocation, Booking retains intent and accepted terms, Transaction links the payment, and Refund represents a recoverable obligation. Business operations reside in CommonJS services rather than model methods: holds coordinate inventory updates, conversion creates bookings, and cancellation coordinates refunds and the ledger. Sequence diagrams in Section~\ref{sec:checkout-design} and Chapter~\ref{ch:contributions} show these collaborations.} \cite{repo-schema}.
+\begin{figure}[htbp]\centering\input{shared/diagrams/core-models}\caption{\Bi{Các lớp mô hình trong vòng đời đặt phòng và hoàn tiền}{Model classes in the booking and refund lifecycle}}\label{fig:core-models}\end{figure}
+
 \subsection{Identity, roles and hotel membership}\label{sec:identity-data}
 
 The identity group associates users with hotels through hotel membership rows, each carrying a role for that hotel. Roles connect to permissions through a join table. In Figure~\ref{fig:erd-identity}, arrows point from a child table to its referenced parent. FK denotes a reference rather than asserting that every key is mandatory or unique \cite{repo-schema}.
@@ -130,10 +135,10 @@ ledger\_entries & Unique line idempotency; indexed group key & Replayable postin
 \end{table}
 
 \FloatBarrier
-\section{Main workflow implementation}\label{sec:main-workflows}
+\subsection{Main workflow implementation}\label{sec:main-workflows}
 
 \FloatBarrier
-\subsection{Authentication and hotel-scoped authorization}\label{sec:authentication}
+\paragraph{Authentication and hotel-scoped authorization}\label{sec:authentication}
 
 Authentication extracts a bearer token, verifies the JWT and resolves the local user. Permission middleware then determines hotel context and permitted action. For a payout accessed only by identifier, resource-to-hotel checking closes the gap between permission to read payouts and permission to read that particular payout. Figure~\ref{fig:auth} separates external identity from local authority \cite{repo-auth}.
 
@@ -144,14 +149,14 @@ Authentication extracts a bearer token, verifies the JWT and resolves the local 
 Issuer, audience and expiry requirements must match the running configuration. Verification code alone does not establish correct production configuration. Likewise, browser-origin controls do not replace server authorization; a direct HTTP client is not constrained by browser CORS enforcement.
 
 \FloatBarrier
-\subsection{Search, eligibility and ranking}\label{sec:search-design}
+\paragraph{Search, eligibility and ranking}\label{sec:search-design}
 
 Search has two logical stages: candidate retrieval from snapshots and batched offer calculation from nightly inventory. Offer selection uses promotion-adjusted prices compatible with filters; personal promotion codes do not alter shared search results. Pagination follows eligibility and ranking, keeping displayed prices tied to the requested stay \cite{repo-search,repo-ranking}.
 
 Relevance combines adjusted quality, popularity and distance when a geographic anchor exists. With mean rating $R$, review count $v$, candidate-set mean $C$ and prior strength $m$, quality is $Q=(vR+mC)/(v+m)$. The implementation uses $m=20$ and a ten-point rating scale. Quality/popularity/distance weights are $0.60/0.25/0.15$; distance weight is redistributed without an anchor. A hotel-name tier adds priority and hotel identity provides stable tie-breaking. This is a deterministic heuristic rather than learned personalization \cite{repo-ranking}.
 
 \FloatBarrier
-\subsection{Holds and booking lifecycle}\label{sec:checkout-design}
+\paragraph{Holds and booking lifecycle}\label{sec:checkout-design}
 
 Figure~\ref{fig:hold-seq} places the inventory decision inside the transaction. Preliminary price and availability checks precede the guarded mutation; a hold response follows commit. Figure~\ref{fig:hold-states} distinguishes expiry, release and conversion as endings of an active hold. Completed on a hold does not mean that the stay has finished \cite{repo-holds}.
 
@@ -170,33 +175,24 @@ Bookings have separate states for pending payment, confirmation, check-in and co
 \caption{Projection of the common booking lifecycle}\label{fig:booking-states}\end{figure}
 
 \FloatBarrier
-\subsection{Payment, cancellation and settlement}\label{sec:financial-design}
+\paragraph{Payment, cancellation and settlement}\label{sec:financial-design}
 
 Cancellation separates a local decision from refund work. The decision transaction records accepted quote context, changes the booking, releases inventory, creates an obligation where required and records events. A worker performs the external effect afterward. This keeps provider network delay outside the local lock window and establishes a recoverable checkpoint \cite{repo-booking-rules,repo-refund}.
 
 Owner settlement selects eligible bookings without blocking open refund obligations. Processing locks the balance and payout before requesting a transfer. If the remote outcome is uncertain, operation identity and metadata support reconciliation. Chapter~\ref{ch:contributions} examines locking, reservations and accounting in detail rather than repeating that argument here.
 
 \FloatBarrier
-\subsection{Notifications, messaging, media and analytics}\label{sec:support-workflows}
+\paragraph{Notifications, messaging, media and analytics}\label{sec:support-workflows}
 
 Notifications turn business events into recipient records and channel deliveries. A selected template version and payload allow retries of the same content instead of reconstructing it from changed data. Messaging persists messages before emitting hints; client identity and conversation order support repeated-send handling and rereads. Media uses separate processing work, distinguishing original objects from ready variants.
 
 Analytics supports trending and statistics without constituting an active Go service in the current design. The Node modules include ingestion and purge work in the worker. Analytics and media are supporting features, but their resource usage can still affect browsing load. The analytics write-path version therefore belongs in experimental provenance \cite{repo-async,repo-architecture}.
 
 \FloatBarrier
-\subsection{Interface organization and business interaction}\label{sec:interfaces}
-
-Figure~\ref{fig:guest-ui} captures the local guest home page on 14 December 2026 with seeded data. The search region exposes destination, dates and quantity; cards show price, rating and available imagery. Missing-image states in some seed records are preserved instead of being replaced by fabricated pictures. The screenshot illustrates layout rather than proving a completed booking.
-
-\begin{figure}[htbp]\centering\includegraphics[width=\textwidth]{shared/figures/guest-home.png}\caption{Local guest interface with seeded data}\label{fig:guest-ui}\end{figure}
-
-The property channel organizes work around the selected hotel, while the platform console focuses on global management. Frontend state supports navigation; after financial or inventory operations, the interface must read authoritative API results. Cancellation should display the cancelled booking separately from refund progress, avoiding an implication that funds have returned immediately after a successful response.
+\subsection{Consistency across supporting domains}\label{sec:cross-domain-consistency}
 
 \FloatBarrier
-\section{Consistency across supporting domains}\label{sec:cross-domain-consistency}
-
-\FloatBarrier
-\subsection{Pricing, promotions and usage limits}\label{sec:promotion-design}
+\paragraph{Pricing, promotions and usage limits}\label{sec:promotion-design}
 
 Promotions have their own lifecycle but participate in the booking transaction. Reservation locks the promotion and then user-usage row, checks state and version, and compares reserved plus redeemed usage with global and per-user limits. It then creates a booking-linked redemption. Figure~\ref{fig:promotion} shows this boundary; an earlier displayed discount does not establish ownership of remaining usage \cite{repo-promotion}.
 
@@ -207,7 +203,7 @@ Pricing separates subtotal, discount, tax, service fee and platform commission. 
 \caption{Promotion limits inside the booking transaction}\label{fig:promotion}\end{figure}
 
 \FloatBarrier
-\subsection{From committed event to notification}\label{sec:notification-design}
+\paragraph{From committed event to notification}\label{sec:notification-design}
 
 Notification is more than an email call after a controller. A transactionally recorded event is claimed by a worker, converted to recipient records and assigned channel deliveries. Each layer carries state and identity for recovery. Figure~\ref{fig:notification} separates event, recipient record, delivery and socket hint \cite{repo-async}.
 
@@ -218,9 +214,9 @@ A temporary email failure must not create another in-app notification for the sa
 \caption{Notification durability layers and realtime hints}\label{fig:notification}\end{figure}
 
 \FloatBarrier
-\subsection{Media, entity authority and variants}\label{sec:media-design}
+\paragraph{Media, entity authority and variants}\label{sec:media-design}
 
-Media stores objects through a MinIO/R2/S3-compatible adapter while images and image variants remain SQL records. Entity images, avatars, onboarding photos and attachments use different processing profiles within a shared storage boundary. Figure~\ref{fig:media} illustrates handoff states; successful upload does not establish that every variant is ready \cite{repo-media}.
+A storage adapter writes objects to MinIO, R2 or another S3-compatible service; images and variants remain SQL records. Entity images, avatars, onboarding photos and attachments use different processing profiles within a shared storage boundary. Figure~\ref{fig:media} illustrates handoff states; successful upload does not establish that every variant is ready \cite{repo-media}.
 
 Conversation attachments require conversation authority before granting a URL. Avatars belong to users, while hotel imagery requires entity administration; shared middleware must retain this context instead of merely checking sign-in. Objects and SQL do not share one transaction, motivating reconciliation work or cleanup-capable states after partial failure.
 
@@ -229,17 +225,17 @@ Conversation attachments require conversation authority before granting a URL. A
 \caption{Object storage and media processing}\label{fig:media}\end{figure}
 
 \FloatBarrier
-\subsection{Analytics and write-path effects}\label{sec:analytics-design}
+\paragraph{Analytics and write-path effects}\label{sec:analytics-design}
 
 The current analytics module retains search logs and hotel views in MySQL with ingestion buffering and worker support. Its public interface records events, reads trending and stops the ingestion buffer during shutdown. Analytics can share pool or database resources with search, so logging is not resource-free merely because it does not decide a booking \cite{repo-async}.
 
 The VM report motivates keeping the write path constant when comparing CPU or replicas. Rebuilding an image while changing event publication, synchronous insertion or batching no longer isolates resource allocation. Supporting work also needs overload policy: what can be delayed, what must be retained and which indicator exposes stalled buffering. This report describes the mechanism without inferring loss-free ingestion under every shutdown.
 
 \FloatBarrier
-\section{Presentation state and interface contracts}\label{sec:presentation-design}
+\subsection{Presentation state and interface contracts}\label{sec:presentation-design}
 
 \FloatBarrier
-\subsection{Presentation layers and API services}\label{sec:frontend-layers}
+\paragraph{Presentation layers and API services}\label{sec:frontend-layers}
 
 The guest application organizes pages through routing, components by feature, Vuex by domain and API access through services. The Nuxt channels use file-based pages, composables and typed API clients. This layering lets a page express user state without duplicating bearer-token attachment and error interpretation at every button. Figure~\ref{fig:frontend} shows the shared data direction rather than asserting identical state libraries across all applications \cite{repo-frontends}.
 
@@ -252,7 +248,7 @@ The guest HTTP service normalizes the API v1 prefix, attaches tokens in an inter
 The platform finance client represents totals by currency and carries a stale flag for overview snapshots. The interface can thus indicate old data instead of implying live totals. TypeScript supports the code-level client contract; a server response nevertheless remains external input \cite{repo-frontends}.
 
 \FloatBarrier
-\subsection{State ownership}\label{sec:state-ownership}
+\paragraph{State ownership}\label{sec:state-ownership}
 
 Table~\ref{tab:state-ownership} distinguishes browser-managed interaction from server-authoritative decisions. The browser can retain checkout step, filters and in-progress input; it cannot decide that a hold remains valid or a refund has settled. After closing and reopening a tab, booking and refund state must be recovered through authorized API reads rather than a local completion flag.
 
@@ -271,16 +267,103 @@ Unread count & Recipient records & Refresh after reconnect/tab changes\\
 \end{table}
 
 \FloatBarrier
-\subsection{Conflicts, errors and localization}\label{sec:interaction-errors}
+\paragraph{Conflicts, errors and localization}\label{sec:interaction-errors}
 
 A 409 can be an expected business outcome, such as stock acquired by another guest or a changed price. The interface needs an actionable next step: select another room, inspect a fresh quote or wait for active processing. Treating every conflict as a generic server error encourages repeated attempts and extra load without resolving intent.
 
 Business state is presented in the user's language while technical codes remain stable for processing. English and Vietnamese must agree on conditions, amounts and uncertainty rather than merely translate button labels. Deep usability assessment still requires user tasks; frontend unit results primarily confirm display decisions and service contracts in exercised cases.
 
 \FloatBarrier
+\section{Application implementation}\label{sec:implementation}
+\input{shared/implementation}
+\subsection{Main application screens}\label{sec:interfaces}
+The following screens were captured from the three locally running applications on 15 December 2026 using fixture data and test accounts. Each report uses its corresponding interface language; hotel and transaction content is illustrative.
+
+\begin{figure}[htbp]\centering
+\begin{minipage}{\textwidth}\normalsize Guests enter destination, stay dates and party size before viewing eligible offers.\end{minipage}\par\smallskip
+\includegraphics[width=\textwidth]{shared/figures/en/guest-search-form.png}
+\caption{Guest search form}\label{fig:guest-ui}\end{figure}
+\FloatBarrier
+
+\begin{figure}[htbp]\centering
+\begin{minipage}{\textwidth}\normalsize Room types show prices and selectable quantities. Search criteria remain in the same navigation session before hold creation.\end{minipage}\par\smallskip
+\includegraphics[width=\textwidth,height=.60\textheight,keepaspectratio]{shared/figures/en/guest-rooms.png}
+\caption{Room selection and stay terms}\label{fig:guest-rooms}\end{figure}
+\FloatBarrier
+
+\begin{figure}[htbp]\centering
+\begin{minipage}{\textwidth}\normalsize Checkout displays contact details, the hold-based quote and policy. The screenshot precedes confirmation and uses a local fixture account.\end{minipage}\par\smallskip
+\includegraphics[width=\textwidth]{shared/figures/en/guest-checkout.png}
+\caption{Guest details and checkout quote}\label{fig:guest-checkout}\end{figure}
+\FloatBarrier
+
+\begin{figure}[htbp]\centering
+\begin{minipage}{\textwidth}\normalsize The non-refundable example shows a zero refund, cancellation fee and acknowledgment requirement. Viewing a quote is separate from submitting cancellation.\end{minipage}\par\smallskip
+\includegraphics[width=\textwidth]{shared/figures/en/guest-cancellation.png}
+\caption{Cancellation quote under accepted terms}\label{fig:guest-cancellation}\end{figure}
+\FloatBarrier
+
+\begin{figure}[htbp]\centering
+\begin{minipage}{\textwidth}\normalsize Property administrators select room types and dates, then apply permitted changes to price, capacity or sale state.\end{minipage}\par\smallskip
+\includegraphics[width=\textwidth]{shared/figures/en/property-inventory.png}
+\caption{Room-type inventory calendar}\label{fig:property-inventory}\end{figure}
+\FloatBarrier
+
+\begin{figure}[htbp]\centering
+\begin{minipage}{\textwidth}\normalsize The settlement interface provides filters and states. The fixture account has no settlement records at capture time; generation is independently verified by integration cases TC-19 and TC-20.\end{minipage}\par\smallskip
+\includegraphics[width=\textwidth]{shared/figures/en/property-payouts.png}
+\caption{Owner settlement directory}\label{fig:property-payouts}\end{figure}
+\FloatBarrier
+
+\begin{figure}[htbp]\centering
+\begin{minipage}{\textwidth}\normalsize The platform console supports cross-property inspection, distinct from the single-hotel scope of property administration. The screenshot uses seeded data.\end{minipage}\par\smallskip
+\includegraphics[width=\textwidth]{shared/figures/en/platform-hotels.png}
+\caption{Platform hotel directory}\label{fig:platform-hotels}\end{figure}
+\FloatBarrier
+
+\section{Testing and functional evaluation}\label{sec:functional-evaluation}
+
+\FloatBarrier
+\subsection{Test strategy and environment}\label{sec:test-strategy}
+
+\Bi{Kiểm thử sử dụng Jest cho backend và Vitest cho ba giao diện. Lần chạy tích hợp dùng Testcontainers tạo MySQL 8 và Redis 7 riêng, khởi tạo lược đồ từ model rồi đóng container khi hoàn tất. Các bộ đơn vị được ghi nhận theo ngày thực thi; backend và tích hợp được chạy lại ngày 15/12/2026.}{Testing uses Jest for the backend and Vitest for the three interfaces. Integration uses Testcontainers to create separate MySQL 8 and Redis 7 instances, initialize the model schema and stop containers afterward. Unit results retain their execution dates; backend units and integration were rerun on 15 December 2026.} \cite{repo-ci,report-current-tests}.
+
+\input{shared/experimental-data/generated/current-tests}
+
+\FloatBarrier
+\subsection{Results and findings}\label{sec:test-findings}
+
+\Bi{Backend đạt \BackendPassed{} ca đơn vị và còn \BackendSkipped{} ca bỏ qua. Các bộ đơn vị khách, quản trị cơ sở và nền tảng lần lượt đạt \GuestPassed{}, \AdminPassed{} và \SuperadminPassed{} ca. Bộ tích hợp đạt toàn bộ \IntegrationPassed{} ca trong 14 suite, không có ca lỗi. Các kiểm tra sử dụng giao dịch và khóa MySQL thật cho những tình huống tranh chấp, hoàn tác và phục hồi.}{The backend passed \BackendPassed{} unit cases with \BackendSkipped{} skipped. Guest, property and platform unit suites passed \GuestPassed{}, \AdminPassed{} and \SuperadminPassed{} cases. Integration passed all \IntegrationPassed{} cases across 14 suites with no failures. The integration scenarios exercise real MySQL transactions and locks for contention, rollback and recovery.} \cite{repo-ci,report-current-tests}.
+
+\input{shared/functional-cases}
+\FloatBarrier
+\subsection{Coverage limits and CI gates}\label{sec:coverage-limits}
+
+Current CI makes unit execution a blocking image-publication step. Coverage remains advisory and integration execution is commented out. Configured coverage thresholds apply only to collected paths; they cannot establish whole-backend coverage without executing and interpreting the corresponding report \cite{repo-ci}.
+
+The current architecture check passed while permitting recorded size debt. Administrative inventory inspection also found a capacity-reduction check against booked quantity without the full booked-plus-held quantity. These produce actionable limits: maintain integration execution and align allocation conditions across write paths. Historical inventory and finance results are assessed separately in the next chapter rather than merged into current counts.
+
+The design organizes workflows around explicit state and transaction boundaries. Current evaluation confirms unit decisions and the exercised integration interactions while exposing a concrete verification gap. Quality conclusions must therefore connect each mechanism to its evidence type rather than assign one passing label to the entire system.
+
 \section{Deployment and operations}\label{sec:operations}
 
 \FloatBarrier
+
+\FloatBarrier\subsection{\Bi{Môi trường và địa chỉ triển khai}{Deployment environment and addresses}}\label{sec:deployment-environment}
+\Bi{Hồ sơ triển khai của dự án chọn máy chủ Hetzner CAX21, Ubuntu 24.04, kiến trúc ARM64, 4 vCPU, RAM 8 GB và NVMe 80 GB. k3s quản lý các workload; Cloudflare Tunnel cung cấp đường vào ứng dụng, còn đối tượng ảnh dùng R2. Bảng dưới trình bày địa chỉ được cấu hình trong repository.}{The deployment record selects a Hetzner CAX21 server running Ubuntu 24.04 on ARM64, with 4 vCPU, 8 GB RAM and 80 GB NVMe. k3s manages workloads, Cloudflare Tunnel supplies ingress, and R2 serves image objects. The table lists addresses configured in the repository.} \cite{repo-deployment}.
+\begin{table}[htbp]\centering\small\caption{\Bi{Địa chỉ theo cấu hình triển khai}{Configured deployment addresses}}\label{tab:deployment-addresses}\begin{tabular}{L{.30\textwidth}L{.58\textwidth}}\toprule \Bi{Thành phần}{Component} & \Bi{Tên miền}{Domain}\\\midrule
+\Bi{Khách}{Guest} & \url{https://trestay.com}\\
+\Bi{API}{API} & \url{https://api.trestay.com}\\
+\Bi{Quản trị cơ sở}{Property admin} & \url{https://admin.trestay.com}\\
+\Bi{Quản trị nền tảng}{Platform admin} & \url{https://superadmin.trestay.com}\\
+\Bi{Định danh}{Identity} & \url{https://keycloak.trestay.com}\\
+\Bi{Ảnh}{Images} & \url{https://media.trestay.com}\\
+\Bi{GitOps}{GitOps} & \url{https://argocd.trestay.com}\\
+\bottomrule\end{tabular}\end{table}
+\Bi{Chuỗi CI/CD bắt đầu từ kiểm thử đơn vị, dựng và xuất bản ảnh; bước cập nhật thẻ ảnh thay đổi manifest trong Git. Argo CD đọc trạng thái mong muốn và đồng bộ workload, sau đó probe quyết định khả năng nhận lưu lượng. Cấu hình và khóa bí mật được tách riêng; thao tác quay lại dùng phiên bản ảnh và cấu hình trước đó để giữ lịch sử thay đổi.}{CI/CD begins with unit checks, image build and publication; an image-tag update changes the Git manifest. Argo CD reconciles desired state and probes determine traffic readiness. Configuration and secrets remain separate; rollback uses a prior image and configuration version to retain a reviewable history.}
+
+\Bi{Kiểm tra trực tiếp cho báo cáo được thực hiện ở môi trường cục bộ: ba ứng dụng tải được, quản trị cơ sở và nền tảng đăng nhập qua Keycloak, trang tồn phòng đọc được dữ liệu và bộ tích hợp MySQL/Redis đạt 92 ca. Các ảnh giao diện minh họa kết quả đó. Thông số máy chủ và tên miền ở trên là dữ liệu cấu hình; trạng thái vận hành của cụm sản xuất nằm ngoài lần kiểm tra này.}{Direct checks for this report use the local environment: all three applications load, property and platform administration authenticate through Keycloak, the inventory screen reads data, and isolated MySQL/Redis integration passes 92 cases. Interface figures illustrate those observations. Server specifications and domains above are configuration records; production cluster health is outside this check.}
+
 \subsection{Deployment configuration and GitOps}\label{sec:gitops}
 
 Figure~\ref{fig:operations} depicts desired deployment from manifests: source is checked and built into images, and Argo CD reconciles Git configuration into k3s. Ingress passes through Cloudflare/tunnel and application services. This is source-configuration evidence rather than a live production health observation \cite{repo-deployment,repo-ci}.
@@ -301,29 +384,5 @@ API and workers expose HTTP, queue and related resource metrics. HTTP errors alo
 Useful availability indicators include quantities and hold age; financial indicators include unknown/needs-attention obligations and stale processing payouts; performance indicators include endpoint p95, pool waiters and query duration. Logs explain individual cases while metric time series explain workload windows. Neither replaces the other.
 
 \FloatBarrier
-\section{Testing and functional evaluation}\label{sec:functional-evaluation}
 
-\FloatBarrier
-\subsection{Test strategy and environment}\label{sec:test-strategy}
-
-Four unit suites were executed for this report at source revision dcd6d1a0f057 using Node 24.18.0 and Yarn 4.13.0. Jest isolates backend behavior through mocks; Vitest runs the three frontend unit suites. Integration uses Testcontainers to create separate MySQL 8 and Redis 7 instances, initializes schema from models and stops containers afterward. No production database or new load experiment was used \cite{repo-ci,report-current-tests}.
-
-Model-based initialization checks interaction on that schema rather than the complete migration path from an older database. Browser journeys and external-provider behavior also differ from the executed suite scope. Table~\ref{tab:current-tests} therefore separates results by layer.
-
-\input{shared/experimental-data/generated/current-tests}
-
-\FloatBarrier
-\subsection{Results and findings}\label{sec:test-findings}
-
-All four unit suites passed; the backend retains two skipped tests. Integration had thirteen passing suites and one failing suite, with seventy-three passing and sixteen failing tests. Every failure is in cancellation-refunds: its inventory mock exposes releaseRooms but omits the after-commit availability publisher now called by cancellation. The real module exports that function. This is a test-double contract mismatch, without evidence that production lacks the function.
-
-The failure occurs before many scenarios reach their intended assertions, so they do not have valid current integration outcomes. The failed result is retained; unit results and historical runs do not relabel the current suite. The remediation is to update the mock to the public interface, preserve real persistence behavior and rerun the suite on an isolated schema \cite{repo-ci,report-current-tests}.
-
-\FloatBarrier
-\subsection{Coverage limits and CI gates}\label{sec:coverage-limits}
-
-Current CI makes unit execution a blocking image-publication step. Coverage remains advisory and integration execution is commented out. This differs from the older planning review because the source changed. Configured coverage thresholds apply only to collected paths; they cannot establish whole-backend coverage without executing and interpreting the corresponding report \cite{repo-ci}.
-
-The current architecture check passed while permitting recorded size debt. Administrative inventory inspection also found a capacity-reduction check against booked quantity without the full booked-plus-held quantity. These produce actionable limits: repair integration-double drift and align allocation conditions across write paths. Historical inventory and finance results are assessed separately in the next chapter rather than merged into current counts.
-
-The design organizes workflows around explicit state and transaction boundaries. Current evaluation confirms unit decisions and part of integration while exposing a concrete verification gap. Quality conclusions must therefore connect each mechanism to its evidence type rather than assign one passing label to the entire system.
+\Bi{Thiết kế và triển khai đã cụ thể hóa các yêu cầu thành cấu trúc dữ liệu, luồng xử lý và giao diện. Chương sau phân tích sâu ba cơ chế bảo toàn dữ liệu và kết quả đánh giá tải, từ đó làm rõ đóng góp kỹ thuật của đồ án.}{The design and implementation translate requirements into data structures, workflows and interfaces. The next chapter analyses the data-preservation mechanisms and workload results that constitute the project’s technical contributions.}

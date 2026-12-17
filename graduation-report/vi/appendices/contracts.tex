@@ -49,8 +49,8 @@ Bảng~\ref{tab:api-contracts} phân biệt tạo đối tượng, kiểm tra k�
 
 Bảng~\ref{tab:booking-transitions} được lấy từ bảng quy tắc quản trị. Worker hết hạn và xử lý thanh toán có đường riêng, do đó không ghép mọi chuyển trạng thái của chúng vào quyền chỉnh sửa trạng thái của nhân viên \cite{repo-booking-rules}.
 
-\begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Bảng chuyển trạng thái quản trị}\label{tab:booking-transitions}
+\par\medskip\noindent\begin{minipage}{\textwidth}\centering\small\setstretch{1.15}\captionsetup{hypcap=false}
+\captionof{table}{Bảng chuyển trạng thái quản trị}\label{tab:booking-transitions}
 \begin{tabular}{L{0.31\textwidth}L{0.57\textwidth}}
 \toprule Từ trạng thái & Đến trạng thái\\\midrule
 pending & confirmed, cancelled\\
@@ -63,6 +63,6 @@ cancelled & Không chuyển tiếp\\
 expired & Không chuyển tiếp\\
 no\_show & Không chuyển tiếp\\
 \bottomrule\end{tabular}
-\end{table}
+\end{minipage}\par\medskip
 
 Một chuyển trạng thái hợp lệ ở bảng quy tắc vẫn chưa đủ cho toàn bộ ca sử dụng: handler cần cập nhật tồn, nghĩa vụ, thời điểm và sự kiện tương ứng. Terminal có nghĩa không có chuyển tiếp trong bảng quản trị, không có nghĩa dữ liệu tài chính liên quan không còn thay đổi sau đó.

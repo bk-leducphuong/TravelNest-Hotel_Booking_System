@@ -7,3 +7,10 @@ ledger,sổ cái,ledger
 monolith,đơn khối mô-đun,modular monolith
 transfer,chuyển tiền sang tài khoản kết nối,connected-account transfer
 bank-payout,chi trả về tài khoản ngân hàng,bank payout
+booking,đơn đặt phòng,booking
+payout,khoản chi trả chủ cơ sở,owner settlement
+webhook,thông báo HTTP từ nhà cung cấp,webhook
+snapshot,bản chụp dữ liệu,snapshot
+worker,tiến trình thực thi nền,worker
+fixture,dữ liệu và điều kiện kiểm thử,fixture
+mock,đối tượng thay thế phụ thuộc,mock

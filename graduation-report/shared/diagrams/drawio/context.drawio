@@ -1,0 +1,193 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device" compressed="false" data-conversion-date="2026-12-17">
+  <diagram id="context-vi" name="Tiếng Việt">
+    <mxGraphModel dx="1200" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1800" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="g" value="Khách" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="40.0" y="80.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="a" value="Quản trị cơ sở" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="400.0" y="80.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="s" value="Quản trị nền tảng" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="760.0" y="80.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="ui" value="Vue/Vite" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="40.0" y="240.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="au" value="Nuxt quản trị" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="400.0" y="240.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="su" value="Nuxt nền tảng" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="760.0" y="240.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="API Express / Socket.IO" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="400.0" y="416.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="id" value="Keycloak" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;dashed=1;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="40.0" y="416.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="pay" value="Stripe" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;dashed=1;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="760.0" y="416.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="MySQL" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;shape=cylinder3;size=14;boundedLbl=1;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="40.0" y="608.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="w" value="Worker BullMQ" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="400.0" y="608.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="red" value="Redis" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;shape=cylinder3;size=14;boundedLbl=1;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="760.0" y="608.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="Lưu trữ tương thích S3" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;shape=cylinder3;size=14;boundedLbl=1;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="760.0" y="800.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-0" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="g" target="ui">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-1" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="a" target="au">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-2" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s" target="su">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-3" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ui" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-4" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="au" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-5" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="su" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-6" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="id" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-7" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="api" target="pay">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-8" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="api" target="db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-9" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;startArrow=block;startFill=1;startSize=9;" edge="1" parent="1" source="w" target="red">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-10" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="w" target="db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-11" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="api" target="red">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-12" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="s3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="716.0" y="526.0" />
+              <mxPoint x="1092.0" y="526.0" />
+              <mxPoint x="1092.0" y="838.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-13" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="w" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="context-en" name="English">
+    <mxGraphModel dx="1200" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1800" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="g" value="Guest" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="40.0" y="80.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="a" value="Property staff" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="400.0" y="80.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="s" value="Platform staff" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="760.0" y="80.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="ui" value="Vue/Vite" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="40.0" y="240.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="au" value="Nuxt admin" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="400.0" y="240.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="su" value="Nuxt platform" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="760.0" y="240.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="Express / Socket.IO API" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="400.0" y="416.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="id" value="Keycloak" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;dashed=1;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="40.0" y="416.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="pay" value="Stripe" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;dashed=1;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="760.0" y="416.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="MySQL" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;shape=cylinder3;size=14;boundedLbl=1;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="40.0" y="608.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="w" value="BullMQ worker" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;rounded=1;arcSize=10;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="400.0" y="608.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="red" value="Redis" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;shape=cylinder3;size=14;boundedLbl=1;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="760.0" y="608.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="S3-compatible storage" style="html=1;whiteSpace=wrap;fontFamily=TeX Gyre Termes;fontSize=22;fontColor=#111111;strokeColor=#333333;strokeWidth=1.3;fillColor=#f5f5f5;shape=cylinder3;size=14;boundedLbl=1;" vertex="1" parent="1" data-role="node">
+          <mxGeometry x="760.0" y="800.0" width="280" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-0" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="g" target="ui">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-1" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="a" target="au">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-2" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="s" target="su">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-3" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="ui" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-4" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="au" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-5" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="su" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-6" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="id" target="api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-7" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="api" target="pay">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-8" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="api" target="db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-9" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;startArrow=block;startFill=1;startSize=9;" edge="1" parent="1" source="w" target="red">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-10" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="w" target="db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-11" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="api" target="red">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-12" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;exitX=1;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="api" target="s3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="716.0" y="526.0" />
+              <mxPoint x="1092.0" y="526.0" />
+              <mxPoint x="1092.0" y="838.0" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="edge-13" value="" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="w" target="s3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

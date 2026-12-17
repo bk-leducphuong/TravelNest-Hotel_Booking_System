@@ -1,0 +1,85 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device" compressed="false" data-conversion-date="2026-12-17">
+  <diagram id="payout-sequence-vi" name="Tiếng Việt">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p0" value="Quản trị" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="150" height="889.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" value="Chi trả" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="280" y="40" width="150" height="889.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" value="MySQL" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="520" y="40" width="150" height="889.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" value="Stripe Connect" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="760" y="40" width="150" height="889.0" as="geometry" />
+        </mxCell>
+        <mxCell id="m0" value="Lập khoản đủ điều kiện" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.167582;entryX=0.5;entryY=0.167582;labelWidth=230;" edge="1" parent="1" source="p0" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="Khóa số dư; phân bổ&lt;br&gt;booking" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.280084;entryX=0.5;entryY=0.280084;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m2" value="Xử lý khoản chi trả" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.392586;entryX=0.5;entryY=0.392586;labelWidth=230;" edge="1" parent="1" source="p0" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m3" value="Nhận xử lý; khóa tiền" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.505088;entryX=0.5;entryY=0.505088;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m4" value="Chuyển với khóa ổn định" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.617589;entryX=0.5;entryY=0.617589;labelWidth=460;" edge="1" parent="1" source="p1" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m5" value="Kết quả hoặc chưa xác định" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.729996;entryX=0.5;entryY=0.729996;labelWidth=460;" edge="1" parent="1" source="p3" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m6" value="Đối soát và ghi sổ" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.842498;entryX=0.5;entryY=0.842498;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="payout-sequence-en" name="English">
+    <mxGraphModel dx="800" dy="600" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p0" value="Admin" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="150" height="889.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" value="Payout" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="280" y="40" width="150" height="889.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" value="MySQL" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="520" y="40" width="150" height="889.0" as="geometry" />
+        </mxCell>
+        <mxCell id="p3" value="Stripe Connect" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+          <mxGeometry x="760" y="40" width="150" height="889.0" as="geometry" />
+        </mxCell>
+        <mxCell id="m0" value="Generate eligible&lt;br&gt;payout" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.167582;entryX=0.5;entryY=0.167582;labelWidth=230;" edge="1" parent="1" source="p0" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m1" value="Lock balance; allocate&lt;br&gt;bookings" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.280084;entryX=0.5;entryY=0.280084;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m2" value="Process payout" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.392586;entryX=0.5;entryY=0.392586;labelWidth=230;" edge="1" parent="1" source="p0" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m3" value="Claim; reserve funds" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.505088;entryX=0.5;entryY=0.505088;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m4" value="Transfer with stable key" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.617589;entryX=0.5;entryY=0.617589;labelWidth=460;" edge="1" parent="1" source="p1" target="p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m5" value="Result or uncertainty" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.729996;entryX=0.5;entryY=0.729996;labelWidth=460;" edge="1" parent="1" source="p3" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="m6" value="Reconcile and post&lt;br&gt;ledger" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.842498;entryX=0.5;entryY=0.842498;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

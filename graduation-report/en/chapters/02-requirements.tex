@@ -53,6 +53,102 @@ Stripe & Payment, refund and connected-account transfer & Correlated provider ob
 Table~\ref{tab:actors} makes explicit that a user can have different authority at different hotels. Resource access must therefore consider both request context and the accessed record. Possession of a valid identifier does not grant authority. Appendix~\ref{app:contracts} summarizes representative access contracts at operation level.
 
 \FloatBarrier
+
+\FloatBarrier\subsection{\Bi{Biểu đồ ca sử dụng tổng quan}{Overall use-case diagram}}\label{sec:usecase-overall}
+\Bi{Ba nhóm tác nhân có phạm vi quyền khác nhau. Khách theo dõi đặt phòng của mình; quản trị cơ sở xử lý tài nguyên khách sạn; quản trị nền tảng giám sát dữ liệu toàn hệ thống.}{The three actor groups have distinct scopes. Guests track their own reservations, property administrators manage hotel resources, and platform administrators inspect system-wide data.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-overall}
+\caption{\Bi{Biểu đồ ca sử dụng tổng quan}{Overall use-case diagram}}\label{fig:usecase-overall}\end{figure}
+
+\FloatBarrier\subsection{\Bi{Phân rã ca sử dụng đặt phòng}{Booking use-case breakdown}}\label{sec:usecase-booking}
+\Bi{Đặt phòng được phân rã theo chuỗi quyết định của khách: tìm đề nghị hợp lệ, chấp nhận giá và điều khoản, giữ phòng rồi xác nhận hình thức thanh toán.}{Booking follows the guest’s decisions: find an eligible offer, accept pricing and terms, hold rooms, then confirm the payment arrangement.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-booking}
+\caption{\Bi{Phân rã ca sử dụng đặt phòng}{Booking use-case breakdown}}\label{fig:usecase-booking}\end{figure}
+
+\FloatBarrier\subsection{\Bi{Phân rã ca sử dụng hủy và hoàn tiền}{Cancellation and refund breakdown}}\label{sec:usecase-refund}
+\Bi{Luồng hủy bắt đầu bằng báo giá theo điều khoản đã chụp. Khách xác nhận quyết định, còn nhân viên theo dõi ngoại lệ và kết quả đối soát.}{Cancellation starts with a quote from captured terms. The guest confirms the decision, while staff track exceptions and reconciliation outcomes.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-refund}
+\caption{\Bi{Phân rã ca sử dụng hủy và hoàn tiền}{Cancellation and refund breakdown}}\label{fig:usecase-refund}\end{figure}
+
+\FloatBarrier\subsection{\Bi{Phân rã ca sử dụng quản lý tồn phòng}{Inventory management breakdown}}\label{sec:usecase-inventory}
+\Bi{Quản trị cơ sở chọn phòng và khoảng ngày để điều chỉnh giá, số lượng và trạng thái bán. Quyền thay đổi được kiểm tra trong ngữ cảnh khách sạn.}{Property administrators select room types and dates to edit prices, capacity and sale state. Mutation rights are checked within hotel scope.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-inventory}
+\caption{\Bi{Phân rã ca sử dụng quản lý tồn phòng}{Inventory management breakdown}}\label{fig:usecase-inventory}\end{figure}
+
+\FloatBarrier\subsection{\Bi{Phân rã ca sử dụng chi trả}{Settlement use-case breakdown}}\label{sec:usecase-payout}
+\Bi{Chủ cơ sở theo dõi số dư, khoản dự phòng và kết quả chuyển tiền. Nhân viên có quyền tài chính lập và xử lý khoản chi trả theo điều kiện đủ.}{Owners track balances, reserves and transfers. Staff with financial permissions generate and process settlements according to eligibility rules.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-payout}
+\caption{\Bi{Phân rã ca sử dụng chi trả}{Settlement use-case breakdown}}\label{fig:usecase-payout}\end{figure}
+
+\FloatBarrier\subsection{\Bi{Phân rã ca sử dụng quản trị nền tảng}{Platform governance breakdown}}\label{sec:usecase-platform}
+\Bi{Quản trị nền tảng sử dụng giao diện riêng để tra cứu khách sạn, tài khoản, tài chính và nhật ký. Các quyền toàn cục được kiểm tra ở backend.}{Platform administrators use a dedicated interface to inspect hotels, accounts, finances and audit records. Global permissions are enforced by the backend.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-platform}
+\caption{\Bi{Phân rã ca sử dụng quản trị nền tảng}{Platform governance breakdown}}\label{fig:usecase-platform}\end{figure}
+
+\FloatBarrier\subsection{\Bi{Quy trình nghiệp vụ đặt phòng}{Booking business activity}}\label{sec:usecase-activity}
+\Bi{Quy trình chỉ chuyển sang tạo booking sau khi giữ phòng thành công. Khi có cạnh tranh, khách nhận phản hồi để chọn lại; giao dịch thất bại không để lại phân bổ cho một phần kỳ lưu trú.}{The process creates a booking only after the hold succeeds. A conflict returns the guest to selection; a failed transaction leaves no partial-stay allocation.}
+\begin{figure}[htbp]\centering
+\input{shared/diagrams/usecase-activity}
+\caption{\Bi{Sơ đồ hoạt động của quy trình đặt phòng}{Booking business activity diagram}}\label{fig:usecase-activity}\end{figure}
+
+\subsection{Supporting requirements and traceability}\label{sec:supporting-requirements}
+
+The core use cases do not exhaust the platform experience. Promotions affect the accepted price; messaging and notifications communicate progress; imagery and reviews support selection. Table~\ref{tab:functional-catalog} extends the requirement catalog while separating implemented functionality from evaluation depth. FR identifiers are editorial traceability identifiers, without implying interview-derived requirement records.
+
+\begin{table}[htbp]\centering\small\setstretch{1.15}
+\caption{Functional requirement catalog}\label{tab:functional-catalog}
+\begin{tabular}{L{0.12\textwidth}L{0.53\textwidth}L{0.23\textwidth}}
+\toprule ID & Requirement and observable condition & Owning domain\\\midrule
+FR-01 & Find hotels with complete-stay offers & Search / inventory\\
+FR-02 & Quote selected rooms, quantity and current terms & Booking / promotion\\
+FR-03 & Create expiring and releasable holds & Booking / inventory\\
+FR-04 & Create booking bound to request identity & Booking\\
+FR-05 & Distinguish prepayment and pay at property & Booking / payment\\
+FR-06 & Process verified payment events & Payment\\
+FR-07 & Issue time-limited cancellation quote from snapshot & Booking\\
+FR-08 & Track cancellation decision and refund separately & Booking / payment\\
+FR-09 & Manage daily availability/price within authority & Inventory\\
+FR-10 & Apply allowed stay-state transitions & Booking\\
+FR-11 & Generate traceable payouts and booking allocations & Payout\\
+FR-12 & Record balanced event-based posting groups & Payment\\
+FR-13 & Manage promotion terms, limits and usage lifecycle & Promotion\\
+FR-14 & Persist conversations, messages and read state & Messaging\\
+FR-15 & Create notifications and track channel delivery & Notification\\
+FR-16 & Store media and variants with processing state & Media / catalog\\
+FR-17 & Manage reviews and replies within permission & Review\\
+FR-18 & Support statistics/discovery from analytics events & Analytics\\
+FR-19 & Administer hotel-scoped and global resources & Identity / superadmin\\
+\bottomrule\end{tabular}
+\end{table}
+
+\FloatBarrier
+\paragraph{Promotions and accepted benefits}\label{sec:promotion-requirement}
+
+A displayed discount becomes a booking term only after checkout reevaluation. Limited codes require total reserved and redeemed usage to be checked under a lock; otherwise concurrent guests can exceed a limit in the same way as inventory. The project distinguishes automatic shared-search offers from guest-supplied codes. Reserve/redeem/release lifecycle prevents abandoned or cancelled bookings from retaining usage indefinitely \cite{repo-promotion}.
+
+The observable requirement is retention of accepted discount amount and version, with price-change feedback prompting review rather than silently charging a different total. Marketing effectiveness is not evaluated; quality here concerns price and usage consistency.
+
+\FloatBarrier
+\paragraph{Messaging and notifications}\label{sec:communication-requirement}
+
+Messages must survive a lost connection, and notifications must remain readable after a missed realtime hint. Correctness therefore concerns persisted records and conversation/recipient authority, while socket delivery speed is a separate criterion. One event can create an in-app notice and email; email completion does not itself mark an inbox item read.
+
+Deep links must lead to resources still authorized by the backend. A notification carrying a booking identifier cannot grant access to someone who otherwise lacks it. This illustrates a cross-functional security requirement rather than a check confined to sign-in \cite{repo-async,repo-schema}.
+
+\FloatBarrier
+\paragraph{Descriptive data and media}\label{sec:media-requirement}
+
+Media distinguishes an uploaded original, SQL record, processing variants and ready display images. Users need not understand worker internals, but the interface needs meaningful pending, failed or fallback states. Entity-level read/write authority still applies to URLs and attachments; an object key is not an access grant.
+
+Hotel reviews and property replies support guest decisions. Property class, aggregate review score and review count are different data. Ranking should not automatically treat an unrated hotel as zero quality. The current relevance prior handles sparse data, without establishing user-validated ranking quality \cite{repo-media,repo-ranking}.
+
+\FloatBarrier
+
 \section{Core use-case specifications}\label{sec:usecases}
 
 \FloatBarrier
@@ -182,58 +278,6 @@ Postcondition & Payout/transfer is traceable without implying completed bank set
 Table~\ref{tab:uc-payout} specifies the flow and observable outcome. Locks and uniqueness address different risks: spending the same balance and allocating the same booking repeatedly. API authorization also checks the hotel of the accessed payout. These mechanisms require assessment at component and HTTP levels. A direct service verification does not cover administrative authorization or HTTP latency \cite{repo-auth,repo-ledger,repo-finance-tests}.
 
 \FloatBarrier
-\section{Supporting requirements and traceability}\label{sec:supporting-requirements}
-
-The core use cases do not exhaust the platform experience. Promotions affect the accepted price; messaging and notifications communicate progress; imagery and reviews support selection. Table~\ref{tab:functional-catalog} extends the requirement catalog while separating implemented functionality from evaluation depth. FR identifiers are editorial traceability identifiers, without implying interview-derived requirement records.
-
-\begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Functional requirement catalog}\label{tab:functional-catalog}
-\begin{tabular}{L{0.12\textwidth}L{0.53\textwidth}L{0.23\textwidth}}
-\toprule ID & Requirement and observable condition & Owning domain\\\midrule
-FR-01 & Find hotels with complete-stay offers & Search / inventory\\
-FR-02 & Quote selected rooms, quantity and current terms & Booking / promotion\\
-FR-03 & Create expiring and releasable holds & Booking / inventory\\
-FR-04 & Create booking bound to request identity & Booking\\
-FR-05 & Distinguish prepayment and pay at property & Booking / payment\\
-FR-06 & Process verified payment events & Payment\\
-FR-07 & Issue time-limited cancellation quote from snapshot & Booking\\
-FR-08 & Track cancellation decision and refund separately & Booking / payment\\
-FR-09 & Manage daily availability/price within authority & Inventory\\
-FR-10 & Apply allowed stay-state transitions & Booking\\
-FR-11 & Generate traceable payouts and booking allocations & Payout\\
-FR-12 & Record balanced event-based posting groups & Payment\\
-FR-13 & Manage promotion terms, limits and usage lifecycle & Promotion\\
-FR-14 & Persist conversations, messages and read state & Messaging\\
-FR-15 & Create notifications and track channel delivery & Notification\\
-FR-16 & Store media and variants with processing state & Media / catalog\\
-FR-17 & Manage reviews and replies within permission & Review\\
-FR-18 & Support statistics/discovery from analytics events & Analytics\\
-FR-19 & Administer hotel-scoped and global resources & Identity / superadmin\\
-\bottomrule\end{tabular}
-\end{table}
-
-\FloatBarrier
-\subsection{Promotions and accepted benefits}\label{sec:promotion-requirement}
-
-A displayed discount becomes a booking term only after checkout reevaluation. Limited codes require total reserved and redeemed usage to be checked under a lock; otherwise concurrent guests can exceed a limit in the same way as inventory. The project distinguishes automatic shared-search offers from guest-supplied codes. Reserve/redeem/release lifecycle prevents abandoned or cancelled bookings from retaining usage indefinitely \cite{repo-promotion}.
-
-The observable requirement is retention of accepted discount amount and version, with price-change feedback prompting review rather than silently charging a different total. Marketing effectiveness is not evaluated; quality here concerns price and usage consistency.
-
-\FloatBarrier
-\subsection{Messaging and notifications}\label{sec:communication-requirement}
-
-Messages must survive a lost connection, and notifications must remain readable after a missed realtime hint. Correctness therefore concerns persisted records and conversation/recipient authority, while socket delivery speed is a separate criterion. One event can create an in-app notice and email; email completion does not itself mark an inbox item read.
-
-Deep links must lead to resources still authorized by the backend. A notification carrying a booking identifier cannot grant access to someone who otherwise lacks it. This illustrates a cross-functional security requirement rather than a check confined to sign-in \cite{repo-async,repo-schema}.
-
-\FloatBarrier
-\subsection{Descriptive data and media}\label{sec:media-requirement}
-
-Media distinguishes an uploaded original, SQL record, processing variants and ready display images. Users need not understand worker internals, but the interface needs meaningful pending, failed or fallback states. Entity-level read/write authority still applies to URLs and attachments; an object key is not an access grant.
-
-Hotel reviews and property replies support guest decisions. Property class, aggregate review score and review count are different data. Ranking should not automatically treat an unrated hotel as zero quality. The current relevance prior handles sparse data, without establishing user-validated ranking quality \cite{repo-media,repo-ranking}.
-
-\FloatBarrier
 \section{Quality requirements and evaluation criteria}\label{sec:quality}
 
 Quality requirements use business conditions instead of broad adjectives such as fast or secure. Table~\ref{tab:requirements} connects each requirement to a mechanism and evaluation evidence. A desired target, a harness threshold and an observed result are different quantities; an experimental threshold is not automatically a production SLA.
@@ -258,3 +302,5 @@ NFR-07 & Module boundaries and interfaces support maintainability and clear task
 A passing test is interpreted within its fixture, execution path and environment. Unit tests isolate decisions and transformations; MySQL integration exercises real transactions and locks; browser journeys observe contracts across presentation channels. Counts from these layers are not combined into a functional coverage percentage. In particular, a passing test count cannot establish that every financial failure combination was exercised.
 
 The report assesses the three questions from Chapter~\ref{ch:introduction} separately. RQ1 uses inventory reconciliation, RQ2 uses correspondence between obligations, effects and postings, and RQ3 uses throughput and resource evidence within the available artifact limits. Failed and inconclusive results remain part of the evidence. These requirements guide the design and evaluation.
+
+\Bi{Chương này đã xác định tác nhân, mục tiêu tương tác và các tiêu chí chất lượng cho Trestay. Chương tiếp theo lựa chọn nền tảng lý thuyết và công nghệ để đáp ứng các yêu cầu đó.}{This chapter established actors, interaction goals and quality criteria. The next chapter selects the theoretical foundations and technologies that address these requirements.}

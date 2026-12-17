@@ -1,15 +1,6 @@
-\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
-box/.style={draw,rounded corners=2pt,fill=black!3,align=center,text width=3.7cm,minimum height=1.05cm,font=\fontsize{10}{12}\selectfont},
-link/.style={->,thick},lab/.style={font=\fontsize{9}{11}\selectfont,fill=white,inner sep=2pt}]
-\node[box] (u) at (0,3) {\Bi{Yêu cầu upload có quyền}{Authorized upload}};
-\node[box] (o) at (4.5,3) {\Bi{Object gốc}{Original object}};
-\node[box] (r) at (9,3) {\Bi{Bản ghi image / profile}{Image record / profile}};
-\node[box] (j) at (0,0) {\Bi{Job xử lý}{Processing job}};
-\node[box] (v) at (4.5,0) {\Bi{Biến thể và trạng thái}{Variants and status}};
-\node[box] (d) at (9,0) {\Bi{URL đọc theo quyền}{Authorized read URL}};
-\draw[link] (u) -- (o);
-\draw[link] (o) -- (r);
-\draw[link] (r) -- (j);
-\draw[link] (j) -- (v);
-\draw[link] (v) -- (d);
-\end{tikzpicture}
+% Vector exports of the editable bilingual draw.io source.
+\ifVietnamese
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/vi/media-flow.pdf}
+\else
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/en/media-flow.pdf}
+\fi

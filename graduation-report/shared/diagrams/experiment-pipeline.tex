@@ -1,16 +1,6 @@
-\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
-box/.style={draw,rounded corners=2pt,fill=black!3,align=center,text width=3.7cm,minimum height=1.05cm,font=\fontsize{10}{12}\selectfont},
-link/.style={->,thick},lab/.style={font=\fontsize{9}{11}\selectfont,fill=white,inner sep=2pt}]
-\node[box] (f) at (0,3) {\Bi{Fixture / phiên bản}{Fixture / revision}};
-\node[box] (p) at (4.5,3) {\Bi{Preflight và tải k6}{Preflight and k6 load}};
-\node[box] (a) at (9,3) {\Bi{API / worker / provider}{API / worker / provider}};
-\node[box] (v) at (0,0) {\Bi{Kiểm chứng độc lập}{Independent verification}};
-\node[box] (t) at (4.5,0) {\Bi{Chỉ số / nhật ký}{Telemetry / logs}};
-\node[box] (r) at (9,0) {\Bi{Kết luận theo từng chiều}{Dimensional verdict}};
-\draw[link] (f) -- (p);
-\draw[link] (p) -- (a);
-\draw[link] (a) -- (v);
-\draw[link] (a) -- (t);
-\draw[link] (v) -- (r);
-\draw[link] (t) -- (r);
-\end{tikzpicture}
+% Vector exports of the editable bilingual draw.io source.
+\ifVietnamese
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/vi/experiment-pipeline.pdf}
+\else
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/en/experiment-pipeline.pdf}
+\fi

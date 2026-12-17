@@ -1014,3 +1014,10 @@ main {
     grid-template-columns: 1fr;
   }
 }
+
+.verdict-callout { font-weight: 700; line-height: 1.6; }
+.history-heading { margin: 2rem 0 1rem; color: var(--muted); }
+#latest-mixed-badges { margin: .8rem 0; }
+#latest-mixed-metrics { margin: 1rem 0; }
+#latest-vm-table { min-width: 960px; }
+#latest-mixed-stages { min-width: 620px; }

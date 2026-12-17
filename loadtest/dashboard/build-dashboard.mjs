@@ -361,6 +361,151 @@ function buildMixedFinancial(resultsRoot) {
   };
 }
 
+/** Read compact P10 aggregates; retain the parent verdict independently of business checks. */
+function buildPostFix(definition, resultsRoot) {
+  if (!definition) return null;
+  const dir = runPath(resultsRoot, definition.parentId);
+  const parent = readJson(path.join(dir, 'mixed.json'));
+  const browse = readJson(findFile(path.join(dir, 'browsing'), 'summary.json'));
+  const hold = readJson(path.join(dir, 'hold-expiry', 'summary.json'));
+  const refund = (folder, fallback) => {
+    const summary = readJson(findFile(folder, 'summary.json'));
+    const verification = readJson(findFile(folder, 'verification.json'));
+    return { ...fallback, ...(summary ? {
+      requestVerdict: summary.verdict?.status ?? 'unknown',
+      failureRate: summary.achieved?.failureRate ?? null,
+      dropped: summary.achieved?.droppedIterations ?? null,
+    } : {}), ...(verification ? {
+      verificationOk: verification.ok ?? null,
+      checks: checkStats(verification).checks, failedChecks: checkStats(verification).failedChecks,
+      ...Object.fromEntries(['cancelledBookings', 'expectedBookings', 'refunds', 'providerEffects']
+        .map((key) => [key, verification.summary?.[key] ?? null])),
+    } : {}) };
+  };
+  return { ...definition,
+    sourceStatus: parent ? 'local' : 'curated',
+    parentOk: parent ? parent.ok ?? null : definition.parentOk,
+    standalone: refund(runPath(resultsRoot, definition.standaloneId), definition.standalone),
+    refund: refund(path.join(dir, 'refund'), definition.refund),
+    hold: hold ? { verdict: hold.verdict?.status ?? 'unknown',
+      created: hold.achieved?.created, released: hold.achieved?.released,
+      unresolved: hold.achieved?.unresolved, drainSeconds: hold.drainSeconds } : definition.hold,
+    browsing: browse ? {
+      verdict: browse.verdict?.status ?? 'unknown', rate: browse.achieved?.requestsPerSecond,
+      requests: browse.achieved?.requests, offeredRate: browse.offered?.ratePerSecond, dropped: browse.achieved?.droppedIterations,
+      failureRate: browse.achieved?.failureRate, checkRate: browse.achieved?.checkRate,
+      latencyThresholdsPass: (browse.thresholds ?? []).some((item) => item.metric.startsWith('http_req_duration')) &&
+        (browse.thresholds ?? []).filter((item) => item.metric.startsWith('http_req_duration')).every((item) => item.ok === true),
+      endpoints: (browse.endpoints ?? []).map((item) => ({ name: item.name, p95Ms: item.latencyMs?.p95 })),
+    } : definition.browsing,
+  };
+}
+
+/** Preserve the first-attempt verdict independently of a post-retry verification file. */
+function buildLatestRerun(curated, resultsRoot) {
+  if (!curated?.vm || !curated?.mixed) return null;
+  const definition = curated.mixed;
+  const dir = runPath(resultsRoot, definition.parentId);
+  const parent = readJson(path.join(dir, 'mixed.json'));
+  const browsing = readJson(findFile(path.join(dir, 'browsing'), 'summary.json'));
+  const control = readJson(runPath(resultsRoot, definition.controlId, 'summary.json'));
+  const hold = readJson(path.join(dir, 'hold-expiry', 'summary.json'));
+  const refundDir = path.join(dir, 'refund');
+  const request = readJson(findFile(refundDir, 'summary.json'));
+  const recordedVerdict = readJson(findFile(refundDir, 'verdict.json'));
+  const followUp = readJson(findFile(refundDir, 'verification.json'));
+  const standaloneDir = runPath(resultsRoot, definition.standalone.runId);
+  const standaloneRequest = readJson(path.join(standaloneDir, 'summary.json'));
+  const standaloneVerification = readJson(path.join(standaloneDir, 'verification.json'));
+  const browse = (summary, fallback) => summary ? {
+    rate: summary.achieved?.requestsPerSecond ?? null,
+    p95Ms: endpointP95(summary),
+    dropped: summary.achieved?.droppedIterations ?? null,
+    verdict: summary.verdict?.status ?? 'unknown',
+  } : fallback;
+  return {
+    ...curated,
+    postFix: buildPostFix(curated.postFix, resultsRoot),
+    mixed: {
+      ...definition,
+      sourceStatus: parent ? 'local' : 'curated',
+      parentOk: parent ? parent.ok ?? null : definition.parentOk,
+      children: parent ? (parent.children ?? []).map(({ name, ok, exitCode }) => ({ name, ok, exitCode })) : [
+        { name: 'browsing', ok: true }, { name: 'hold-expiry', ok: true }, { name: 'refund', ok: false },
+      ],
+      browsing: browse(browsing, definition.browsing),
+      control: browse(control, definition.control),
+      hold: hold ? {
+        created: hold.achieved?.created ?? null, released: hold.achieved?.released ?? null,
+        unresolved: hold.achieved?.unresolved ?? null, drainSeconds: hold.drainSeconds ?? null,
+        verdict: hold.verdict?.status ?? 'unknown',
+      } : definition.hold,
+      refund: {
+        ...definition.refund,
+        requestVerdict: request?.verdict?.status ?? definition.refund.requestVerdict,
+        recordedCorrectnessVerdict: recordedVerdict?.dimensions?.correctness?.status ?? definition.refund.recordedCorrectnessVerdict,
+      },
+      followUp: followUp ? {
+        ...definition.followUp, ...checkStats(followUp),
+        cancelledBookings: followUp.summary?.cancelledBookings ?? null,
+        expectedBookings: followUp.summary?.expectedBookings ?? null,
+        refunds: followUp.summary?.refunds ?? null, providerEffects: followUp.summary?.providerEffects ?? null,
+      } : definition.followUp,
+      standalone: {
+        ...definition.standalone,
+        requestVerdict: standaloneRequest?.verdict?.status ?? definition.standalone.requestVerdict,
+        ...(standaloneVerification ? {
+          verificationOk: standaloneVerification.ok ?? null,
+          cancelledBookings: standaloneVerification.summary?.cancelledBookings ?? null,
+          expectedBookings: standaloneVerification.summary?.expectedBookings ?? null,
+          refunds: standaloneVerification.summary?.refunds ?? null,
+          providerEffects: standaloneVerification.summary?.providerEffects ?? null,
+          failedChecks: checkStats(standaloneVerification).failedChecks,
+        } : {}),
+      },
+    },
+  };
+}
+
+function latestRunIndex(latest) {
+  if (!latest) return [];
+  const vmRows = latest.vm.rows.map((row) => ({
+    id: `Candidate · ${row.label}`, phase: 'P9', suite: `${row.executions} execution(s) × ${row.duration}`,
+    environment: 'VM candidate b15afc18 · curated aggregate',
+    result: `${row.rate}/s; ${row.dropped} dropped each; ${row.latency}`,
+    verdict: row.verdict, incident: row.verdict === 'fail', source: latest.sourceReport,
+  }));
+  const post = latest.postFix;
+  const postRows = post ? [
+    { id: post.parentId, phase: 'P10', suite: '15-minute post-fix mixed workload',
+      environment: 'local image containers', result: `${post.browsing.dropped} browsing drops; refund and holds pass`,
+      verdict: post.parentOk === false ? 'fail' : post.parentOk === true ? 'pass' : 'unknown', incident: post.parentOk === false, source: post.sourceReport },
+    { id: post.standaloneId, phase: 'P10', suite: 'standalone eight-way cancellation',
+      environment: 'local image containers', result: `${post.standalone.cancelledBookings}/8 cancelled; ${post.standalone.checks} verification checks`,
+      verdict: post.standalone.requestVerdict, incident: false, source: post.sourceReport },
+  ] : [];
+  const previousRows = (post?.previousRuns ?? []).map((row) => ({
+    id: row.parentId, phase: 'P10', suite: 'earlier loaded-host mixed execution',
+    environment: 'local image containers', result: `${row.dropped} browsing drops; refund ${row.refundVerdict}; holds ${row.holdVerdict}`,
+    verdict: row.parentOk ? 'pass' : 'fail', incident: !row.parentOk, source: post.sourceReport,
+  }));
+  return [...postRows, ...previousRows, ...vmRows, {
+    id: latest.mixed.parentId, phase: 'P9', suite: '15-minute mixed browsing + holds + refunds',
+    environment: 'local isolated', result: 'Browsing/holds pass; refund HTTP fail; post-retry reconciliation shown separately',
+    verdict: latest.mixed.parentOk === false ? 'fail' : latest.mixed.parentOk === true ? 'pass' : 'missing',
+    incident: latest.mixed.parentOk === false, source: latest.sourceReport,
+  }, {
+    id: 'P9 post-retry reconciliation', phase: 'P9', suite: 'follow-up verification, not a fresh mixed run',
+    environment: 'local isolated', result: `${latest.mixed.followUp.cancelledBookings}/${latest.mixed.followUp.expectedBookings} cancelled; original mixed failure retained`,
+    verdict: latest.mixed.followUp.ok === true ? 'pass (post-retry only)' : 'fail',
+    incident: false, source: latest.sourceReport,
+  }, {
+    id: latest.mixed.standalone.runId, phase: 'P9', suite: 'separate refund reproduction',
+    environment: 'local isolated', result: `${latest.mixed.standalone.cancelledBookings}/${latest.mixed.standalone.expectedBookings} cancelled; not the successful follow-up`,
+    verdict: latest.mixed.standalone.requestVerdict, incident: true, source: latest.sourceReport,
+  }];
+}
+
 function buildStripe(resultsRoot) {
   const summary = readJson(runPath(resultsRoot, 'stripe-test-mode-20261211', 'summary.json'));
   if (!summary) return { runId: 'stripe-test-mode-20261211', status: 'missing' };
@@ -592,6 +737,7 @@ export function buildDashboard({
   const curatedP2 = readJson(path.join(curatedRoot, 'p2.json')) ?? {};
   const curatedP1Vm = readJson(path.join(curatedRoot, 'p1-vm.json')) ?? null;
   const curatedRecovery = readJson(path.join(curatedRoot, 'recovery.json')) ?? {};
+  const latest = buildLatestRerun(readJson(path.join(curatedRoot, 'latest-rerun.json')), resultsRoot);
 
   const holds = buildHolds(resultsRoot);
   const restart = buildRestart(resultsRoot);
@@ -605,6 +751,10 @@ export function buildDashboard({
   const recovery = buildRecovery(curatedRecovery);
 
   const sources = [
+    ...(latest ? [
+      { name: 'Latest VM candidate rerun', status: 'curated', path: latest.sourceReport },
+      { name: 'Latest P9 mixed run', status: latest.mixed.sourceStatus, path: latest.mixed.source },
+    ] : []),
     { name: 'P4 hold runs', status: holds.cohorts.some((entry) => entry.status === 'observed') ? 'local' : 'missing', path: 'loadtest/results/p4-*' },
     { name: 'P6 payout cases', status: payouts.ok == null ? 'missing' : 'local', path: 'loadtest/results/p6-cases' },
     { name: 'P7 mixed run', status: mixedFinancial.parentOk == null ? 'missing' : 'local', path: 'loadtest/results/p7-mixed-financial5' },
@@ -622,6 +772,7 @@ export function buildDashboard({
       reports: program.reports ?? [],
     },
     capacity,
+    latest,
     correctness: {
       holds,
       restart,
@@ -637,7 +788,7 @@ export function buildDashboard({
       vm: curatedP1Vm,
       recovery,
     },
-    runs: buildRunIndex({
+    runs: [...latestRunIndex(latest), ...buildRunIndex({
       holds,
       restart,
       competing,
@@ -648,7 +799,7 @@ export function buildDashboard({
       telemetry,
       capacity,
       recovery,
-    }),
+    })],
     meta: {
       sources,
       caveats: [
@@ -656,7 +807,8 @@ export function buildDashboard({
         'P6 is a component benchmark, not admin HTTP or scheduler latency.',
         'P3 is real Stripe test mode, not a Stripe benchmark and not a real Connect transfer.',
         'The P1 VM run is evidence pass / performance fail; it is not a capacity result.',
-        'Production capacity has not been run.',
+        'VM results do not establish production capacity; the separate production baseline is linked as its own evidence.',
+        'VM 90/s endurance remains provisional (1/3 zero-drop). P10 clean mixed checks pass; earlier P10 dropped-iteration runs and historical P9 refund failure remain visible.',
       ],
     },
   };
@@ -671,6 +823,19 @@ export function validateDashboard(data) {
   if (!Array.isArray(data?.runs)) errors.push('runs must be an array');
   if (!Array.isArray(data?.capacity?.configs)) errors.push('capacity.configs must be an array');
   if (!Array.isArray(data?.correctness?.payouts?.cases)) errors.push('payout cases missing');
+  if (data?.latest?.postFix?.parentOk === true &&
+      (data.latest.postFix.browsing?.dropped > 0 || data.latest.postFix.browsing?.verdict !== 'pass' ||
+       data.latest.postFix.refund?.requestVerdict !== 'pass' || data.latest.postFix.refund?.verificationOk !== true ||
+       data.latest.postFix.hold?.verdict !== 'pass')) {
+    errors.push('P10 mixed parent cannot pass with failed or inconclusive children');
+  }
+  if (data?.latest) {
+    if (!Array.isArray(data.latest.vm?.rows)) errors.push('latest VM rows missing');
+    if (!data.latest.vm?.caveat) errors.push('latest VM operating-rate caveat missing');
+    if (data.latest.mixed?.parentOk === true && data.latest.mixed?.refund?.requestVerdict === 'fail') {
+      errors.push('latest mixed parent cannot pass while refund requests failed');
+    }
+  }
   return { ok: errors.length === 0, errors };
 }
 

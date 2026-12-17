@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "policyVersion": 1,
+  "runId": "p10-probe-30s",
+  "generatedAt": "2026-12-15T17:11:26.211Z",
+  "dimensions": {
+    "performance": {
+      "status": "fail",
+      "reasons": [
+        "http_req_duration{name:hotel-rooms} p(95)<1500 failed",
+        "http_req_duration{name:trending-destinations} p(95)<1000 failed",
+        "http_req_duration{name:room-availability} p(95)<1000 failed"
+      ]
+    },
+    "correctness": {
+      "status": "not-applicable",
+      "reasons": [
+        "no correctness verification was produced for this suite"
+      ]
+    },
+    "environment": {
+      "status": "inconclusive",
+      "reasons": [
+        "environment.json was not captured; settings are unverified"
+      ]
+    },
+    "evidence": {
+      "status": "inconclusive",
+      "reasons": [
+        "no telemetry status recorded"
+      ]
+    }
+  },
+  "overall": {
+    "status": "fail",
+    "reasons": [
+      "performance: http_req_duration{name:hotel-rooms} p(95)<1500 failed",
+      "performance: http_req_duration{name:trending-destinations} p(95)<1000 failed",
+      "performance: http_req_duration{name:room-availability} p(95)<1000 failed"
+    ]
+  },
+  "caveats": [
+    "performance is assessable, but the bottleneck explanation is unverified (evidence: inconclusive)"
+  ]
+}

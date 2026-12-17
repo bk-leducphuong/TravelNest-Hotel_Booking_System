@@ -1,15 +1,6 @@
-\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
-box/.style={draw,rounded corners=2pt,fill=black!3,align=center,text width=3.7cm,minimum height=1.05cm,font=\fontsize{10}{12}\selectfont},
-link/.style={->,thick},lab/.style={font=\fontsize{9}{11}\selectfont,fill=white,inner sep=2pt}]
-\node[box] (b) at (0,3) {\Bi{Giao dịch nghiệp vụ}{Business transaction}};
-\node[box] (e) at (4.5,3) {\Bi{Sự kiện đầu vào bền vững}{Durable inbound event}};
-\node[box] (w) at (9,3) {\Bi{Worker nhận / receipt}{Worker claim / receipt}};
-\node[box] (n) at (0,0) {\Bi{Thông báo người nhận}{Recipient notification}};
-\node[box] (d) at (4.5,0) {\Bi{Delivery: in-app / email}{Delivery: in-app / email}};
-\node[box] (s) at (9,0) {\Bi{Socket hint / đọc lại API}{Socket hint / API reread}};
-\draw[link] (b) -- (e);
-\draw[link] (e) -- (w);
-\draw[link] (w) -- (n);
-\draw[link] (n) -- (d);
-\draw[link] (d) -- (s);
-\end{tikzpicture}
+% Vector exports of the editable bilingual draw.io source.
+\ifVietnamese
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/vi/notification-flow.pdf}
+\else
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/en/notification-flow.pdf}
+\fi

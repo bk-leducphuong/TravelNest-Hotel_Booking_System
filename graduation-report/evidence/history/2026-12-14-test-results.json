@@ -1,0 +1,60 @@
+{
+  "currentUnitTests": [
+    {
+      "area": "Backend",
+      "command": "yarn workspace @travelnest/server test:unit --maxWorkers=2 --json --outputFile=/tmp/trestay-report-unit-results.json",
+      "date": "2026-12-14",
+      "rawSha256": "21bf1bdeff3bb4e078f22261e6750ff66ea026c856e64ac406babde2cea95db5",
+      "passed": 1183,
+      "failed": 0,
+      "skipped": 2,
+      "files": 200,
+      "success": true
+    },
+    {
+      "area": "Guest",
+      "command": "yarn workspace @travelnest/client test:unit --reporter=json --outputFile=/tmp/trestay-report-guest-unit.json",
+      "date": "2026-12-14",
+      "rawSha256": "ae7116e19543af693fbb261b5a6acc4827c78634ed6690de02f70285948303f9",
+      "passed": 60,
+      "failed": 0,
+      "skipped": 0,
+      "files": 16,
+      "success": true
+    },
+    {
+      "area": "Property admin",
+      "command": "yarn workspace @travelnest/admin-client test:unit --run --reporter=json --outputFile=/tmp/trestay-report-admin-unit.json",
+      "date": "2026-12-14",
+      "rawSha256": "11dbc1e72a219c567a0930e6b10f6e764255e11b7b148726bdfb6170199b6efd",
+      "passed": 52,
+      "failed": 0,
+      "skipped": 0,
+      "files": 10,
+      "success": true
+    },
+    {
+      "area": "Platform admin",
+      "command": "yarn workspace @travelnest/superadmin-client test:unit --run --reporter=json --outputFile=/tmp/trestay-report-superadmin-unit.json",
+      "date": "2026-12-14",
+      "rawSha256": "7ac7622516fb57314441fabbfdd51f610a70c4adea962986606c1f555187284d",
+      "passed": 30,
+      "failed": 0,
+      "skipped": 0,
+      "files": 4,
+      "success": true
+    }
+  ],
+  "currentIntegration": {
+    "numPassedTests": 73,
+    "numFailedTests": 16,
+    "numPendingTests": 0,
+    "numPassedTestSuites": 13,
+    "numFailedTestSuites": 1,
+    "success": false,
+    "date": "2026-12-14",
+    "command": "yarn workspace @travelnest/server test:integration --runInBand --json --outputFile=/tmp/trestay-report-integration.json",
+    "failureClass": "Stale inventory module mock: missing publishAvailabilityChangedAfterCommit in cancellation-refunds.test.js",
+    "rawSha256": "1cbf3f0bb8db101c9d8a671e2c2c1d930bd15ec5468709fc64f22ee244bce93d"
+  }
+}

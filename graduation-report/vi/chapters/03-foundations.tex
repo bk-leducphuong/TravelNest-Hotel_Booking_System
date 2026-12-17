@@ -1,4 +1,4 @@
-\chapter{Nền tảng lý thuyết và công nghệ}\label{ch:foundations}
+\chapter{Nền tảng lý thuyết và công nghệ sử dụng}\label{ch:foundations}
 
 Chương này trình bày các khái niệm cần thiết để giải thích thiết kế của Trestay: ranh giới mô-đun, giao dịch quan hệ, tính lũy đẳng, xử lý bất đồng bộ, sổ cái và đo tải. Các khái niệm được liên hệ với đường xử lý cụ thể; mục tiêu là cung cấp cơ sở cho lập luận thiết kế, không mô tả toàn bộ tính năng của mỗi thư viện.
 
@@ -29,7 +29,7 @@ Triển khai & Ít đơn vị vận hành hơn & Nhiều hợp đồng phiên b�
 \bottomrule\end{tabular}
 \end{table}
 
-Bảng~\ref{tab:architecture-choice} là so sánh giải pháp có thể chọn, không phải lịch sử thử nghiệm hai kiến trúc. Không có số đo trước/sau đủ để khẳng định việc gom dịch vụ làm giảm chi phí hoặc tăng độ tin cậy bao nhiêu. Quyết định ở đây được đánh giá theo độ phù hợp với luồng giao dịch và khả năng vận hành trong phạm vi đồ án.
+Bảng~\ref{tab:architecture-choice} so sánh các lựa chọn theo ranh giới giao dịch và chi phí phối hợp. Với quy mô đồ án, đơn khối mô-đun giữ giao dịch đặt phòng đơn giản hơn, đồng thời cho phép triển khai API và worker riêng khi cần phân bổ tài nguyên.
 
 \FloatBarrier
 \section{Giao dịch và kiểm soát đồng thời}\label{sec:foundation-transactions}
@@ -37,7 +37,7 @@ Bảng~\ref{tab:architecture-choice} là so sánh giải pháp có thể chọn,
 \FloatBarrier
 \subsection{Bất biến, nguyên tử và quyết định tại thao tác ghi}\label{sec:invariants}
 
-Bất biến là điều kiện mà trạng thái nghiệp vụ hợp lệ phải thỏa mãn. Với tồn phòng, điều kiện quan tâm không chỉ là tổng số lượng ở bảng phòng mà là số lượng theo từng ngày: phòng được giữ cho hai đêm phải có phân bổ hợp lệ ở cả hai đêm. Nguyên tử yêu cầu các thay đổi trong một thao tác được ghi cùng nhau hoặc hoàn tác cùng nhau. Nó không có nghĩa mọi thao tác ứng dụng tự trở thành một giao dịch duy nhất.
+Bất biến là điều kiện mà trạng thái nghiệp vụ hợp lệ phải thỏa mãn. Với tồn phòng, điều kiện quan tâm không chỉ là tổng số lượng ở bảng phòng mà là số lượng theo từng ngày: phòng được giữ cho hai đêm phải có phân bổ hợp lệ ở cả hai đêm. Nguyên tử yêu cầu các thay đổi trong một thao tác được ghi cùng nhau hoặc hoàn tác cùng nhau. Ranh giới giao dịch phải được xác định và truyền tường minh qua các thao tác liên quan.
 
 InnoDB cung cấp khóa chia sẻ và độc quyền ở mức bản ghi chỉ mục; phạm vi khóa phụ thuộc câu lệnh và đường truy cập. Trestay tận dụng cập nhật có điều kiện cùng giao dịch nhiều ngày, nhưng không từ đó suy ra tính tuần tự hóa cho toàn bộ ứng dụng \cite{mysql-locking}. Phần chứng minh trong Chương~\ref{ch:contributions} chỉ xét các hàm được kiểm tra và giả thiết về cách gọi.
 
@@ -55,7 +55,7 @@ Trong đường hủy booking, triển khai nhận diện lỗi khóa chết và
 
 Hai yêu cầu HTTP giống nhau có thể xuất phát từ nhấn nút lại, mất phản hồi hoặc gửi lại tự động. Hệ thống cần định danh ý định nghiệp vụ để phân biệt gửi lại với yêu cầu mới. Trong checkout, cặp người dùng và khóa được liên kết với dấu băm nội dung. Nếu khóa trùng nhưng nội dung khác, phát lại kết quả cũ sẽ sai; vì vậy triển khai trả xung đột \cite{repo-checkout}.
 
-Nếu ký hiệu hiệu ứng quan sát là $F$, mục tiêu của xử lý lặp là \[ F(F(s,k),k)=F(s,k) \] trong phạm vi một ý định $k$. Biểu thức này mô tả mục tiêu hành vi, không chứng minh mọi đoạn mã đều có tính lũy đẳng. Cần xem cả định danh, ràng buộc duy nhất, trạng thái đang xử lý, thời hạn phục hồi và nơi lưu phản hồi.
+Gọi $F$ là hàm chuyển trạng thái và $k$ là định danh thao tác. Mục tiêu của xử lý lặp là \[ F(F(s,k),k)=F(s,k) \] trong phạm vi một ý định $k$. Để hiện thực mục tiêu đó, cần kết hợp định danh, ràng buộc duy nhất, trạng thái đang xử lý, thời hạn phục hồi và nơi lưu phản hồi.
 
 Khóa nội bộ và khóa gửi nhà cung cấp còn có phạm vi khác nhau. Stripe API v1 lưu phản hồi cho khóa sau khi bắt đầu thực thi, so sánh tham số khi dùng lại và có thể loại khóa sau ít nhất hai mươi bốn giờ. Do đó giữ một khóa nội bộ vô thời hạn không cho phép giả định nhà cung cấp cũng khử trùng lặp vô thời hạn \cite{stripe-idempotency}. Đường hoàn tiền của Trestay có ngưỡng phát lại an toàn riêng và chuyển sang xem xét khi vượt ngưỡng \cite{repo-refund}.
 
@@ -67,7 +67,7 @@ Khóa nội bộ và khóa gửi nhà cung cấp còn có phạm vi khác nhau. 
 
 Nghĩa vụ bền vững trả lời hệ thống còn phải làm gì, còn hàng đợi trả lời công việc nào nên được thực thi tiếp. Khi hủy được ghi nhận, nghĩa vụ hoàn tiền được lưu trong cùng giao dịch với quyết định và sự kiện. Nếu tiến trình chết sau khi commit nhưng trước khi gửi tín hiệu nền, bản ghi vẫn là nguồn để quét và phục hồi. Ngược lại, chỉ gửi tín hiệu rồi mới ghi dữ liệu có thể để lại công việc không có quyết định nghiệp vụ tương ứng \cite{repo-booking-rules,repo-refund}.
 
-Tài liệu BullMQ khuyến nghị công việc lũy đẳng để thử lại không thay đổi kết quả ngoài ý định \cite{bullmq-idempotency}. Trong báo cáo, thuộc tính đó được đánh giá ở hiệu ứng SQL và nhà cung cấp, không chỉ ở mã job. Xóa job hoàn tất không có nghĩa được phép xóa bản ghi nghiệp vụ cần cho đối soát.
+Tài liệu BullMQ khuyến nghị công việc lũy đẳng để thử lại không thay đổi kết quả ngoài ý định \cite{bullmq-idempotency}. Trong báo cáo, thuộc tính đó được đánh giá ở hiệu ứng SQL và nhà cung cấp, không chỉ ở mã job. Sau khi dọn job hoàn tất, bản ghi nghiệp vụ vẫn được giữ để đối soát.
 
 Thông báo có cùng phân biệt. Sự kiện đầu vào được lưu và nhận xử lý có khóa thuê; xử lý lặp được kiểm soát bằng receipt. Tín hiệu Socket.IO giúp giao diện cập nhật sớm nhưng không thay thế bản ghi thông báo hoặc trạng thái đã đọc. Sau kết nối lại, đọc trạng thái từ API vẫn cần thiết \cite{repo-async}.
 
@@ -83,7 +83,7 @@ Một lần gọi nhà cung cấp có thể thành công từ xa nhưng mất ph
 
 Trestay hiện giới hạn tiền tệ trong hằng số tài chính ở USD. Dữ liệu SQL lưu số thập phân, còn nhà cung cấp dùng đơn vị nhỏ nhất; phép đổi được thực hiện rõ ở ranh giới adapter. Sai khác đơn vị có thể làm một yêu cầu đúng về cấu trúc nhưng sai số tiền gấp một trăm lần. Vì vậy, đối chiếu tài chính phải kiểm tra cả số tiền và tiền tệ \cite{repo-ledger,repo-refund}.
 
-Mỗi nhóm bút toán cần thỏa $\sum D=\sum C$ và tổng dương. Bút toán thanh toán ghi nhận tiền, nghĩa vụ với cơ sở và phần phí; bút toán hoàn đảo phần nghĩa vụ và doanh thu tương ứng. Khóa nhóm ổn định giúp tìm lại lần ghi trước, còn định danh dòng duy nhất chống tạo lặp. Cân bằng là điều kiện cần cho cấu trúc sổ, chưa đủ chứng minh đầy đủ tiền ngoài nhà cung cấp đã được đối chiếu.
+Gọi $D$ là số tiền ghi Nợ và $C$ là số tiền ghi Có. Mỗi nhóm bút toán cần thỏa $\sum D=\sum C$ và tổng dương. Bút toán thanh toán ghi nhận tiền, nghĩa vụ với cơ sở và phần phí; bút toán hoàn đảo phần nghĩa vụ và doanh thu tương ứng. Khóa nhóm ổn định giúp tìm lại lần ghi trước, còn định danh dòng duy nhất chống tạo lặp. Đối soát tiếp tục so sánh nhóm bút toán với số tiền và trạng thái tại nhà cung cấp.
 
 Hoàn tiền một phần còn đặt ra vấn đề làm tròn. Nếu mỗi lần hoàn áp tỷ lệ phí hiện tại, tổng đảo có thể khác khoản phí gốc. Triển khai lấy dữ liệu từ bút toán thanh toán ban đầu và tính phần đảo tích lũy theo đơn vị nhỏ nhất. Chương~\ref{ch:contributions} trình bày công thức và ví dụ minh họa, tách ví dụ tính toán khỏi số đo thực nghiệm \cite{repo-ledger}.
 
@@ -104,7 +104,7 @@ Thông lượng đạt phải được đọc cùng tải được đề nghị.
 \begin{tabular}{L{0.21\textwidth}L{0.34\textwidth}L{0.33\textwidth}}
 \toprule Công nghệ & Vai trò trong Trestay & Đánh đổi cần quản lý\\\midrule
 Vue 3 / Vite & Giao diện khách, Vuex, bản địa hóa & Trạng thái trình duyệt cần đọc lại dữ liệu quyết định\\
-Nuxt 4 / Pinia & Hai kênh quản trị riêng & Tên framework không chứng minh SSR; quản trị cơ sở tắt SSR\\
+Nuxt 4 / Pinia & Hai kênh quản trị riêng & Ứng dụng quản trị chạy phía trình duyệt, tắt SSR\\
 Express / Joi & API, middleware và kiểm tra hợp đồng đầu vào & Thứ tự middleware ảnh hưởng webhook và xác thực\\
 MySQL / Sequelize & Giao dịch, mô hình và kho truy vấn & Phải kiểm tra SQL, khóa và migration ngoài mô hình ORM\\
 Redis / BullMQ & Hàng đợi, tác vụ nền, tín hiệu thời gian thực & Cần trạng thái nghiệp vụ bền vững và xử lý lặp\\
@@ -115,3 +115,25 @@ k3s / Argo CD & Điều phối và triển khai khai báo & Số replica không 
 \end{table}
 
 Bảng~\ref{tab:technology} tập trung vào quan hệ giữa công nghệ và yêu cầu. JWT mang tập claim theo chuẩn RFC 7519, nhưng quyền với khách sạn cụ thể vẫn phải do ứng dụng xác định \cite{rfc7519}. Argo CD cung cấp mô hình cấu hình khai báo; Trestay đưa manifest vào Git để làm nguồn trạng thái mong muốn \cite{argocd-setup}. Những lựa chọn đó tạo nền tảng triển khai, còn chất lượng thực tế phụ thuộc cách dùng được phân tích ở hai chương sau.
+
+\FloatBarrier\subsection{\Bi{Giao diện và dịch vụ web}{Web interfaces and services}}\label{sec:technology-web}
+\Bi{Yêu cầu liên quan: }{Related requirements: }FR-01--FR-06. \Bi{Giải pháp lựa chọn: Vue/Nuxt và Express.}{Selected solution: Vue/Nuxt and Express.}
+
+\Bi{Các phương án thay thế gồm React/Next.js; Angular; Spring Boot. Vue dùng chung mô hình thành phần giữa ba giao diện; Nuxt tổ chức tuyến quản trị, còn Express phù hợp backend JavaScript và middleware xác thực hiện có. Cách tổ chức này giảm số ngôn ngữ cần phối hợp trong đồ án và giữ API tách khỏi giao diện.}{Alternatives include React/Next.js; Angular; Spring Boot. Vue shares a component model across the interfaces; Nuxt organizes administration routes, while Express fits the JavaScript backend and existing authentication middleware. This reduces language coordination and keeps the API independent of the interface.}
+
+\FloatBarrier\subsection{\Bi{Dữ liệu giao dịch và công việc nền}{Transactional data and background work}}\label{sec:technology-storage}
+\Bi{Yêu cầu liên quan: }{Related requirements: }FR-03, FR-04, FR-08, FR-11, FR-12. \Bi{Giải pháp lựa chọn: MySQL, Sequelize, Redis và BullMQ.}{Selected solution: MySQL, Sequelize, Redis and BullMQ.}
+
+\Bi{Các phương án thay thế gồm PostgreSQL; MongoDB; RabbitMQ. MySQL cung cấp giao dịch nhiều hàng và cập nhật có điều kiện cho toàn kỳ lưu trú. Sequelize ánh xạ mô hình và truyền transaction. Redis/BullMQ hỗ trợ đánh thức công việc và thử lại; nghĩa vụ tài chính vẫn được lưu tại MySQL để phục hồi độc lập với trạng thái hàng đợi.}{Alternatives include PostgreSQL; MongoDB; RabbitMQ. MySQL provides multi-row transactions and guarded updates for the complete stay. Sequelize maps models and propagates transactions. Redis/BullMQ schedules jobs and retries; financial obligations remain in MySQL so recovery does not depend on queue state.}
+
+\FloatBarrier\subsection{\Bi{Định danh và tích hợp thanh toán}{Identity and payment integration}}\label{sec:technology-identity}
+\Bi{Yêu cầu liên quan: }{Related requirements: }FR-05, FR-06, FR-08, FR-19. \Bi{Giải pháp lựa chọn: Keycloak và Stripe.}{Selected solution: Keycloak and Stripe.}
+
+\Bi{Các phương án thay thế gồm tự xây xác thực, Cognito hoặc cổng thanh toán nội địa. Keycloak tách phiên đăng nhập và cấp token khỏi nghiệp vụ khách sạn; backend vẫn kiểm quyền theo khách sạn. Stripe có khóa lũy đẳng, webhook và tài khoản kết nối phù hợp mô hình thanh toán, hoàn tiền và chuyển tiền. Đồ án giới hạn tiền tệ USD và tách adapter để có thể thay nhà cung cấp.}{Alternatives include custom identity, Cognito and local payment gateways. Keycloak separates sign-in and token issuance from hotel operations; the backend retains hotel-scoped authorization. Stripe offers idempotency keys, webhooks and connected accounts for payments, refunds and transfers. The project limits currency to USD and isolates provider adapters.}
+
+\FloatBarrier\subsection{\Bi{Đóng gói và triển khai}{Packaging and delivery}}\label{sec:technology-delivery}
+\Bi{Yêu cầu liên quan: }{Related requirements: }NFR-05. \Bi{Giải pháp lựa chọn: Docker, k3s và Argo CD.}{Selected solution: Docker, k3s and Argo CD.}
+
+\Bi{Các phương án thay thế gồm Docker Compose, Kubernetes đầy đủ và triển khai thủ công. Compose thuận tiện cho phụ thuộc cục bộ. k3s cung cấp cơ chế triển khai Kubernetes phù hợp máy chủ nhỏ; Argo CD đối chiếu cấu hình trong Git để giữ lịch sử và hỗ trợ quay lại phiên bản. Cấu hình probe tách khởi tạo, kiểm tra sống và khả năng nhận lưu lượng.}{Alternatives include Docker Compose, full Kubernetes and manual deployment. Compose suits local dependencies. k3s provides Kubernetes deployment mechanisms on a small server; Argo CD reconciles Git configuration, retaining history and rollback options. Probes distinguish startup, process liveness and traffic readiness.}
+
+\Bi{Các lựa chọn trên tạo nền tảng cho thiết kế ở chương tiếp theo: API giữ quyền quyết định nghiệp vụ, MySQL giữ trạng thái bền vững và tiến trình nền thực hiện công việc có thể thử lại.}{These choices underpin the next chapter: the API owns business decisions, MySQL holds durable state, and background processes execute retryable work.}

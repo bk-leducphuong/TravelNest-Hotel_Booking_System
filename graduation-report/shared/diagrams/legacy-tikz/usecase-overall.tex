@@ -1,0 +1,15 @@
+\begin{tikzpicture}[uc/.style={draw,ellipse,align=center,text width=5.8cm,minimum height=1cm,font=\small},actor/.style={draw,align=center,text width=2cm,font=\small}]
+\draw[rounded corners] (2.2,-1) rectangle (10.2,7.2);
+\node at (6.2,6.8) {Trestay};
+\node[actor] (guest) at (.5,5.5) {\Bi{Khách}{Guest}};
+\node[actor] (property) at (12,2.6) {\Bi{Quản trị cơ sở}{Property admin}};
+\node[actor] (platform) at (.5,0) {\Bi{Quản trị nền tảng}{Platform admin}};
+\node[uc] (booking) at (6.2,5.5) {\Bi{Tìm và đặt phòng}{Search and book}};
+\node[uc] (cancel) at (6.2,4) {\Bi{Hủy và theo dõi hoàn tiền}{Cancel and track refund}};
+\node[uc] (inventory) at (6.2,2.5) {\Bi{Quản lý tồn phòng và lưu trú}{Manage inventory and stays}};
+\node[uc] (payout) at (6.2,1) {\Bi{Quản lý chi trả}{Manage settlement}};
+\node[uc] (governance) at (6.2,-.2) {\Bi{Giám sát và quản trị nền tảng}{Platform monitoring and governance}};
+\draw (guest)--(booking);\draw (guest)--(cancel);
+\draw (property)--(inventory);\draw (property)--(payout);\draw (property)--(cancel);
+\draw (platform)--(governance);
+\end{tikzpicture}

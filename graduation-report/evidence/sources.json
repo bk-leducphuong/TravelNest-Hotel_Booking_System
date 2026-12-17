@@ -1,8 +1,10 @@
 {
-  "inspected_revision": "dcd6d1a0f057975cfa1a774790d7d74ca08abb55",
-  "inspection_date": "2026-12-14",
-  "initial_worktree_status": ["?? loadtest/loadtest/"],
-  "method": "Source inspection, allowlisted historical artifact extraction, fresh unit suites and isolated integration attempt; see verification record.",
+  "inspected_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+  "inspection_date": "2026-12-15",
+  "initial_worktree_status": [
+    "?? loadtest/loadtest/"
+  ],
+  "method": "Retained unchanged source hashes; explicitly reviewed upstream refund-locking and mock revisions; reran backend unit and isolated integration suites. Historical and frontend runs retain original dates.",
   "sources": [
     {
       "group": "repo-architecture",
@@ -122,12 +124,16 @@
     {
       "group": "repo-booking-rules",
       "path": "server/modules/booking/services/cancelBooking.js",
-      "sha256": "74b1c808d22702d2d33b41f7a12d55ea11b52e3018a329f70e97afaa0b41d9a3"
+      "sha256": "8ae06a7c1d60029688f9f9c774c1cb4d9e82112b9c3c5822ecf35b17a4ffb931",
+      "reviewed_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "review_date": "2026-12-15"
     },
     {
       "group": "repo-refund",
       "path": "server/modules/payment/services/refund-obligations.js",
-      "sha256": "58e03eb82786a15c9d3fb8099a3a33922ad7bb4fbfabc669a048dedea6989a20"
+      "sha256": "6cd8492bfce36fb3224366b6119ecc40f4874f65444d80796f3e6bf8790012e0",
+      "reviewed_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "review_date": "2026-12-15"
     },
     {
       "group": "repo-refund",
@@ -137,7 +143,9 @@
     {
       "group": "repo-refund",
       "path": "server/modules/payment/services/reconcileRefund.js",
-      "sha256": "19a3b35ba1fd27ce5c92cfced7f096300db0bb695a2296a45f82e67acc3ce06a"
+      "sha256": "697739d2fa3a735efd41847017c3266c02c5bd8e51bd19e8c25e3f3fedb495e3",
+      "reviewed_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "review_date": "2026-12-15"
     },
     {
       "group": "repo-ledger",
@@ -582,9 +590,11 @@
     {
       "group": "report-current-tests",
       "path": "graduation-report/shared/experimental-data/curated/results.json",
-      "sha256": "5373b8c34a9a155e0f460d832c639ac3a2a14650e96491f5a0a00cadc4cf00e5",
+      "sha256": "7d6bec73fd218747fae0a439e5af60541bc94af07a563e31afde7324c27f2557",
       "revision": "working report artifact",
-      "generated_for_application_revision": "dcd6d1a0f057975cfa1a774790d7d74ca08abb55"
+      "generated_for_application_revision": "dcd6d1a0f057975cfa1a774790d7d74ca08abb55",
+      "reviewed_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "review_date": "2026-12-15"
     },
     {
       "group": "repo-frontends",
@@ -634,13 +644,112 @@
     {
       "group": "repo-ci",
       "path": "server/__tests__/integration/cancellation-refunds.test.js",
-      "sha256": "75c8dfe79eef0188a71637bb0ddd4ca971c0287e59f792b06a95d184b0eff02a"
+      "sha256": "56a9dc1e8cdaa463be41d5a6cec614c32ff1470758fbf0a3522f09d9903d3bc3",
+      "reviewed_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "review_date": "2026-12-15"
     },
     {
       "group": "repo-ci",
       "path": "server/modules/inventory/index.js",
       "sha256": "7bf566b32bbd38805aef419ec54ac4f6d233a06784aeca87aa41bc0aa95b2329"
+    },
+    {
+      "group": "repo-deployment",
+      "path": "deploy/docs/HETZNER_DEPLOYMENT_PLAN.md",
+      "sha256": "3fd0772bfa93c20aa53001e236ba9d4e70bb74196d35c1158b2c58154e508358",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-deployment",
+      "path": "deploy/hetzner/cloudflared/README.md",
+      "sha256": "d1b8ea6eb3b0d4dbf76bb7a47440f1e1c4cc15e3c7c7abbbdf9978746add08c4",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "report-current-tests",
+      "path": "graduation-report/scripts/product-statistics.py",
+      "sha256": "551b2a660df2b7d1c0296f3db52d020df402d5fcb50192e842bec4ddd88bc931",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "report-current-tests",
+      "path": "graduation-report/shared/experimental-data/curated/product-statistics.json",
+      "sha256": "cd624e9d257920cfe9ff09b02dbb1ec9f1a81a6fd50dc271f7ef85fef65ff457",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "report-current-tests",
+      "path": "graduation-report/shared/experimental-data/curated/functional-cases.json",
+      "sha256": "9f8beaa6ea3ad79f57181f94ff300a0c7e837c396b51690aafe1c91112d938e9",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-ci",
+      "path": "server/__tests__/integration/search.repository.test.js",
+      "sha256": "6d29811fd178545ef35b8118f34a44565c5709ed99d9f7f7724aeb4b34379634",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-ci",
+      "path": "server/__tests__/integration/payouts.test.js",
+      "sha256": "d549243fcbdb601f1fd53cc67ff26813721211b77aa9f421bc9df78670a9b1ff",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-schema",
+      "path": "graduation-report/shared/data-dictionary.json",
+      "sha256": "649fc76f63122f2b251ac6a450974bb46858264aee4849036da762100107555b",
+      "review_date": "2026-12-15",
+      "review": "Complete precision/scale strings and bilingual semantic field descriptions reviewed against model declarations."
+    },
+    {
+      "group": "repo-schema",
+      "path": "graduation-report/scripts/generate-dictionary.py",
+      "sha256": "72b6a38f445359de32cb813d4dd2721cdf23c40fe73a1e0d368e4db1f68fefba",
+      "review_date": "2026-12-15",
+      "review": "Complete precision/scale strings and bilingual semantic field descriptions reviewed against model declarations.",
+      "previous_sha256": "f0e877b978f0b4208af83111d10b148e3f4d640ec5f85686ba6d08cbea7d5668",
+      "layout_review": "Keep each model heading and complete field table together to avoid stranded headings."
     }
   ],
-  "completion_inspection_date": "2026-12-14"
+  "completion_inspection_date": "2026-12-14",
+  "revision_reviews": [
+    {
+      "date": "2026-12-15",
+      "revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "previous_manifest": "history/2026-12-14-sources.json",
+      "changes": [
+        {
+          "path": "server/modules/booking/services/cancelBooking.js",
+          "previous_sha256": "74b1c808d22702d2d33b41f7a12d55ea11b52e3018a329f70e97afaa0b41d9a3",
+          "sha256": "8ae06a7c1d60029688f9f9c774c1cb4d9e82112b9c3c5822ecf35b17a4ffb931",
+          "review": "Reviewed rollback retry comment clarification; bounded transaction retry remains intact."
+        },
+        {
+          "path": "server/modules/payment/services/refund-obligations.js",
+          "previous_sha256": "58e03eb82786a15c9d3fb8099a3a33922ad7bb4fbfabc669a048dedea6989a20",
+          "sha256": "6cd8492bfce36fb3224366b6119ecc40f4874f65444d80796f3e6bf8790012e0",
+          "review": "Reviewed payment -> hotel payable -> refund lock order, current locked reads, and hotel-balance mutex before uniqueness/reservation checks."
+        },
+        {
+          "path": "server/modules/payment/services/reconcileRefund.js",
+          "previous_sha256": "19a3b35ba1fd27ce5c92cfced7f096300db0bb695a2296a45f82e67acc3ce06a",
+          "sha256": "697739d2fa3a735efd41847017c3266c02c5bd8e51bd19e8c25e3f3fedb495e3",
+          "review": "Reviewed balance lock before refund reconciliation, matching obligation lock order."
+        },
+        {
+          "path": "graduation-report/shared/experimental-data/curated/results.json",
+          "previous_sha256": "5373b8c34a9a155e0f460d832c639ac3a2a14650e96491f5a0a00cadc4cf00e5",
+          "sha256": "7d6bec73fd218747fae0a439e5af60541bc94af07a563e31afde7324c27f2557",
+          "review": "Replaced backend and integration aggregates with fresh 15 December execution; retained 14 December frontend results and historical load data unchanged."
+        },
+        {
+          "path": "server/__tests__/integration/cancellation-refunds.test.js",
+          "previous_sha256": "75c8dfe79eef0188a71637bb0ddd4ca971c0287e59f792b06a95d184b0eff02a",
+          "sha256": "56a9dc1e8cdaa463be41d5a6cec614c32ff1470758fbf0a3522f09d9903d3bc3",
+          "review": "Current upstream mock includes after-commit publisher; rerun 14 integration suites, 92 tests passed including 19 cancellation/refund scenarios."
+        }
+      ]
+    }
+  ]
 }

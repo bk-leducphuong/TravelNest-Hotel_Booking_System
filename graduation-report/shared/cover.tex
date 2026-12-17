@@ -1,0 +1,29 @@
+\hypersetup{pageanchor=false}
+\newcommand{\ReportCover}[1]{%
+\begin{titlepage}\centering
+{\large\bfseries \Bi{ĐẠI HỌC BÁCH KHOA HÀ NỘI}{HANOI UNIVERSITY OF SCIENCE AND TECHNOLOGY}\par}
+\vspace*{2.8cm}
+{\LARGE\bfseries \Bi{ĐỒ ÁN TỐT NGHIỆP}{GRADUATION PROJECT}\par}
+\vspace{.9cm}
+{\Large\bfseries \Bi{\TitleVI}{\TitleEN}\par}
+\vspace{1cm}
+{\large\bfseries \StudentName\par}
+\StudentEmail\par
+{\footnotesize\Bi{(Email minh họa, cần thay trước khi nộp)}{(Example email; replace before submission)}\par}
+\Bi{Mã số sinh viên}{Student ID}: \StudentID\par
+\vspace{.4cm}
+\Bi{Chương trình đào tạo: \ProgramVI}{Program: \ProgramEN}\par
+\vspace{1.8cm}
+\begin{tabular}{ll}
+\Bi{Giảng viên hướng dẫn}{Supervisor}: & \Bi{\SupervisorVI}{\SupervisorEN}\\[.4cm]
+\Bi{Khoa}{Department}: & \Bi{Kỹ thuật máy tính}{Computer Engineering}\\[.4cm]
+\Bi{Trường}{School}: & \Bi{Công nghệ thông tin và Truyền thông}{Information and Communication Technology}
+\end{tabular}
+\ifnum#1=1\relax
+\vspace{.7cm}\par\hfill\begin{minipage}{5cm}\centering
+\rule{4cm}{.3pt}\\\Bi{Chữ kí GVHD}{Supervisor signature}
+\end{minipage}
+\fi
+\vfill\Bi{HÀ NỘI}{HANOI}, 12/2026
+\end{titlepage}}
+\ReportCover{0}\ReportCover{1}

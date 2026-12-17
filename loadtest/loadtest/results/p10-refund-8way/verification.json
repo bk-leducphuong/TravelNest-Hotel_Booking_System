@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 1,
+  "runId": "p10-refund-8way",
+  "generatedAt": "2026-12-15T16:27:03.427Z",
+  "fixture": {
+    "runId": "p10-fin1",
+    "bookings": 8
+  },
+  "ok": true,
+  "checks": [
+    {
+      "id": "fixture-bookings-observable",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "cancellation-decision-01a27a86-ee47-7905-82c9-8cb553743fc0",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-within-paid-01a27a86-ee47-7905-82c9-8cb553743fc0",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "one-refund-row-01a27a86-ee47-7905-82c9-8cb553743fc0",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-amount-01a27a86-ee47-7905-82c9-8cb553743fc0",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-settled-01a27a86-ee47-7905-82c9-8cb553743fc0",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a86-ee47-7905-82c9-8cb553743fc0",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-provider-id-01a27a86-ee47-7905-82c9-8cb553743fc0",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-posted-once-01a27a86-ee47-7905-82c9-8cb553743fc0",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-balanced-01a27a86-ee47-7905-82c9-8cb553743fc0",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-cash-refund-01a27a86-ee47-7905-82c9-8cb553743fc0",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "cancellation-decision-01a27a86-efc2-713a-8767-debce03b275d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-within-paid-01a27a86-efc2-713a-8767-debce03b275d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "one-refund-row-01a27a86-efc2-713a-8767-debce03b275d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-amount-01a27a86-efc2-713a-8767-debce03b275d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-settled-01a27a86-efc2-713a-8767-debce03b275d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a86-efc2-713a-8767-debce03b275d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-provider-id-01a27a86-efc2-713a-8767-debce03b275d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-posted-once-01a27a86-efc2-713a-8767-debce03b275d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-balanced-01a27a86-efc2-713a-8767-debce03b275d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-cash-refund-01a27a86-efc2-713a-8767-debce03b275d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "cancellation-decision-01a27a86-f0ad-7de9-aa50-7e62dd6400b8",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-within-paid-01a27a86-f0ad-7de9-aa50-7e62dd6400b8",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "one-refund-row-01a27a86-f0ad-7de9-aa50-7e62dd6400b8",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-amount-01a27a86-f0ad-7de9-aa50-7e62dd6400b8",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-settled-01a27a86-f0ad-7de9-aa50-7e62dd6400b8",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a86-f0ad-7de9-aa50-7e62dd6400b8",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-provider-id-01a27a86-f0ad-7de9-aa50-7e62dd6400b8",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-posted-once-01a27a86-f0ad-7de9-aa50-7e62dd6400b8",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-balanced-01a27a86-f0ad-7de9-aa50-7e62dd6400b8",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-cash-refund-01a27a86-f0ad-7de9-aa50-7e62dd6400b8",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "cancellation-decision-01a27a86-f191-73e4-8fc9-60f48cdf4800",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-within-paid-01a27a86-f191-73e4-8fc9-60f48cdf4800",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "one-refund-row-01a27a86-f191-73e4-8fc9-60f48cdf4800",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-amount-01a27a86-f191-73e4-8fc9-60f48cdf4800",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-settled-01a27a86-f191-73e4-8fc9-60f48cdf4800",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a86-f191-73e4-8fc9-60f48cdf4800",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-provider-id-01a27a86-f191-73e4-8fc9-60f48cdf4800",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-posted-once-01a27a86-f191-73e4-8fc9-60f48cdf4800",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-balanced-01a27a86-f191-73e4-8fc9-60f48cdf4800",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-cash-refund-01a27a86-f191-73e4-8fc9-60f48cdf4800",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "cancellation-decision-01a27a86-f284-7769-8eac-ff7f09804b24",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-within-paid-01a27a86-f284-7769-8eac-ff7f09804b24",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "one-refund-row-01a27a86-f284-7769-8eac-ff7f09804b24",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-amount-01a27a86-f284-7769-8eac-ff7f09804b24",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-settled-01a27a86-f284-7769-8eac-ff7f09804b24",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a86-f284-7769-8eac-ff7f09804b24",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-provider-id-01a27a86-f284-7769-8eac-ff7f09804b24",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-posted-once-01a27a86-f284-7769-8eac-ff7f09804b24",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-balanced-01a27a86-f284-7769-8eac-ff7f09804b24",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-cash-refund-01a27a86-f284-7769-8eac-ff7f09804b24",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "cancellation-decision-01a27a86-f3a3-70e1-81b5-b0a3053b169b",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-within-paid-01a27a86-f3a3-70e1-81b5-b0a3053b169b",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "one-refund-row-01a27a86-f3a3-70e1-81b5-b0a3053b169b",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-amount-01a27a86-f3a3-70e1-81b5-b0a3053b169b",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-settled-01a27a86-f3a3-70e1-81b5-b0a3053b169b",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a86-f3a3-70e1-81b5-b0a3053b169b",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-provider-id-01a27a86-f3a3-70e1-81b5-b0a3053b169b",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-posted-once-01a27a86-f3a3-70e1-81b5-b0a3053b169b",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-balanced-01a27a86-f3a3-70e1-81b5-b0a3053b169b",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-cash-refund-01a27a86-f3a3-70e1-81b5-b0a3053b169b",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "cancellation-decision-01a27a86-f495-77c2-ad2c-e010847fa14e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-within-paid-01a27a86-f495-77c2-ad2c-e010847fa14e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "one-refund-row-01a27a86-f495-77c2-ad2c-e010847fa14e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-amount-01a27a86-f495-77c2-ad2c-e010847fa14e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-settled-01a27a86-f495-77c2-ad2c-e010847fa14e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a86-f495-77c2-ad2c-e010847fa14e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-provider-id-01a27a86-f495-77c2-ad2c-e010847fa14e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-posted-once-01a27a86-f495-77c2-ad2c-e010847fa14e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-balanced-01a27a86-f495-77c2-ad2c-e010847fa14e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-cash-refund-01a27a86-f495-77c2-ad2c-e010847fa14e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "cancellation-decision-01a27a86-f58a-7ade-8162-9873ad1a8a5e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-within-paid-01a27a86-f58a-7ade-8162-9873ad1a8a5e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "one-refund-row-01a27a86-f58a-7ade-8162-9873ad1a8a5e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-amount-01a27a86-f58a-7ade-8162-9873ad1a8a5e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-settled-01a27a86-f58a-7ade-8162-9873ad1a8a5e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a86-f58a-7ade-8162-9873ad1a8a5e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-provider-id-01a27a86-f58a-7ade-8162-9873ad1a8a5e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-posted-once-01a27a86-f58a-7ade-8162-9873ad1a8a5e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-balanced-01a27a86-f58a-7ade-8162-9873ad1a8a5e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "ledger-cash-refund-01a27a86-f58a-7ade-8162-9873ad1a8a5e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-effect-count-01a27a87-37f9-7348-b190-568c597710f1",
+      "ok": true,
+      "message": null,
+      "expected": 1,
+      "observed": 1
+    },
+    {
+      "id": "refund-amount-01a27a87-37f9-7348-b190-568c597710f1",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a87-37f9-7348-b190-568c597710f1",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-effect-count-01a27a87-3906-7d8a-b1dd-3274f94df54e",
+      "ok": true,
+      "message": null,
+      "expected": 1,
+      "observed": 1
+    },
+    {
+      "id": "refund-amount-01a27a87-3906-7d8a-b1dd-3274f94df54e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a87-3906-7d8a-b1dd-3274f94df54e",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-effect-count-01a27a87-3885-730f-916c-33e6f3dabc53",
+      "ok": true,
+      "message": null,
+      "expected": 1,
+      "observed": 1
+    },
+    {
+      "id": "refund-amount-01a27a87-3885-730f-916c-33e6f3dabc53",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a87-3885-730f-916c-33e6f3dabc53",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-effect-count-01a27a87-38af-7871-bc34-8a3768a39818",
+      "ok": true,
+      "message": null,
+      "expected": 1,
+      "observed": 1
+    },
+    {
+      "id": "refund-amount-01a27a87-38af-7871-bc34-8a3768a39818",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a87-38af-7871-bc34-8a3768a39818",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-effect-count-01a27a87-393d-7ad1-8fa4-74b85ab4a285",
+      "ok": true,
+      "message": null,
+      "expected": 1,
+      "observed": 1
+    },
+    {
+      "id": "refund-amount-01a27a87-393d-7ad1-8fa4-74b85ab4a285",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a87-393d-7ad1-8fa4-74b85ab4a285",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-effect-count-01a27a87-382c-770f-ad5a-cfd5d95adf07",
+      "ok": true,
+      "message": null,
+      "expected": 1,
+      "observed": 1
+    },
+    {
+      "id": "refund-amount-01a27a87-382c-770f-ad5a-cfd5d95adf07",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a87-382c-770f-ad5a-cfd5d95adf07",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-effect-count-01a27a87-385c-7fb1-af29-29fe92f54be7",
+      "ok": true,
+      "message": null,
+      "expected": 1,
+      "observed": 1
+    },
+    {
+      "id": "refund-amount-01a27a87-385c-7fb1-af29-29fe92f54be7",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a87-385c-7fb1-af29-29fe92f54be7",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-effect-count-01a27a87-38da-7601-ad05-71bfa79ad28d",
+      "ok": true,
+      "message": null,
+      "expected": 1,
+      "observed": 1
+    },
+    {
+      "id": "refund-amount-01a27a87-38da-7601-ad05-71bfa79ad28d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-currency-01a27a87-38da-7601-ad05-71bfa79ad28d",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-no-unmatched-effects",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-distinct-effects",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-idempotency-keys-single-effect",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "refund-lost-response-retrievable",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "inventory-within-total",
+      "ok": true,
+      "message": null
+    },
+    {
+      "id": "inventory-released-after-cancellation",
+      "ok": true,
+      "message": null
+    }
+  ],
+  "unresolved": [],
+  "summary": {
+    "expectedBookings": 8,
+    "cancelledBookings": 8,
+    "refunds": 8,
+    "providerEffects": 8,
+    "failedChecks": 0
+  }
+}

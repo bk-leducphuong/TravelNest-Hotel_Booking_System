@@ -1,0 +1,13 @@
+\begin{tikzpicture}[>=Latex,uc/.style={draw,ellipse,align=center,text width=6.4cm,minimum height=1cm,font=\small},actor/.style={draw,align=center,text width=2.5cm,font=\small}]
+\node[actor] (a) at (0,0) {\Bi{Chủ cơ sở / Nhân viên}{Owner / Staff}};
+\node[uc] (u0) at (7,3.0) {\Bi{Xem số dư và khoản giữ lại}{Read balance and reserves}};
+\draw (a.east) -- (u0.west);
+\node[uc] (u1) at (7,1.5) {\Bi{Lập khoản chi trả}{Generate settlement}};
+\draw (a.east) -- (u1.west);
+\node[uc] (u2) at (7,0.0) {\Bi{Xử lý chuyển tiền}{Process transfer}};
+\draw (a.east) -- (u2.west);
+\node[uc] (u3) at (7,-1.5) {\Bi{Theo dõi trạng thái}{Track settlement state}};
+\draw (a.east) -- (u3.west);
+\node[uc] (u4) at (7,-3.0) {\Bi{Đối chiếu phân bổ và sổ cái}{Inspect allocations and ledger}};
+\draw (a.east) -- (u4.west);
+\end{tikzpicture}

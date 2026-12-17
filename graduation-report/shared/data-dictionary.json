@@ -1,0 +1,641 @@
+[
+  {
+    "model": "hotel_user",
+    "fields": [
+      {
+        "name": "hotel_id",
+        "type": "UUID",
+        "vi": "Ngữ cảnh khách sạn",
+        "en": "Hotel context"
+      },
+      {
+        "name": "user_id",
+        "type": "UUID",
+        "vi": "Người dùng liên quan",
+        "en": "Associated user"
+      },
+      {
+        "name": "role_id",
+        "type": "UUID",
+        "vi": "Vai trò của thành viên",
+        "en": "Membership role"
+      },
+      {
+        "name": "is_primary_owner",
+        "type": "BOOLEAN",
+        "vi": "Cờ chủ cơ sở chính",
+        "en": "Primary-owner flag"
+      }
+    ]
+  },
+  {
+    "model": "room",
+    "fields": [
+      {
+        "name": "hotel_id",
+        "type": "UUID",
+        "vi": "Ngữ cảnh khách sạn",
+        "en": "Hotel context"
+      },
+      {
+        "name": "room_name",
+        "type": "STRING(255)",
+        "vi": "Tên hiển thị của loại phòng",
+        "en": "Display name of the room type"
+      },
+      {
+        "name": "quantity",
+        "type": "INTEGER",
+        "vi": "Số lượng loại phòng",
+        "en": "Room-type quantity"
+      },
+      {
+        "name": "max_guests",
+        "type": "INTEGER",
+        "vi": "Số khách tối đa cho một phòng",
+        "en": "Maximum guests accommodated by one room"
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "vi": "Trạng thái vòng đời",
+        "en": "Lifecycle state"
+      }
+    ]
+  },
+  {
+    "model": "room_inventory",
+    "fields": [
+      {
+        "name": "room_id",
+        "type": "UUID",
+        "vi": "Loại phòng liên quan",
+        "en": "Associated room type"
+      },
+      {
+        "name": "date",
+        "type": "DATEONLY",
+        "vi": "Ngày tồn phòng",
+        "en": "Inventory date"
+      },
+      {
+        "name": "total_rooms",
+        "type": "INTEGER",
+        "vi": "Tổng phân bổ theo ngày",
+        "en": "Daily allotment"
+      },
+      {
+        "name": "booked_rooms",
+        "type": "INTEGER",
+        "vi": "Số lượng đã đặt",
+        "en": "Booked quantity"
+      },
+      {
+        "name": "held_rooms",
+        "type": "INTEGER",
+        "vi": "Số lượng đang giữ",
+        "en": "Held quantity"
+      },
+      {
+        "name": "price_per_night",
+        "type": "DECIMAL(10,2)",
+        "vi": "Giá một phòng một đêm",
+        "en": "One-room nightly price"
+      },
+      {
+        "name": "currency",
+        "type": "STRING(3)",
+        "vi": "Tiền tệ của bản ghi",
+        "en": "Record currency"
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "vi": "Trạng thái vòng đời",
+        "en": "Lifecycle state"
+      }
+    ]
+  },
+  {
+    "model": "hold",
+    "fields": [
+      {
+        "name": "user_id",
+        "type": "UUID",
+        "vi": "Người dùng liên quan",
+        "en": "Associated user"
+      },
+      {
+        "name": "hotel_id",
+        "type": "UUID",
+        "vi": "Ngữ cảnh khách sạn",
+        "en": "Hotel context"
+      },
+      {
+        "name": "check_in_date",
+        "type": "DATEONLY",
+        "vi": "Ngày nhận phòng, bắt đầu kỳ lưu trú",
+        "en": "Check-in date, inclusive stay boundary"
+      },
+      {
+        "name": "check_out_date",
+        "type": "DATEONLY",
+        "vi": "Ngày trả phòng, không tính một đêm lưu trú",
+        "en": "Check-out date, exclusive stay boundary"
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "vi": "Trạng thái vòng đời",
+        "en": "Lifecycle state"
+      },
+      {
+        "name": "expires_at",
+        "type": "DATE",
+        "vi": "Thời điểm hết hạn",
+        "en": "Expiry deadline"
+      },
+      {
+        "name": "pricing_fingerprint",
+        "type": "STRING(64)",
+        "vi": "Dấu băm nhận diện phiên bản báo giá được chấp nhận",
+        "en": "Fingerprint identifying the accepted pricing version"
+      }
+    ]
+  },
+  {
+    "model": "hold_room",
+    "fields": [
+      {
+        "name": "hold_id",
+        "type": "UUID",
+        "vi": "Liên kết giữ phòng",
+        "en": "Hold reference"
+      },
+      {
+        "name": "room_id",
+        "type": "UUID",
+        "vi": "Loại phòng liên quan",
+        "en": "Associated room type"
+      },
+      {
+        "name": "quantity",
+        "type": "INTEGER",
+        "vi": "Số lượng loại phòng",
+        "en": "Room-type quantity"
+      }
+    ]
+  },
+  {
+    "model": "booking",
+    "fields": [
+      {
+        "name": "buyer_id",
+        "type": "UUID",
+        "vi": "Người mua booking",
+        "en": "Booking buyer"
+      },
+      {
+        "name": "hotel_id",
+        "type": "UUID",
+        "vi": "Ngữ cảnh khách sạn",
+        "en": "Hotel context"
+      },
+      {
+        "name": "hold_id",
+        "type": "UUID",
+        "vi": "Liên kết giữ phòng",
+        "en": "Hold reference"
+      },
+      {
+        "name": "booking_code",
+        "type": "STRING(100)",
+        "vi": "Mã tra cứu booking",
+        "en": "Booking lookup code"
+      },
+      {
+        "name": "check_in_date",
+        "type": "DATEONLY",
+        "vi": "Ngày nhận phòng, bắt đầu kỳ lưu trú",
+        "en": "Check-in date, inclusive stay boundary"
+      },
+      {
+        "name": "check_out_date",
+        "type": "DATEONLY",
+        "vi": "Ngày trả phòng, không tính một đêm lưu trú",
+        "en": "Check-out date, exclusive stay boundary"
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "vi": "Trạng thái vòng đời",
+        "en": "Lifecycle state"
+      },
+      {
+        "name": "total_price",
+        "type": "DECIMAL(10,2)",
+        "vi": "Tổng tiền sau điều chỉnh theo điều khoản đã chấp nhận",
+        "en": "Total under the accepted pricing terms"
+      },
+      {
+        "name": "cancellation_policy_snapshot",
+        "type": "JSON",
+        "vi": "Điều khoản hủy theo phiên bản",
+        "en": "Versioned cancellation terms"
+      },
+      {
+        "name": "payment_policy",
+        "type": "ENUM",
+        "vi": "Trả trước hoặc tại cơ sở",
+        "en": "Prepay or pay at property"
+      }
+    ]
+  },
+  {
+    "model": "booking_room",
+    "fields": [
+      {
+        "name": "booking_id",
+        "type": "UUID",
+        "vi": "Liên kết booking",
+        "en": "Booking reference"
+      },
+      {
+        "name": "room_id",
+        "type": "UUID",
+        "vi": "Loại phòng liên quan",
+        "en": "Associated room type"
+      },
+      {
+        "name": "quantity",
+        "type": "INTEGER",
+        "vi": "Số lượng loại phòng",
+        "en": "Room-type quantity"
+      },
+      {
+        "name": "nightly_price_snapshot",
+        "type": "JSON",
+        "vi": "Giá từng đêm được chụp khi đặt phòng",
+        "en": "Nightly prices captured at booking"
+      },
+      {
+        "name": "subtotal",
+        "type": "DECIMAL(10,2)",
+        "vi": "Thành tiền trước điều chỉnh và giảm giá",
+        "en": "Subtotal before adjustments and discounts"
+      },
+      {
+        "name": "total_price",
+        "type": "DECIMAL(10,2)",
+        "vi": "Tổng tiền sau điều chỉnh theo điều khoản đã chấp nhận",
+        "en": "Total under the accepted pricing terms"
+      }
+    ]
+  },
+  {
+    "model": "transaction",
+    "fields": [
+      {
+        "name": "booking_id",
+        "type": "UUID",
+        "vi": "Liên kết booking",
+        "en": "Booking reference"
+      },
+      {
+        "name": "buyer_id",
+        "type": "UUID",
+        "vi": "Người mua booking",
+        "en": "Booking buyer"
+      },
+      {
+        "name": "hotel_id",
+        "type": "UUID",
+        "vi": "Ngữ cảnh khách sạn",
+        "en": "Hotel context"
+      },
+      {
+        "name": "amount",
+        "type": "DECIMAL(10,2)",
+        "vi": "Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi",
+        "en": "Transaction or posting amount in the record currency"
+      },
+      {
+        "name": "currency",
+        "type": "STRING(3)",
+        "vi": "Tiền tệ của bản ghi",
+        "en": "Record currency"
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "vi": "Trạng thái vòng đời",
+        "en": "Lifecycle state"
+      },
+      {
+        "name": "stripe_payment_intent_id",
+        "type": "STRING(255)",
+        "vi": "Định danh yêu cầu thanh toán tại Stripe",
+        "en": "Stripe payment intent identifier"
+      },
+      {
+        "name": "stripe_charge_id",
+        "type": "STRING(255)",
+        "vi": "Định danh khoản thu dùng để đối chiếu và hoàn tiền",
+        "en": "Charge identifier used for reconciliation and refunds"
+      }
+    ]
+  },
+  {
+    "model": "refund",
+    "fields": [
+      {
+        "name": "transaction_id",
+        "type": "UUID",
+        "vi": "Giao dịch gốc liên quan đến nghiệp vụ",
+        "en": "Original transaction associated with the operation"
+      },
+      {
+        "name": "amount",
+        "type": "DECIMAL(10,2)",
+        "vi": "Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi",
+        "en": "Transaction or posting amount in the record currency"
+      },
+      {
+        "name": "currency",
+        "type": "STRING(3)",
+        "vi": "Tiền tệ của bản ghi",
+        "en": "Record currency"
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "vi": "Trạng thái vòng đời",
+        "en": "Lifecycle state"
+      },
+      {
+        "name": "workflow_state",
+        "type": "STRING(32)",
+        "vi": "Tiến độ thực thi nội bộ",
+        "en": "Internal execution progress"
+      },
+      {
+        "name": "attempt_count",
+        "type": "INTEGER",
+        "vi": "Số lần nhận xử lý",
+        "en": "Processing attempt count"
+      },
+      {
+        "name": "lease_until",
+        "type": "DATE",
+        "vi": "Hạn quyền nhận xử lý",
+        "en": "Processing lease deadline"
+      },
+      {
+        "name": "provider_refund_id",
+        "type": "STRING(255)",
+        "vi": "Định danh hoàn ở nhà cung cấp",
+        "en": "Provider refund identifier"
+      },
+      {
+        "name": "idempotency_key",
+        "type": "STRING(255)",
+        "vi": "Định danh chống lặp",
+        "en": "Repeat-safe operation identity"
+      }
+    ]
+  },
+  {
+    "model": "webhook_event_log",
+    "fields": [
+      {
+        "name": "event_id",
+        "type": "STRING(255)",
+        "vi": "Định danh sự kiện nhà cung cấp dùng chống xử lý lặp",
+        "en": "Provider event identifier for duplicate suppression"
+      },
+      {
+        "name": "event_type",
+        "type": "STRING(100)",
+        "vi": "Loại sự kiện quyết định bộ xử lý",
+        "en": "Event category selecting its handler"
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "vi": "Trạng thái vòng đời",
+        "en": "Lifecycle state"
+      },
+      {
+        "name": "processed_at",
+        "type": "DATE",
+        "vi": "Thời điểm hoàn tất xử lý sự kiện",
+        "en": "Time event processing completed"
+      }
+    ]
+  },
+  {
+    "model": "ledger_entry",
+    "fields": [
+      {
+        "name": "ledger_account_id",
+        "type": "UUID",
+        "vi": "Tài khoản sổ cái nhận dòng ghi Nợ hoặc Có",
+        "en": "Ledger account receiving the debit or credit"
+      },
+      {
+        "name": "entry_group_key",
+        "type": "STRING(255)",
+        "vi": "Khóa nhóm bút toán",
+        "en": "Posting-group identity"
+      },
+      {
+        "name": "direction",
+        "type": "ENUM",
+        "vi": "Hướng nợ hoặc có",
+        "en": "Debit or credit"
+      },
+      {
+        "name": "amount",
+        "type": "DECIMAL(10,2)",
+        "vi": "Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi",
+        "en": "Transaction or posting amount in the record currency"
+      },
+      {
+        "name": "currency",
+        "type": "STRING(3)",
+        "vi": "Tiền tệ của bản ghi",
+        "en": "Record currency"
+      },
+      {
+        "name": "idempotency_key",
+        "type": "STRING(255)",
+        "vi": "Định danh chống lặp",
+        "en": "Repeat-safe operation identity"
+      }
+    ]
+  },
+  {
+    "model": "payout",
+    "fields": [
+      {
+        "name": "hotel_id",
+        "type": "UUID",
+        "vi": "Ngữ cảnh khách sạn",
+        "en": "Hotel context"
+      },
+      {
+        "name": "owner_id",
+        "type": "UUID",
+        "vi": "Chủ cơ sở được nhận chi trả",
+        "en": "Owner eligible for settlement"
+      },
+      {
+        "name": "connected_payment_account_id",
+        "type": "UUID",
+        "vi": "Tài khoản kết nối nhận chuyển tiền",
+        "en": "Connected account receiving the transfer"
+      },
+      {
+        "name": "amount",
+        "type": "DECIMAL(10,2)",
+        "vi": "Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi",
+        "en": "Transaction or posting amount in the record currency"
+      },
+      {
+        "name": "currency",
+        "type": "STRING(3)",
+        "vi": "Tiền tệ của bản ghi",
+        "en": "Record currency"
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "vi": "Trạng thái vòng đời",
+        "en": "Lifecycle state"
+      },
+      {
+        "name": "provider_transfer_id",
+        "type": "STRING(255)",
+        "vi": "Chuyển sang tài khoản kết nối",
+        "en": "Connected-account transfer identifier"
+      },
+      {
+        "name": "provider_payout_id",
+        "type": "STRING(255)",
+        "vi": "Định danh payout nhà cung cấp",
+        "en": "Provider bank-payout identifier"
+      }
+    ]
+  },
+  {
+    "model": "payout_item",
+    "fields": [
+      {
+        "name": "payout_id",
+        "type": "UUID",
+        "vi": "Khoản chi trả chứa dòng phân bổ",
+        "en": "Settlement containing this allocation"
+      },
+      {
+        "name": "booking_id",
+        "type": "UUID",
+        "vi": "Liên kết booking",
+        "en": "Booking reference"
+      },
+      {
+        "name": "transaction_id",
+        "type": "UUID",
+        "vi": "Giao dịch gốc liên quan đến nghiệp vụ",
+        "en": "Original transaction associated with the operation"
+      },
+      {
+        "name": "currency",
+        "type": "STRING(3)",
+        "vi": "Tiền tệ của bản ghi",
+        "en": "Record currency"
+      }
+    ]
+  },
+  {
+    "model": "notification_delivery",
+    "fields": [
+      {
+        "name": "notification_id",
+        "type": "UUID",
+        "vi": "Thông báo gốc cần chuyển đến người nhận",
+        "en": "Source notification to deliver"
+      },
+      {
+        "name": "channel",
+        "type": "ENUM",
+        "vi": "Kênh chuyển phát như email hoặc trong ứng dụng",
+        "en": "Delivery channel such as email or in-app"
+      },
+      {
+        "name": "template_key",
+        "type": "STRING(100)",
+        "vi": "Mã mẫu nội dung dùng để kết xuất thông báo",
+        "en": "Content template key used to render the notification"
+      },
+      {
+        "name": "template_version",
+        "type": "INTEGER",
+        "vi": "Phiên bản mẫu nội dung tại thời điểm tạo",
+        "en": "Content template version when created"
+      },
+      {
+        "name": "locale",
+        "type": "STRING(5)",
+        "vi": "Ngôn ngữ được chọn để kết xuất nội dung",
+        "en": "Locale selected for content rendering"
+      },
+      {
+        "name": "status",
+        "type": "ENUM",
+        "vi": "Trạng thái vòng đời",
+        "en": "Lifecycle state"
+      },
+      {
+        "name": "attempt_count",
+        "type": "INTEGER",
+        "vi": "Số lần nhận xử lý",
+        "en": "Processing attempt count"
+      },
+      {
+        "name": "available_at",
+        "type": "DATE",
+        "vi": "Thời điểm sớm nhất được nhận xử lý hoặc thử lại",
+        "en": "Earliest eligible processing or retry time"
+      }
+    ]
+  },
+  {
+    "model": "message",
+    "fields": [
+      {
+        "name": "conversation_id",
+        "type": "UUID",
+        "vi": "Hội thoại chứa tin nhắn",
+        "en": "Conversation containing the message"
+      },
+      {
+        "name": "sender_user_id",
+        "type": "UUID",
+        "vi": "Người dùng gửi tin nhắn",
+        "en": "User who sent the message"
+      },
+      {
+        "name": "seq",
+        "type": "BIGINT",
+        "vi": "Số thứ tự tin nhắn tăng trong một hội thoại",
+        "en": "Increasing message sequence within a conversation"
+      },
+      {
+        "name": "client_message_id",
+        "type": "UUID",
+        "vi": "Định danh phía gửi giúp nhận biết yêu cầu gửi lại",
+        "en": "Sender-generated identifier used to recognize retries"
+      }
+    ]
+  }
+]

@@ -1,0 +1,398 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-15T16:27:02.410Z",
+  "run": {
+    "runId": "p10-refund-8way",
+    "suite": "refund",
+    "profile": "refund",
+    "target": "local",
+    "dataset": "fixed",
+    "workloadMixVersion": 1,
+    "acceptancePolicyVersion": 1,
+    "startedAt": "2026-12-15T16:26:51.376Z"
+  },
+  "offered": {
+    "ratePerSecond": null,
+    "peakRatePerSecond": null,
+    "timeUnit": null,
+    "duration": "10m",
+    "peakVus": null
+  },
+  "achieved": {
+    "requests": 64,
+    "requestsPerSecond": 5.802,
+    "iterations": 8,
+    "expectedIterations": null,
+    "droppedIterations": 0,
+    "runDurationSeconds": 11.03,
+    "failureRate": 0,
+    "checkRate": 1,
+    "throttled": 0
+  },
+  "endpoints": [],
+  "business": {
+    "accepted": 0,
+    "soldOut": 0,
+    "inProgress": 0,
+    "replay": 0,
+    "conflict": 0,
+    "unexpected": 0,
+    "attemptWindowMs": null
+  },
+  "thresholds": [
+    {
+      "metric": "refund_eligible",
+      "expression": "count>=1",
+      "ok": true
+    },
+    {
+      "metric": "refund_unexpected",
+      "expression": "count<1",
+      "ok": true
+    },
+    {
+      "metric": "checks",
+      "expression": "rate>0.99",
+      "ok": true
+    }
+  ],
+  "verdict": {
+    "status": "pass",
+    "reasons": []
+  },
+  "raw": {
+    "root_group": {
+      "name": "",
+      "path": "",
+      "id": "d41d8cd98f00b204e9800998ecf8427e",
+      "groups": [],
+      "checks": [
+        {
+          "name": "refund quote: 200",
+          "path": "::refund quote: 200",
+          "id": "f6d840b197d1c7813bde2b87f1d1074a",
+          "passes": 8,
+          "fails": 0
+        },
+        {
+          "name": "refund quote: has quoteId",
+          "path": "::refund quote: has quoteId",
+          "id": "ca224ade418dc1d90cc074c3ad7c4436",
+          "passes": 8,
+          "fails": 0
+        },
+        {
+          "name": "refund cancel: 200",
+          "path": "::refund cancel: 200",
+          "id": "f78fb02c78899a254a05d0a64c3e0bc4",
+          "passes": 8,
+          "fails": 0
+        },
+        {
+          "name": "refund settled: succeeded",
+          "path": "::refund settled: succeeded",
+          "id": "e39cfa51ef969d1158f6e756e1248514",
+          "passes": 8,
+          "fails": 0
+        }
+      ]
+    },
+    "options": {
+      "summaryTrendStats": [
+        "avg",
+        "min",
+        "med",
+        "p(90)",
+        "p(95)",
+        "p(99)",
+        "max"
+      ],
+      "summaryTimeUnit": "",
+      "noColor": false
+    },
+    "state": {
+      "isStdOutTTY": false,
+      "isStdErrTTY": false,
+      "testRunDurationMs": 11032.980983
+    },
+    "metrics": {
+      "data_sent": {
+        "contains": "data",
+        "values": {
+          "count": 93424,
+          "rate": 8467.702440886189
+        },
+        "type": "counter"
+      },
+      "http_req_connecting": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0.033773046875,
+          "min": 0,
+          "med": 0,
+          "p(90)": 0.17701790000000034,
+          "p(95)": 0.3115878499999998,
+          "p(99)": 0.3516908299999999,
+          "max": 0.374912
+        }
+      },
+      "http_reqs": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "rate": 5.800789478257365,
+          "count": 64
+        }
+      },
+      "http_req_blocked": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 0.008535500000000001,
+          "p(90)": 1.2122138000000016,
+          "p(95)": 1.4549317999999998,
+          "p(99)": 2.43582477,
+          "max": 2.449635,
+          "avg": 0.22222353125000008,
+          "min": 0.003196
+        }
+      },
+      "refund_amount": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 200,
+          "med": 200,
+          "p(90)": 200,
+          "p(95)": 200,
+          "p(99)": 200,
+          "max": 200,
+          "avg": 200
+        }
+      },
+      "refund_eligible": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 8,
+          "rate": 0.7250986847821707
+        },
+        "thresholds": {
+          "count>=1": {
+            "ok": true
+          }
+        }
+      },
+      "iterations": {
+        "values": {
+          "count": 8,
+          "rate": 0.7250986847821707
+        },
+        "type": "counter",
+        "contains": "default"
+      },
+      "refund_unexpected": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 0,
+          "rate": 0
+        },
+        "thresholds": {
+          "count<1": {
+            "ok": true
+          }
+        }
+      },
+      "refund_quote_ms": {
+        "contains": "time",
+        "values": {
+          "p(99)": 360.18883645999995,
+          "max": 361.730602,
+          "avg": 258.094271,
+          "min": 170.374792,
+          "med": 248.260262,
+          "p(90)": 346.3129466,
+          "p(95)": 354.02177429999995
+        },
+        "type": "trend"
+      },
+      "checks": {
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "fails": 0,
+          "rate": 1,
+          "passes": 32
+        },
+        "thresholds": {
+          "rate>0.99": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_waiting": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 54.729135,
+          "p(90)": 314.24655390000004,
+          "p(95)": 352.40301429999994,
+          "p(99)": 369.7590883099999,
+          "max": 383.594873,
+          "avg": 106.53745092187502,
+          "min": 19.835033
+        }
+      },
+      "vus": {
+        "contains": "default",
+        "values": {
+          "value": 3,
+          "min": 3,
+          "max": 8
+        },
+        "type": "gauge"
+      },
+      "data_received": {
+        "type": "counter",
+        "contains": "data",
+        "values": {
+          "count": 101296,
+          "rate": 9181.199546711845
+        }
+      },
+      "http_req_sending": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 0.057494500000000004,
+          "p(95)": 0.07318764999999998,
+          "p(99)": 0.09618023999999997,
+          "max": 0.103584,
+          "avg": 0.036005374999999985,
+          "min": 0.011361,
+          "med": 0.030572500000000002
+        }
+      },
+      "refund_settled": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 8,
+          "rate": 0.7250986847821707
+        }
+      },
+      "http_req_receiving": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 0.19064050999999996,
+          "max": 0.198341,
+          "avg": 0.11045284374999999,
+          "min": 0.066063,
+          "med": 0.10721549999999999,
+          "p(90)": 0.1507717,
+          "p(95)": 0.16711574999999998
+        }
+      },
+      "vus_max": {
+        "type": "gauge",
+        "contains": "default",
+        "values": {
+          "value": 8,
+          "min": 8,
+          "max": 8
+        }
+      },
+      "refund_settlement_ms": {
+        "contains": "time",
+        "values": {
+          "med": 10272,
+          "p(90)": 10316.5,
+          "p(95)": 10339.25,
+          "p(99)": 10357.45,
+          "max": 10362,
+          "avg": 10276.5,
+          "min": 10232
+        },
+        "type": "trend"
+      },
+      "http_req_duration": {
+        "contains": "time",
+        "values": {
+          "med": 54.922577000000004,
+          "p(90)": 314.3496147000001,
+          "p(95)": 352.49685349999993,
+          "p(99)": 369.8648840199999,
+          "max": 383.715148,
+          "avg": 106.68390914062502,
+          "min": 19.965888
+        },
+        "type": "trend"
+      },
+      "http_req_tls_handshaking": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0,
+          "max": 0
+        }
+      },
+      "refund_cancel_ms": {
+        "values": {
+          "med": 330.75235299999997,
+          "p(90)": 364.2006348,
+          "p(95)": 373.9578914,
+          "p(99)": 381.76369668,
+          "max": 383.715148,
+          "avg": 324.25723575000006,
+          "min": 258.01552
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "iteration_duration": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "min": 10676.178633,
+          "med": 10855.137566500001,
+          "p(90)": 11014.2073089,
+          "p(95)": 11023.05903395,
+          "p(99)": 11030.14041399,
+          "max": 11031.910759,
+          "avg": 10862.433133
+        }
+      },
+      "http_req_duration{expected_response:true}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 314.3496147000001,
+          "p(95)": 352.49685349999993,
+          "p(99)": 369.8648840199999,
+          "max": 383.715148,
+          "avg": 106.68390914062502,
+          "min": 19.965888,
+          "med": 54.922577000000004
+        }
+      },
+      "http_req_failed": {
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "rate": 0,
+          "passes": 0,
+          "fails": 64
+        }
+      }
+    },
+    "setup_data": {}
+  }
+}

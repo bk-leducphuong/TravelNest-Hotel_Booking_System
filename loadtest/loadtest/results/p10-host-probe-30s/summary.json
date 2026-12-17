@@ -1,0 +1,791 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-15T17:13:02.691Z",
+  "run": {
+    "runId": "p10-host-probe-30s",
+    "suite": "read",
+    "profile": "capacity",
+    "target": "local",
+    "dataset": "fixed",
+    "workloadMixVersion": 1,
+    "acceptancePolicyVersion": 1,
+    "startedAt": "2026-12-15T17:12:32.418Z"
+  },
+  "offered": {
+    "ratePerSecond": 40,
+    "peakRatePerSecond": null,
+    "timeUnit": "1s",
+    "duration": "30s",
+    "peakVus": null
+  },
+  "achieved": {
+    "requests": 1202,
+    "requestsPerSecond": 39.709,
+    "iterations": 1201,
+    "expectedIterations": 1211,
+    "droppedIterations": 0,
+    "runDurationSeconds": 30.27,
+    "failureRate": 0,
+    "checkRate": 1,
+    "throttled": 0
+  },
+  "endpoints": [
+    {
+      "name": "search-hotels",
+      "sharePct": 30,
+      "samples": 361,
+      "latencyMs": {
+        "avg": 201.6,
+        "min": 46.8,
+        "p50": 115,
+        "p90": 611.2,
+        "p95": 679.4,
+        "p99": 828.6,
+        "max": 894.7
+      },
+      "checks": {
+        "status": {
+          "passes": 361,
+          "fails": 0
+        },
+        "envelope": {
+          "passes": 361,
+          "fails": 0
+        }
+      }
+    },
+    {
+      "name": "hotel-detail",
+      "sharePct": 25,
+      "samples": 300,
+      "latencyMs": {
+        "avg": 158.8,
+        "min": 9.9,
+        "p50": 102.9,
+        "p90": 451.9,
+        "p95": 542.2,
+        "p99": 608.1,
+        "max": 766.2
+      },
+      "checks": {
+        "status": {
+          "passes": 300,
+          "fails": 0
+        },
+        "envelope": {
+          "passes": 300,
+          "fails": 0
+        }
+      }
+    },
+    {
+      "name": "hotel-rooms",
+      "sharePct": 20,
+      "samples": 240,
+      "latencyMs": {
+        "avg": 244.1,
+        "min": 17.8,
+        "p50": 78.6,
+        "p90": 813.9,
+        "p95": 1366,
+        "p99": 1832.6,
+        "max": 1984.5
+      },
+      "checks": {
+        "status": {
+          "passes": 240,
+          "fails": 0
+        },
+        "envelope": {
+          "passes": 240,
+          "fails": 0
+        }
+      }
+    },
+    {
+      "name": "room-availability",
+      "sharePct": 20,
+      "samples": 240,
+      "latencyMs": {
+        "avg": 120,
+        "min": 8.4,
+        "p50": 15.7,
+        "p90": 500.9,
+        "p95": 669,
+        "p99": 1158.4,
+        "max": 1187.6
+      },
+      "checks": {
+        "status": {
+          "passes": 240,
+          "fails": 0
+        },
+        "envelope": {
+          "passes": 240,
+          "fails": 0
+        }
+      }
+    },
+    {
+      "name": "trending-destinations",
+      "sharePct": 5,
+      "samples": 60,
+      "latencyMs": {
+        "avg": 96.8,
+        "min": 5.7,
+        "p50": 7.6,
+        "p90": 415.9,
+        "p95": 511.4,
+        "p99": 814.8,
+        "max": 1111.7
+      },
+      "checks": {
+        "status": {
+          "passes": 60,
+          "fails": 0
+        },
+        "envelope": {
+          "passes": 60,
+          "fails": 0
+        }
+      }
+    }
+  ],
+  "business": null,
+  "thresholds": [
+    {
+      "metric": "http_reqs{name:room-availability}",
+      "expression": "count>0",
+      "ok": true
+    },
+    {
+      "metric": "http_req_duration{name:trending-destinations}",
+      "expression": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metric": "http_reqs{name:hotel-rooms}",
+      "expression": "count>0",
+      "ok": true
+    },
+    {
+      "metric": "http_reqs{name:trending-destinations}",
+      "expression": "count>0",
+      "ok": true
+    },
+    {
+      "metric": "http_req_duration{name:hotel-rooms}",
+      "expression": "p(95)<1500",
+      "ok": true
+    },
+    {
+      "metric": "dropped_iterations",
+      "expression": "count<1",
+      "ok": true
+    },
+    {
+      "metric": "http_req_duration{name:hotel-detail}",
+      "expression": "p(95)<1500",
+      "ok": true
+    },
+    {
+      "metric": "http_reqs{name:hotel-detail}",
+      "expression": "count>0",
+      "ok": true
+    },
+    {
+      "metric": "rate_limited",
+      "expression": "count<1",
+      "ok": true
+    },
+    {
+      "metric": "http_req_duration{name:search-hotels}",
+      "expression": "p(95)<2000",
+      "ok": true
+    },
+    {
+      "metric": "checks",
+      "expression": "rate>0.99",
+      "ok": true
+    },
+    {
+      "metric": "http_req_failed",
+      "expression": "rate<0.01",
+      "ok": true
+    },
+    {
+      "metric": "http_req_duration{name:room-availability}",
+      "expression": "p(95)<1000",
+      "ok": true
+    },
+    {
+      "metric": "http_reqs{name:search-hotels}",
+      "expression": "count>0",
+      "ok": true
+    }
+  ],
+  "verdict": {
+    "status": "pass",
+    "reasons": []
+  },
+  "raw": {
+    "setup_data": {
+      "targets": [
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3d62-781f-af5e-ca8aa87ddeae"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3e01-720c-af36-2e771ecab146"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3dc2-7e5d-a498-0215c753f6af"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3e06-7fd8-92e8-a72d532d1e1f"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3daa-7a9f-b11e-f0b25d057f0a"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3dea-7d3e-bdea-71de3600411e"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3dda-7e70-8ac1-6136e95da4d4"
+        },
+        {
+          "hotelId": "01a2635d-3df4-70b0-800e-d008170d8752",
+          "city": "Hanoi"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3dee-7484-aa86-53eb073aba52"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3d65-7ccc-933d-da22bbdbab6e"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3ddd-76ce-915f-3ccb0154f8e2"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3e37-7a05-9588-bda2cefb722c"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3d7c-78b7-b3c3-8173de06c24d"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3da4-77f3-b8be-144c7b9b023c"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3e29-7ee1-b317-70553612682d"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3d74-717f-9003-2057f32bc4f8"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3d76-7d8c-9530-2e14356a6bd7"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3d2e-7388-8412-f7ef1d127775"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3d38-740a-aaa6-ad05ec4cc842"
+        },
+        {
+          "city": "Hanoi",
+          "hotelId": "01a2635d-3dbc-7d81-ab54-8b635d1dd598"
+        }
+      ]
+    },
+    "root_group": {
+      "name": "",
+      "path": "",
+      "id": "d41d8cd98f00b204e9800998ecf8427e",
+      "groups": [],
+      "checks": [
+        {
+          "name": "search-hotels: 200",
+          "path": "::search-hotels: 200",
+          "id": "d581033ecdf24fbbed4a8eb0671e5d2e",
+          "passes": 361,
+          "fails": 0
+        },
+        {
+          "name": "search-hotels: success envelope",
+          "path": "::search-hotels: success envelope",
+          "id": "13fcd5fe288313a11908a62d3f01e4ec",
+          "passes": 361,
+          "fails": 0
+        },
+        {
+          "name": "hotel-detail: 200",
+          "path": "::hotel-detail: 200",
+          "id": "59f79dd2a8b33441e5555539be3815ac",
+          "passes": 300,
+          "fails": 0
+        },
+        {
+          "path": "::hotel-detail: success envelope",
+          "id": "f6ec48b56af9bb0958d700fca02c415c",
+          "passes": 300,
+          "fails": 0,
+          "name": "hotel-detail: success envelope"
+        },
+        {
+          "name": "hotel-rooms: 200",
+          "path": "::hotel-rooms: 200",
+          "id": "c0d8a3b9886571d6e3a7428450c5586b",
+          "passes": 240,
+          "fails": 0
+        },
+        {
+          "name": "hotel-rooms: success envelope",
+          "path": "::hotel-rooms: success envelope",
+          "id": "4e977a1725aec89858abefcc240021ab",
+          "passes": 240,
+          "fails": 0
+        },
+        {
+          "name": "room-availability: 200",
+          "path": "::room-availability: 200",
+          "id": "2b92c8005ab595b95602467ac0eb144c",
+          "passes": 240,
+          "fails": 0
+        },
+        {
+          "name": "room-availability: success envelope",
+          "path": "::room-availability: success envelope",
+          "id": "b6052060576f6902729b996bbe77f6e6",
+          "passes": 240,
+          "fails": 0
+        },
+        {
+          "id": "09623e0c04815bf1ec5269b952ffd71f",
+          "passes": 60,
+          "fails": 0,
+          "name": "trending-destinations: 200",
+          "path": "::trending-destinations: 200"
+        },
+        {
+          "name": "trending-destinations: success envelope",
+          "path": "::trending-destinations: success envelope",
+          "id": "fa8853c1ff90839a65ae57a4a15130fb",
+          "passes": 60,
+          "fails": 0
+        }
+      ]
+    },
+    "options": {
+      "summaryTrendStats": [
+        "avg",
+        "min",
+        "med",
+        "p(90)",
+        "p(95)",
+        "p(99)",
+        "max"
+      ],
+      "summaryTimeUnit": "",
+      "noColor": false
+    },
+    "state": {
+      "isStdOutTTY": false,
+      "isStdErrTTY": false,
+      "testRunDurationMs": 30271.246173
+    },
+    "metrics": {
+      "http_req_duration{name:trending-destinations}": {
+        "values": {
+          "p(90)": 415.8773955000001,
+          "p(95)": 511.35585844999997,
+          "p(99)": 814.8025994999982,
+          "max": 1111.746915,
+          "avg": 96.79698925000001,
+          "min": 5.687824,
+          "med": 7.5663435
+        },
+        "thresholds": {
+          "p(95)<1000": {
+            "ok": true
+          }
+        },
+        "type": "trend",
+        "contains": "time"
+      },
+      "http_reqs{name:hotel-rooms}": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 240,
+          "rate": 7.928315822493773
+        },
+        "thresholds": {
+          "count>0": {
+            "ok": true
+          }
+        }
+      },
+      "http_reqs{name:trending-destinations}": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 60,
+          "rate": 1.9820789556234433
+        },
+        "thresholds": {
+          "count>0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{name:hotel-rooms}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 1984.52961,
+          "avg": 244.06242469166662,
+          "min": 17.816638,
+          "med": 78.602626,
+          "p(90)": 813.8744826999992,
+          "p(95)": 1365.9706858,
+          "p(99)": 1832.6048232099995
+        },
+        "thresholds": {
+          "p(95)<1500": {
+            "ok": true
+          }
+        }
+      },
+      "http_reqs": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 1202,
+          "rate": 39.70764841098965
+        }
+      },
+      "http_req_duration{expected_response:true}": {
+        "contains": "time",
+        "values": {
+          "p(95)": 673.59786165,
+          "p(99)": 1365.4341506100002,
+          "max": 1984.52961,
+          "avg": 177.88062132196367,
+          "min": 5.687824,
+          "med": 90.01205300000001,
+          "p(90)": 537.5398997000001
+        },
+        "type": "trend"
+      },
+      "http_req_sending": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 0.033955,
+          "p(90)": 0.053470800000000034,
+          "p(95)": 0.07654645000000003,
+          "p(99)": 0.12246654000000007,
+          "max": 2.562148,
+          "avg": 0.041161712978369375,
+          "min": 0.017594
+        }
+      },
+      "dropped_iterations": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 0,
+          "rate": 0
+        },
+        "thresholds": {
+          "count<1": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{name:hotel-detail}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 766.184211,
+          "avg": 158.80137185333342,
+          "min": 9.872567,
+          "med": 102.91779650000001,
+          "p(90)": 451.8783456,
+          "p(95)": 542.19647165,
+          "p(99)": 608.0878308599997
+        },
+        "thresholds": {
+          "p(95)<1500": {
+            "ok": true
+          }
+        }
+      },
+      "http_reqs{name:hotel-detail}": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 300,
+          "rate": 9.910394778117217
+        },
+        "thresholds": {
+          "count>0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_receiving": {
+        "contains": "time",
+        "values": {
+          "min": 0.079831,
+          "med": 0.159773,
+          "p(90)": 0.269063,
+          "p(95)": 0.34550095000000003,
+          "p(99)": 0.54637057,
+          "max": 4.429847,
+          "avg": 0.18704612396006662
+        },
+        "type": "trend"
+      },
+      "http_req_blocked": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 0.05134074292845262,
+          "min": 0.00551,
+          "med": 0.010009,
+          "p(90)": 0.016076100000000003,
+          "p(95)": 0.46084295,
+          "p(99)": 0.5725882400000001,
+          "max": 8.962074
+        }
+      },
+      "iteration_duration": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 1985.707764,
+          "avg": 178.58944425978333,
+          "min": 6.131464,
+          "med": 90.74922,
+          "p(90)": 539.318936,
+          "p(95)": 674.273951,
+          "p(99)": 1366.049245
+        }
+      },
+      "data_received": {
+        "values": {
+          "count": 37145364,
+          "rate": 1227084.0713895443
+        },
+        "type": "counter",
+        "contains": "data"
+      },
+      "http_req_tls_handshaking": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "med": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0,
+          "max": 0,
+          "avg": 0,
+          "min": 0
+        }
+      },
+      "iterations": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "rate": 39.674613761729255,
+          "count": 1201
+        }
+      },
+      "rate_limited": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "rate": 0,
+          "count": 0
+        },
+        "thresholds": {
+          "count<1": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration{name:search-hotels}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "avg": 201.64441403047078,
+          "min": 46.774568,
+          "med": 115.003698,
+          "p(90)": 611.233046,
+          "p(95)": 679.374907,
+          "p(99)": 828.5929425999999,
+          "max": 894.666475
+        },
+        "thresholds": {
+          "p(95)<2000": {
+            "ok": true
+          }
+        }
+      },
+      "checks": {
+        "type": "rate",
+        "contains": "default",
+        "values": {
+          "rate": 1,
+          "passes": 2402,
+          "fails": 0
+        },
+        "thresholds": {
+          "rate>0.99": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_duration": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(99)": 1365.4341506100002,
+          "max": 1984.52961,
+          "avg": 177.88062132196367,
+          "min": 5.687824,
+          "med": 90.01205300000001,
+          "p(90)": 537.5398997000001,
+          "p(95)": 673.59786165
+        }
+      },
+      "http_req_failed": {
+        "contains": "default",
+        "values": {
+          "passes": 0,
+          "fails": 1202,
+          "rate": 0
+        },
+        "thresholds": {
+          "rate<0.01": {
+            "ok": true
+          }
+        },
+        "type": "rate"
+      },
+      "vus": {
+        "values": {
+          "min": 0,
+          "max": 36,
+          "value": 5
+        },
+        "type": "gauge",
+        "contains": "default"
+      },
+      "http_req_duration{name:room-availability}": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 500.92813299999995,
+          "p(95)": 668.9651838,
+          "p(99)": 1158.3937039299994,
+          "max": 1187.633862,
+          "avg": 120.03991378333335,
+          "min": 8.382562,
+          "med": 15.674899499999999
+        },
+        "thresholds": {
+          "p(95)<1000": {
+            "ok": true
+          }
+        }
+      },
+      "http_reqs{name:search-hotels}": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 361,
+          "rate": 11.92550838300105
+        },
+        "thresholds": {
+          "count>0": {
+            "ok": true
+          }
+        }
+      },
+      "http_reqs{name:room-availability}": {
+        "type": "counter",
+        "contains": "default",
+        "values": {
+          "count": 240,
+          "rate": 7.928315822493773
+        },
+        "thresholds": {
+          "count>0": {
+            "ok": true
+          }
+        }
+      },
+      "http_req_connecting": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "p(90)": 0,
+          "p(95)": 0.32267195000000004,
+          "p(99)": 0.39359106000000005,
+          "max": 8.8333,
+          "avg": 0.030965912645590687,
+          "min": 0,
+          "med": 0
+        }
+      },
+      "http_req_waiting": {
+        "type": "trend",
+        "contains": "time",
+        "values": {
+          "max": 1984.208702,
+          "avg": 177.65241348502457,
+          "min": 5.560242,
+          "med": 89.757656,
+          "p(90)": 536.9052997000001,
+          "p(95)": 673.4047756,
+          "p(99)": 1365.2885061700001
+        }
+      },
+      "vus_max": {
+        "type": "gauge",
+        "contains": "default",
+        "values": {
+          "value": 80,
+          "min": 80,
+          "max": 80
+        }
+      },
+      "data_sent": {
+        "type": "counter",
+        "contains": "data",
+        "values": {
+          "count": 194174,
+          "rate": 6414.469985487108
+        }
+      }
+    }
+  }
+}

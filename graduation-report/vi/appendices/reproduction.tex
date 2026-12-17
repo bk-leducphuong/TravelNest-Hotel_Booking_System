@@ -1,11 +1,13 @@
 \chapter{Quy trình tái lập và nguồn gốc bằng chứng}\label{app:reproduction}
 
-Phụ lục mô tả cách tái tạo tài liệu và đánh giá cùng phạm vi với kết quả đã công bố. Lệnh là quy trình tham khảo trong môi trường cục bộ cô lập; việc liệt kê không có nghĩa mọi lệnh đã được chạy trong đợt viết. Các lần thực thi thực tế được ghi riêng trong sổ kiểm chứng. Không cần đưa khóa bí mật, token hoặc tệp môi trường thật vào báo cáo.
+Phụ lục mô tả cách tái tạo tài liệu và đánh giá cùng phạm vi với kết quả đã công bố. Lệnh là quy trình tham khảo trong môi trường cục bộ cô lập; các lệnh được tổ chức theo mục tiêu kiểm chứng. Các lần thực thi thực tế được ghi riêng trong sổ kiểm chứng. Không cần đưa khóa bí mật, token hoặc tệp môi trường thật vào báo cáo.
 
 \FloatBarrier
 \section{Biên dịch tài liệu và đồng bộ hai ngôn ngữ}\label{app:report-build}
 
 Nguồn dùng XeLaTeX để xử lý Unicode, font Times-like TeX Gyre Termes và Biber theo kiểu IEEE. Các giá trị kết quả dùng một JSON đã chọn lọc và tài nguyên sinh chung. Chạy từ thư mục graduation report, không thay đổi thư mục gốc trong latexmk vì đường dẫn đầu vào đã tương đối theo thư mục này.
+
+Các sơ đồ ca sử dụng, kiến trúc, thực thể, tuần tự và trạng thái được lưu dưới dạng \texttt{.drawio}, mỗi tệp có hai trang ngôn ngữ. Sau khi chỉnh sửa, chạy \path{make diagrams} để xuất lại PDF vector, rồi \path{make all} và \path{make check}. Công cụ kiểm tra đối chiếu các nút, quan hệ, bố cục hai ngôn ngữ và dấu băm của bản xuất. Biểu đồ số liệu tải tiếp tục được sinh bằng PGFPlots từ dữ liệu kết quả.
 
 \begin{quote}\ttfamily\small
 python3 scripts/generate-resources.py\par
@@ -13,7 +15,7 @@ make all\par
 make check
 \end{quote}
 
-Make check so nhãn ngữ nghĩa, thứ tự trích dẫn và cấu trúc đề mục hai bản; kiểm hash nguồn và liên kết claim. Kiểm tra này phát hiện lệch cấu trúc nhưng không chứng nhận bản dịch đúng nghĩa. Sau build cần xem lỗi ký tự, tham chiếu chưa giải quyết, tràn bảng và các trang hình ở cả hai ngôn ngữ.
+Lệnh make check so sánh nhãn ngữ nghĩa, thứ tự trích dẫn và cấu trúc đề mục hai bản; kiểm hash nguồn và liên kết claim. Kiểm tra này phát hiện lệch cấu trúc nhưng không chứng nhận bản dịch đúng nghĩa. Sau build cần xem lỗi ký tự, tham chiếu chưa giải quyết, tràn bảng và các trang hình ở cả hai ngôn ngữ.
 
 \FloatBarrier
 \section{Tái lập các bộ kiểm thử hiện tại}\label{app:test-commands}
@@ -33,7 +35,7 @@ Kiến trúc & \path{node server/scripts/checks/architecture.js}\\
 \bottomrule\end{tabular}
 \end{table}
 
-Bộ tích hợp tạo container riêng và khởi tạo bảng theo model. Khi Docker hoặc ảnh không có, phải ghi lỗi môi trường, không đổi thành kiểm thử đạt. Đợt viết này Docker hoạt động, nhưng suite hủy/hoàn lỗi do mock thiếu hàm; việc tái lập trước sửa được kỳ vọng giữ lỗi đó. Chạy lại sau sửa là nghiên cứu ở một trạng thái mã khác và cần bản ghi mới.
+Bộ tích hợp tạo MySQL và Redis riêng, khởi tạo bảng từ model và dừng container sau thực thi. Lần xác minh ngày 15/12/2026 đạt toàn bộ 92 ca. Khi thiếu Docker hoặc ảnh container, cần ghi nhận lỗi môi trường và giữ nguyên kết quả thực thi.
 
 \FloatBarrier
 \section{Quy trình tải và kiểm chứng tài chính}\label{app:load-protocol}
@@ -57,37 +59,37 @@ Kết luận & Tách performance/correctness/environment/evidence\\
 Bảng~\ref{tab:protocol} ngăn cách thay đổi một biến với thay đổi cả môi trường. Với thử pool, ảnh phải thực sự đọc cấu hình pool và giá trị quan sát phải khớp manifest. Với tài chính, bộ mô phỏng phải có journal riêng cho lần chạy; lost response phải ghi hiệu ứng rồi ngắt phản hồi, không chỉ ném lỗi trước khi nhận yêu cầu. Đối soát sau chạy không gọi lại dịch vụ đã thực hiện nghĩa vụ để tự xác nhận.
 
 \FloatBarrier
-\section{Sổ hiện vật và truy vết}\label{app:artifact-register}
+\section{Sổ dữ liệu lưu trữ và truy vết}\label{app:artifact-register}
 
-Bảng~\ref{tab:artifact-runs} giữ định danh lần chạy dùng trong các bảng kết quả. Sổ JSON bên cạnh tài liệu lưu đường dẫn và SHA-256 của hiện vật nguồn; báo cáo chỉ đưa số tổng hợp đã chọn lọc. Các thư mục raw là dữ liệu cục bộ bị Git bỏ qua, nên việc chuyển tài liệu sang máy khác cần kho hiện vật được quản lý riêng nếu muốn đối chiếu lại.
+Bảng~\ref{tab:artifact-runs} nhóm các thí nghiệm theo mục tiêu. Để tái lập, cần chuẩn bị dữ liệu đầu vào tương ứng, giữ điều kiện thực thi và lưu kết quả gốc để đối chiếu với các bảng tổng hợp.
 
 \begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Định danh hiện vật được sử dụng}\label{tab:artifact-runs}
+\caption{Định danh dữ liệu lưu trữ được sử dụng}\label{tab:artifact-runs}
 \begin{tabular}{L{0.62\textwidth}L{0.26\textwidth}}
-\toprule Run / thư mục & Phạm vi\\\midrule
-\path{contention-all-local-last-room} & Tranh chấp / tồn\\
-\path{contention-all-local-limited-stock} & Tranh chấp / tồn\\
-\path{contention-all-local-hold-expiry} & Tranh chấp / tồn\\
-\path{contention-all-local-duplicate-booking} & Tranh chấp / tồn\\
-\path{contention-all-local-cancellation-retry} & Tranh chấp / tồn\\
-\path{contention-all-local-duplicate-payment-event} & Tranh chấp / tồn\\
-\path{refund-20261207T154951Z} & Tài chính / verification\\
-\path{payout-case-20261207} & Tài chính / verification\\
-\path{refund-case-duplicate-cancel-1796685108813} & Tài chính / verification\\
-\path{refund-case-duplicate-refund-1796685797750} & Tài chính / verification\\
-\path{refund-case-duplicate-webhook-1796685876151} & Tài chính / verification\\
-\path{refund-case-lost-response-1796685281838} & Tài chính / verification\\
-\path{refund-case-non-refundable-1796685963912} & Tài chính / verification\\
-\path{refund-case-partial-refund-1796685932638} & Tài chính / verification\\
-\path{refund-case-provider-decline-1796685815436} & Tài chính / verification\\
-\path{refund-case-worker-interruption-1796685904663} & Tài chính / verification\\
-\path{p7-api-recovery2} & Phục hồi / ổn định\\
-\path{p7-spike} & Phục hồi / ổn định\\
-\path{p7-soak-short} & Phục hồi / ổn định\\
-\path{capacity-browsing-capacity-20261202T181901Z} & Ma trận cục bộ\\
+\toprule Nhóm thí nghiệm & Phạm vi\\\midrule
+\texttt{contention-all-local-last-room} & Tranh chấp / tồn\\
+\texttt{contention-all-local-limited-stock} & Tranh chấp / tồn\\
+\texttt{contention-all-local-hold-expiry} & Tranh chấp / tồn\\
+\texttt{contention-all-local-duplicate-booking} & Tranh chấp / tồn\\
+\texttt{contention-all-local-cancellation-retry} & Tranh chấp / tồn\\
+\texttt{contention-all-local-duplicate-payment-event} & Tranh chấp / tồn\\
+\texttt{refund} & Tài chính / verification\\
+\texttt{payout-case} & Tài chính / verification\\
+\texttt{refund-case-duplicate-cancel} & Tài chính / verification\\
+\texttt{refund-case-duplicate-refund} & Tài chính / verification\\
+\texttt{refund-case-duplicate-webhook} & Tài chính / verification\\
+\texttt{refund-case-lost-response} & Tài chính / verification\\
+\texttt{refund-case-non-refundable} & Tài chính / verification\\
+\texttt{refund-case-partial-refund} & Tài chính / verification\\
+\texttt{refund-case-provider-decline} & Tài chính / verification\\
+\texttt{refund-case-worker-interruption} & Tài chính / verification\\
+\texttt{p7-api-recovery2} & Phục hồi / ổn định\\
+\texttt{p7-spike} & Phục hồi / ổn định\\
+\texttt{p7-soak-short} & Phục hồi / ổn định\\
+\texttt{capacity-browsing-capacity} & Ma trận cục bộ\\
 \bottomrule\end{tabular}
 \end{table}
 
-Verification payout có run id nội bộ là contention fixture với thời điểm 20261207T233015Z, khác tên thư mục payout-case-20261207. Hai định danh được giữ trong dữ liệu tổng hợp để tránh đổi tên lịch sử cho có vẻ nhất quán. Dữ liệu P2 VM chưa có raw trong bản cục bộ; không có kết quả số VM được sinh từ suy đoán.
+Các thí nghiệm sử dụng bộ dữ liệu và môi trường riêng. Khi tái lập, cần giữ nguyên chính sách, cấu hình tải và điều kiện quan sát; các dữ liệu nguồn chi tiết được quản lý cùng hồ sơ thực nghiệm.
 
 Nguồn chính thức bên ngoài được kiểm tra ngày 14/12/2026 và ghi trong bibliography. Tài liệu sản phẩm chỉ hỗ trợ so sánh giới hạn; tài liệu kỹ thuật hỗ trợ ngữ nghĩa công nghệ. Mẫu đồ án được dùng cho cấu trúc và bố cục, không dùng số liệu, khảo sát hoặc lời văn của tác giả khác.

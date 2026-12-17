@@ -49,8 +49,8 @@ Table~\ref{tab:api-contracts} distinguishes object creation, outcome queries and
 
 Table~\ref{tab:booking-transitions} follows the administrative rule table. Expiry workers and payment processing have separate paths; their transitions are not automatically granted through staff state-editing permission \cite{repo-booking-rules}.
 
-\begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Administrative transition table}\label{tab:booking-transitions}
+\par\medskip\noindent\begin{minipage}{\textwidth}\centering\small\setstretch{1.15}\captionsetup{hypcap=false}
+\captionof{table}{Administrative transition table}\label{tab:booking-transitions}
 \begin{tabular}{L{0.31\textwidth}L{0.57\textwidth}}
 \toprule From & To\\\midrule
 pending & confirmed, cancelled\\
@@ -63,6 +63,6 @@ cancelled & Terminal\\
 expired & Terminal\\
 no\_show & Terminal\\
 \bottomrule\end{tabular}
-\end{table}
+\end{minipage}\par\medskip
 
 A permitted state-table transition is insufficient for the entire use case: the handler must also update inventory, obligations, timestamps and events. Terminal means no further transition in the administrative table, without implying that related financial records can never change afterward.

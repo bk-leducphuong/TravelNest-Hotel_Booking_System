@@ -1,0 +1,13 @@
+\begin{tikzpicture}[>=Latex,uc/.style={draw,ellipse,align=center,text width=6.4cm,minimum height=1cm,font=\small},actor/.style={draw,align=center,text width=2.5cm,font=\small}]
+\node[actor] (a) at (0,0) {\Bi{Khách}{Guest}};
+\node[uc] (u0) at (7,3.0) {\Bi{Tìm phòng theo kỳ lưu trú}{Search a complete stay}};
+\draw (a.east) -- (u0.west);
+\node[uc] (u1) at (7,1.5) {\Bi{Xem giá và điều khoản}{Review price and terms}};
+\draw (a.east) -- (u1.west);
+\node[uc] (u2) at (7,0.0) {\Bi{Giữ phòng có thời hạn}{Create expiring hold}};
+\draw (a.east) -- (u2.west);
+\node[uc] (u3) at (7,-1.5) {\Bi{Tạo đơn đặt phòng}{Create booking}};
+\draw (a.east) -- (u3.west);
+\node[uc] (u4) at (7,-3.0) {\Bi{Thanh toán và theo dõi}{Pay and track status}};
+\draw (a.east) -- (u4.west);
+\end{tikzpicture}

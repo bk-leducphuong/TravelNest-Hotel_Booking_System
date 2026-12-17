@@ -1,19 +1,6 @@
-\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
-box/.style={draw,rounded corners=2pt,fill=black!3,align=center,text width=3.7cm,minimum height=1.05cm,font=\fontsize{10}{12}\selectfont},
-link/.style={->,thick},lab/.style={font=\fontsize{9}{11}\selectfont,fill=white,inner sep=2pt}]
-\node[box] (p) at (0,5) {\Bi{pending\_payment}{pending\_payment}};
-\node[box] (c) at (4.5,5) {\Bi{confirmed}{confirmed}};
-\node[box] (i) at (9,5) {\Bi{checked\_in}{checked\_in}};
-\node[box] (e) at (0,2) {\Bi{expired}{expired}};
-\node[box] (x) at (4.5,2) {\Bi{cancelled}{cancelled}};
-\node[box] (d) at (9,2) {\Bi{completed}{completed}};
-\node[box] (n) at (4.5,-0.8) {\Bi{no\_show}{no\_show}};
-\draw[link] (p) -- (c);
-\draw[link] (p) -- (e);
-\draw[link] (p) -- (x);
-\draw[link] (c) -- (i);
-\draw[link] (c) -- (x);
-\draw[link] (i) -- (d);
-\draw[link] (i) -- (x);
-\draw[link] (c.east) -- (6.8,5) -- (6.8,-.8) -- (n.east);
-\end{tikzpicture}
+% Vector exports of the editable bilingual draw.io source.
+\ifVietnamese
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/vi/booking-states.pdf}
+\else
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/en/booking-states.pdf}
+\fi

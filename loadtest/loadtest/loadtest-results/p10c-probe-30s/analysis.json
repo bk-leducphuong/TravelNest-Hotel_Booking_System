@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "runId": "p10c-probe-30s",
+  "generatedAt": "2026-12-16T14:11:05.086Z",
+  "window": {
+    "from": "2026-12-16T14:10:34.288Z",
+    "to": "2026-12-16T14:11:05.048Z",
+    "seconds": 30.76
+  },
+  "steadyState": {
+    "status": "observed",
+    "from": "2026-12-16T14:10:34.288Z",
+    "to": "2026-12-16T14:11:05.048Z",
+    "seconds": 30.76,
+    "basis": "full-window:too-short-for-derived-window",
+    "api": {
+      "status": "unavailable",
+      "detail": "no API metric intervals with a positive duration"
+    }
+  },
+  "phases": [],
+  "traffic": {
+    "offeredRatePerSecond": 40,
+    "duration": "30s",
+    "requests": 1201,
+    "achievedRequestsPerSecond": 39.967,
+    "droppedIterations": 0
+  },
+  "recovery": {
+    "status": "unavailable",
+    "detail": "no faults.json or no API intervals",
+    "faults": []
+  },
+  "evidence": {
+    "apiSeries": {
+      "status": "unavailable",
+      "detail": "no per-pod API metrics were attached (telemetry/metrics-*.jsonl)"
+    },
+    "telemetry": {
+      "status": "unavailable",
+      "detail": "telemetry/summary.json is absent"
+    },
+    "correctness": {
+      "status": "not-attached"
+    },
+    "faults": {
+      "status": "not-attached"
+    }
+  }
+}

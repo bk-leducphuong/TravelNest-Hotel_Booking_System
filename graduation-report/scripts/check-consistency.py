@@ -9,6 +9,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 errors=[]
+diagram_check=subprocess.run(['python3',str(ROOT/'scripts/check-drawio.py')],capture_output=True,text=True)
+if diagram_check.returncode:
+    errors.append(diagram_check.stdout+diagram_check.stderr)
+else:
+    print(diagram_check.stdout.strip())
 def fail(message): errors.append(message)
 def read_tex(path, stack=()):
     path=path.resolve()
@@ -74,8 +79,28 @@ if asset_manifest.exists():
         p=ROOT/asset['path']
         if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=asset['sha256']:
             fail(f'Changed visual asset; review and update provenance: {p}')
+# Validate reviewed structured dictionary and selected-case data before publication.
+dictionary=json.loads((ROOT/'shared/data-dictionary.json').read_text())
+for model in dictionary:
+    for field in model['fields']:
+        if field['type'].count('(')!=field['type'].count(')'):
+            fail(f"Truncated dictionary type: {model['model']}.{field['name']}")
+        if any(not field[lang].strip() or field[lang].startswith(('Thuộc tính ','Attribute ')) for lang in ('vi','en')):
+            fail(f"Missing semantic dictionary description: {field['name']}")
+cases=json.loads((ROOT/'shared/experimental-data/curated/functional-cases.json').read_text())
+case_ids=[case['id'] for case in cases]
+rendered_ids=re.findall(r'TC-\d{2} &',(ROOT/'shared/functional-cases.tex').read_text())
+if len(cases)!=20 or len(set(case_ids))!=20 or [x[:-2] for x in rendered_ids]!=case_ids:
+    fail('Selected functional case identifiers differ from the reviewed twenty cases')
+for case in cases:
+    if case['suite'] not in known or case['status']!='passed':
+        fail(f"Selected case lacks a registered passing source: {case['id']}")
+for lang in ('vi','en'):
+    for name in ('guest-search-form','guest-rooms','guest-checkout','guest-cancellation','property-inventory','property-payouts','platform-hotels'):
+        if not (ROOT/'shared/figures'/lang/(name+'.png')).is_file():
+            fail(f'Missing localized screen: {lang}/{name}')
 for path in ROOT.rglob('*'):
-    if not path.is_file() or 'build' in path.parts or path.suffix=='.png': continue
+    if not path.is_file() or 'build' in path.parts or path.suffix in {'.png','.pdf'}: continue
     try: text=path.read_text()
     except UnicodeDecodeError: continue
     if any(ord(c)<32 and c not in '\n\r\t' for c in text): fail(f'Invalid control character: {path}')

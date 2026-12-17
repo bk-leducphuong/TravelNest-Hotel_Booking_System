@@ -1,13 +1,6 @@
-\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
-box/.style={draw,rounded corners=2pt,fill=black!3,align=center,text width=3.7cm,minimum height=1.05cm,font=\fontsize{10}{12}\selectfont},
-link/.style={->,thick},lab/.style={font=\fontsize{7.5}{9}\selectfont,fill=white,inner sep=2pt}]
-\node[box] (b) at (0,3) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{bookings}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{bookings}}}};
-\node[box] (t) at (4.5,3) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{transactions}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{transactions}}}};
-\node[box] (p) at (9,3) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{payments}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{payments}}}};
-\node[box] (r) at (4.5,0) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{refunds}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{refunds}}}};
-\node[box] (w) at (0,0) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{webhook\_event\_logs}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{webhook\_event\_logs}}}};
-\node[box] (o) at (9,0) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{payment\_outbox}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{payment\_outbox}}}};
-\draw[link] (t) -- node[lab,midway,above,inner sep=1pt]{FK} (b);
-\draw[link] (p) -- node[lab,midway,above,inner sep=1pt]{FK} (t);
-\draw[link] (r) -- node[lab,midway,above,inner sep=1pt]{FK} (t);
-\end{tikzpicture}
+% Vector exports of the editable bilingual draw.io source.
+\ifVietnamese
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/vi/erd-finance.pdf}
+\else
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/en/erd-finance.pdf}
+\fi

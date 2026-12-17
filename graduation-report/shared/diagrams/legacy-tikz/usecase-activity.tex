@@ -1,0 +1,13 @@
+\begin{tikzpicture}[>=Latex,node distance=1cm,box/.style={draw,rounded corners,align=center,text width=5.5cm,minimum height=.85cm,font=\small},decision/.style={draw,diamond,aspect=3,align=center,font=\small},link/.style={->}]
+\node[box] (s) {\Bi{Chọn kỳ lưu trú và phòng}{Select stay dates and rooms}};
+\node[box,below=of s] (h) {\Bi{Giữ phòng trong giao dịch}{Hold rooms transactionally}};
+\node[decision,below=of h] (d) {\Bi{Đủ phòng?}{Available?}};
+\node[box,below=of d] (b) {\Bi{Chấp nhận điều khoản; tạo booking}{Accept terms; create booking}};
+\node[box,below=of b] (p) {\Bi{Ghi nhận thanh toán hoặc trả tại cơ sở}{Record payment or pay-at-property choice}};
+\node[box,below=of p] (c) {\Bi{Xác nhận; theo dõi và quản lý lưu trú}{Confirm; track and manage stay}};
+\node[box,right=1.2cm of d,text width=2.4cm] (x) {\Bi{Thông báo xung đột}{Report conflict}};
+\draw[link] (s)--(h);\draw[link] (h)--(d);
+\draw[link] (d)--node[right]{\Bi{Có}{Yes}}(b);
+\draw[link] (d)--node[above]{\Bi{Không}{No}}(x);
+\draw[link] (x.north)|-(s.east);\draw[link] (b)--(p);\draw[link] (p)--(c);
+\end{tikzpicture}

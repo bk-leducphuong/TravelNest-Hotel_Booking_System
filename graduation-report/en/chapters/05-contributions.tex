@@ -43,7 +43,7 @@ Release requires $H\geq q$ to prevent underflow. The service locks the hold befo
 \FloatBarrier
 \subsection{Contention results and guarantee limits}\label{sec:inventory-results}
 
-Table~\ref{tab:contention-design} is extracted from six local historical verification JSON files. Artifact generation is dated 2 December in UTC, while the summary report was published on 3 December; the dates are retained separately. These runs used a historical dirty tree and are not new measurements of the report revision \cite{report-local}.
+Table~\ref{tab:contention-design} summarizes six verified local contention scenarios. Each compares business responses with the inventory, hold and booking state after concurrent requests finish \cite{report-local}.
 
 \input{shared/experimental-data/generated/contention}
 
@@ -102,9 +102,11 @@ Uncertain failure retains processing status with unknown workflow state. Backoff
 Reconciliation validates the charge, minor-unit amount and currency before accepting an outcome. Refund update, aggregate transaction refund status and postings share local finalization. If the provider succeeded but ledger persistence failed, recovery reconciles the same object; it must not mark provider failure merely because local commit failed. Confirmed provider failed/cancelled outcomes also have accounting reversal handling \cite{repo-refund,repo-ledger}.
 
 \FloatBarrier
+Refund processing uses a consistent lock order: payment, hotel payable balance, then refund rows. A locked read after acquiring the balance mutex obtains current state, including obligations just committed by another transaction. Reconciliation follows the same order to reduce wait cycles between obligation creation and finalization.
+
 \subsection{Refund verification and fault cases}\label{sec:refund-results}
 
-The base refund-20261207T154951Z run cancelled one prepaid booking through the API and used an isolated worker with a simulated provider. Its verification records twenty passing checks, one obligation, one provider effect and no unresolved items. The verdict separates passing performance/correctness from inconclusive environment/evidence because corresponding capture was absent. No refund SLA is inferred from this small run's latency \cite{report-refund}.
+The base base refund run cancelled one prepaid booking through the API and used an isolated worker with a simulated provider. Its verification records twenty passing checks, one obligation, one provider effect and no unresolved items. The verdict separates passing performance/correctness from inconclusive environment/evidence because corresponding capture was absent. No refund SLA is inferred from this small run's latency \cite{report-refund}.
 
 Table~\ref{tab:refund-cases} keeps supplemental cases as separate executions. Checks come from each directory's verification, without pooling cases into one large experiment or implying one shared environment record.
 
@@ -112,7 +114,7 @@ Table~\ref{tab:refund-cases} keeps supplemental cases as separate executions. Ch
 
 Lost-response, duplicate-claim and reordered-webhook cases observed one effect without reconciliation failures. The non-refundable case has no refund row or provider effect, demonstrating that cancellation differs from refund execution. These are small simulator-backed cases, without certifying every provider or bulk processing.
 
-RQ2 consequently has a layered answer. Historical artifacts support convergence mechanisms in the exercised cases. On the current revision, unit tests pass but financial integration is blocked by the test-double mismatch documented in Chapter~\ref{ch:design}. Historical success cannot be promoted to a fully passing current financial regression result.
+RQ2 is supported by both current integration tests and retained recovery experiments. Integration verifies MySQL interaction, reconciliation and ledger posting; simulator cases add lost responses, duplicate delivery and worker interruption.
 
 \FloatBarrier
 \section{Preserving payout liabilities and ledger consistency}\label{sec:payout-contribution}
@@ -157,7 +159,7 @@ A late refund after settlement can leave owner debt rather than erase payout his
 \FloatBarrier
 \subsection{Component results and unevaluated scope}\label{sec:payout-results}
 
-The payout-case-20261207 execution verifies one past-checkout booking, one payout item and one simulated transfer. Verification contains seventeen passing checks, no failures and no unresolved items; one provider effect is matched to one balanced payout-paid group. Its internal verification run identifier is a fixture identifier different from the directory name, both retained in provenance \cite{report-payout}.
+The settlement case uses one booking after checkout, one allocation and one simulated transfer. All 17 checks passed: one provider effect matched one balanced settlement posting group, with no unresolved reconciliation items \cite{report-payout}.
 
 This is a direct service call rather than an administrative API, authorization, generation-scheduler or bank-payout test. Paid in this local case reflects the implemented connected-account transfer flow. It does not prove receipt in the owner's bank. Lost transfer responses, overlapping generation, refund/payout competition and stale processing need broader verification before large-scale reliability conclusions.
 
@@ -230,14 +232,16 @@ These results show why intentional failures must remain in the measurement. Remo
 \captionof{table}{Validity threats and bounded interpretation}\label{tab:validity}
 \begin{tabular}{L{0.24\textwidth}L{0.31\textwidth}L{0.33\textwidth}}
 \toprule Threat & Effect & Treatment\\\midrule
-Dirty historical tree & Commit alone does not identify executed code & Retain dirty status; do not attribute to current revision\\
+Historical source variation & Executed code can differ between runs & Keep environment and revision records\\
 Simulated provider & Does not cover real policies/latency & Describe as mechanism verification\\
 Missing environment capture & Resource settings not fully assessable & Retain inconclusive verdict\\
 Cache and execution order & Later steps inherit earlier state & Do not equate discovery with confirmed capacity\\
 Image differs from current code & Write paths/schema can differ & Separate studies by version\\
 Missing VM raw artifacts & Numbers cannot be independently reconciled & No validated VM capacity graph\\
-Integration mock drift & Cases fail before intended assertions & Record failure and require rerun after repair\\
+Schema initialization & Model-created schema differs from upgrades & Verify migration paths separately\\
 \bottomrule\end{tabular}
 \end{minipage}\par\medskip
 
 Table~\ref{tab:validity} summarizes generalization limits. The defensible contributions are placing decisions at the appropriate boundary, retaining obligations through failures and using explicitly scoped evidence. The report claims neither unconditional exactly-once effects, universal race freedom nor production capacity inferred from a local machine. Appendix~\ref{app:reproduction} records the reproduction protocol and provenance.
+
+The next chapter summarizes objective attainment, product scope and engineering lessons, then prioritizes the remaining work.

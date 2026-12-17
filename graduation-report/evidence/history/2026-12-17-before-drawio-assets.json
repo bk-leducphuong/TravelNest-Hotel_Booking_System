@@ -1,0 +1,270 @@
+{
+  "assets": [
+    {
+      "path": "shared/diagrams/auth-sequence.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "2e3e979b0046dcd3bc55d33b888416f7f4a239a9708907bbb7b4471100bbe9f0",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/booking-states.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "3913e29650cecb5033b14ab202552349e110dcc50f9d0938544d4ae73301bd3c",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/context.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "4b429fe6bd427b81ac23c49085b77b425300da7a4cb0be2e51952081b0daec27",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/core-models.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "0b3f7b443c230fc9cf531c10c2430554bb378ef3d5e34398c80f6707a41a6479",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/erd-booking.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "f5b58331d593b3829aea90ea59208411414049c75dd1b018ef6ea44e7d1e3d27",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/erd-catalog.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "09610a14ecbb131dc5df7b0844aba9717d622f90adc002a4d30f4ce20e8bdf45",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/erd-finance.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "7fe802a890c4dd7080dd409ed0fba91047f17fff8dd96a01e6c9aa3ee380fe4e",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/erd-identity.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "36f770ff5e7ff11fc11d84f1b779acad9ca35216f96b9e345fd3d0851ab06a23",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/erd-payout.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "492ba757d7019c7b760337c3a513acf1823c5c0c0bf15c5ffa891b9e6f1153af",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/erd-support.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "8fefeb2fb8f2a611faa1562c9036f2d87e1ef508c2adcdc2f2bbecf9634334df",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/experiment-pipeline.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "8ed27e460ecee6f5cad4412b376f449d16dba4cd2df4d80b1dcc3ab8e412f2bb",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/frontend-layers.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "9963a4725ce7b4405b3d8406c1cd91f86a8a81bc3475ee73bff52d397dab29a7",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/hold-sequence.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "453466d70c21f01e4d2e7e3e75aca8d31861cc1c5aaa9f6354592af9cbdcd50d",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/hold-states.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "8041a7f3a6ebb2f94771f297bad0c53267a8d8752785eea96977d9601a55741b",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/local-capacity-plot.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "c2c348ef6800e3a4c2eb02c5b8c3546abac2ea5cc3586823ad61968da6084d4c",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/media-flow.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "57ad018d6190c48f5b928a4fac33b493ceb2417f64b287e7d48cb852dc25ffdb",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/modules.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "84d30bc2b334f5a979754940b5e30d64e8df1dfe48a7ae6f21e74c88013aac53",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/notification-flow.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "44e3594d3c3cc70a9f3eff69f27efad86f476f129f09cb6d6e7d1fdd1d6ebed7",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/operations.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "1b840e9f2efef9975685e16f42441ecdee085a62d711a92a164e6a0a5db51f42",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/payout-sequence.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "2b16f427f7580674af943a21381a41b26c0a73ebb1cb4a700b78d1f45b7be326",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/promotion-sequence.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "73747fe12a68f93f664fd4f956513045addc1c20ba6d6b4db1062cb0536ac692",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/refund-sequence.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "995e42c7e3559f05c4544fdc0b1d81d5aa248d68821d01e75b23cd72003414ec",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/refund-states.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "41c94fba90668a07d77cd313e5d3ca0dce3b2170ee35d573d9fd05eda5b25785",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/usecase-activity.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "3bb4e89f20f71f05040cc221edd2511e6161c2a04a47beee97b76da60febc46d",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/usecase-booking.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "158352367c7c41a5e12a24c14576450941fee693c97568fe5a12229446c40728",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/usecase-inventory.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "04d8e45c49ff2120252e2e525c0612b96db83e3d18ff36810e26b62b9e6305f8",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/usecase-overall.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "4ced50a3d2f44efc277d94c06c0d6e1ef7eb66b57d6c2316fd5cfc526721d9dc",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/usecase-payout.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "5cbd0c6e6e8e7d8c026b4a422e92c67773d578ecc0c04aed91b4b8800fbcf89f",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/usecase-platform.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "e8d4312d37d0097f0fc7c49d8cdbbbfd6c5771c8a04a5cbe051bbab8062d8ab6",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/diagrams/usecase-refund.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "369ed6376e943cca4c44edc02b73eb380632cd0181849ff47c47969fc4762577",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/figures/en/guest-cancellation.png",
+      "type": "local application screenshot",
+      "sha256": "264cad97cba51153310414ddd10ad31053165646ec0360efab1e02a035b4d898",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/en/guest-checkout.png",
+      "type": "local application screenshot",
+      "sha256": "05253ab753c545b65ef14929cb799824e5596fc69a07173b6d989abb3c07c998",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/en/guest-rooms.png",
+      "type": "local application screenshot",
+      "sha256": "0fbf3757c2f7c02faa1086a4f8180760857fbc831573f93eb63d68a9325b77a9",
+      "provenance": "Native browser capture of the complete room-selection panel (#price), local seeded application, 15 December 2026, 1440x2400 viewport placing developer toolbar outside the captured element. Application content unaltered.",
+      "previous_sha256": "a37000ffa29f439b0b9639185f0ea365fd9bcb83086cef8c25818ab83c973ee6"
+    },
+    {
+      "path": "shared/figures/en/guest-search-form.png",
+      "type": "local application screenshot",
+      "sha256": "bc925ef73a53dcc7893679bfa66bea5bf51ca6a964eb1aece66a2978164f8b27",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/en/platform-hotels.png",
+      "type": "local application screenshot",
+      "sha256": "3f2e8eec189cac7a576ab4bbf609541e93f717d5194e448886f4022b5f0e4f77",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/en/property-inventory.png",
+      "type": "local application screenshot",
+      "sha256": "36447323ec0a163ab5d19a9a313e69fe4095d479656d19360f6e1f273ae0b176",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/en/property-payouts.png",
+      "type": "local application screenshot",
+      "sha256": "7f4e06af12db70bb561ecfa771527ef3ed4b9d0043b980131ca50af088eaedc1",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/guest-cancellation.png",
+      "type": "local application screenshot",
+      "sha256": "5a4bd6b6728fd903dc8af36a2ca380e1908e1050b1cc5346615b708b7ce83b5e",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/guest-checkout.png",
+      "type": "local application screenshot",
+      "sha256": "52760a8ff887f4c39f48565f9b701d6a4db3891c1c8f2827a5e99850be3c0ddf",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/guest-rooms.png",
+      "type": "local application screenshot",
+      "sha256": "9c15ef51f688ad65f6197b2476f804d15a882d523eea409eaac27a48d486ed56",
+      "provenance": "Native browser capture of the complete room-selection panel (#price), local seeded application, 15 December 2026, 1440x2400 viewport placing developer toolbar outside the captured element. Application content unaltered.",
+      "previous_sha256": "f0bea0073842becf204061dfd833f78ae7997bfbca87985f5e8051fcc68048e5"
+    },
+    {
+      "path": "shared/figures/vi/guest-search-form.png",
+      "type": "local application screenshot",
+      "sha256": "fd9a0226cd72d1566eee2736af837a2e68f1ccd1d2a0f7dc985d415e065cae89",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/platform-hotels.png",
+      "type": "local application screenshot",
+      "sha256": "e9de227a9ad1b37269023f107fe941df91d106df2cd1ca1e2abcf4f3b0e7c4e0",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/property-inventory.png",
+      "type": "local application screenshot",
+      "sha256": "41bada071edfcd7a7407318501b77c4d4cf04a488029d82afaf3c8d64ed2fdff",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/property-payouts.png",
+      "type": "local application screenshot",
+      "sha256": "b7b9cbbb1cfccf92d0c9ef0a1f54b715b32bb947e4e096b77ff1b538b49427dd",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    }
+  ]
+}

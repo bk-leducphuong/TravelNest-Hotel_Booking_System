@@ -1,32 +1,6 @@
-\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
-box/.style={draw,rounded corners=2pt,fill=black!3,align=center,text width=3.7cm,minimum height=1.05cm,font=\fontsize{10}{12}\selectfont},
-link/.style={->,thick},lab/.style={font=\fontsize{9}{11}\selectfont,fill=white,inner sep=2pt}]
-\node[box] (g) at (0,5) {\Bi{Khách}{Guest}};
-\node[box] (a) at (4.5,5) {\Bi{Quản trị cơ sở}{Property staff}};
-\node[box] (s) at (9,5) {\Bi{Quản trị nền tảng}{Platform staff}};
-\node[box] (ui) at (0,3) {\Bi{Vue/Vite}{Vue/Vite}};
-\node[box] (au) at (4.5,3) {\Bi{Nuxt quản trị}{Nuxt admin}};
-\node[box] (su) at (9,3) {\Bi{Nuxt nền tảng}{Nuxt platform}};
-\node[box] (api) at (4.5,0.8) {\Bi{API Express / Socket.IO}{Express / Socket.IO API}};
-\node[box] (id) at (0,0.8) {\Bi{Keycloak}{Keycloak}};
-\node[box] (pay) at (9,0.8) {\Bi{Stripe}{Stripe}};
-\node[box] (db) at (0,-1.6) {\Bi{MySQL}{MySQL}};
-\node[box] (w) at (4.5,-1.6) {\Bi{Worker BullMQ}{BullMQ worker}};
-\node[box] (red) at (9,-1.6) {\Bi{Redis}{Redis}};
-\draw[link] (g) -- (ui);
-\draw[link] (a) -- (au);
-\draw[link] (s) -- (su);
-\draw[link] (ui) -- (api);
-\draw[link] (au) -- (api);
-\draw[link] (su) -- (api);
-\draw[link] (id) -- (api);
-\draw[link] (api) -- (pay);
-\draw[link] (api) -- (db);
-
-\draw[<->,thick] (w) -- (red);
-\draw[link] (w) -- (db);
-\draw[link] (api) -- (red);
-\node[box] (s3) at (9,-4) {\Bi{Lưu trữ tương thích S3}{S3-compatible storage}};
-\draw[link] (api.south east) -- (6.7,-.1) -- (11.4,-.1) -- (11.4,-4) -- (s3.east);
-\draw[link] (w) -- (s3);
-\end{tikzpicture}
+% Vector exports of the editable bilingual draw.io source.
+\ifVietnamese
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/vi/context.pdf}
+\else
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/en/context.pdf}
+\fi

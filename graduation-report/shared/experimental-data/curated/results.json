@@ -449,13 +449,13 @@
   "currentUnitTests": [
     {
       "area": "Backend",
-      "command": "yarn workspace @travelnest/server test:unit --maxWorkers=2 --json --outputFile=/tmp/trestay-report-unit-results.json",
-      "date": "2026-12-14",
-      "rawSha256": "21bf1bdeff3bb4e078f22261e6750ff66ea026c856e64ac406babde2cea95db5",
-      "passed": 1183,
+      "command": "yarn workspace @travelnest/server test:unit --maxWorkers=2 --json --outputFile=/tmp/trestay-report-unit-revised.json",
+      "date": "2026-12-15",
+      "rawSha256": "4f1eaa0c3578d24d9fe490473c20014a3a2093df20cee5d3fa5aab3d3b298b2e",
+      "passed": 1195,
       "failed": 0,
       "skipped": 2,
-      "files": 200,
+      "files": 202,
       "success": true
     },
     {
@@ -493,16 +493,15 @@
     }
   ],
   "currentIntegration": {
-    "numPassedTests": 73,
-    "numFailedTests": 16,
+    "numPassedTests": 92,
+    "numFailedTests": 0,
     "numPendingTests": 0,
-    "numPassedTestSuites": 13,
-    "numFailedTestSuites": 1,
-    "success": false,
-    "date": "2026-12-14",
-    "command": "yarn workspace @travelnest/server test:integration --runInBand --json --outputFile=/tmp/trestay-report-integration.json",
-    "failureClass": "Stale inventory module mock: missing publishAvailabilityChangedAfterCommit in cancellation-refunds.test.js",
-    "rawSha256": "1cbf3f0bb8db101c9d8a671e2c2c1d930bd15ec5468709fc64f22ee244bce93d"
+    "numPassedTestSuites": 14,
+    "numFailedTestSuites": 0,
+    "success": true,
+    "date": "2026-12-15",
+    "command": "yarn workspace @travelnest/server test:integration --runInBand --json --outputFile=/tmp/trestay-report-integration-revised.json",
+    "rawSha256": "433d575d4de87e68203b611e9689ebc295f039069de8a82853d8ad745b51d220"
   },
   "localCapacity": [
     {

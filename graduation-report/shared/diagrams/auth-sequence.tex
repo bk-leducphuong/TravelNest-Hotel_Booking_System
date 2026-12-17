@@ -1,16 +1,6 @@
-\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,font=\fontsize{10}{12}\selectfont]
-\node[draw,fill=black!3,align=center,text width=2.4cm,minimum height=.8cm] (p0) at (0.0,0) {\Bi{Trình duyệt}{Browser}};
-\draw[dashed,gray] (0.0,-0.4) -- (0.0,-7.925);
-\node[draw,fill=black!3,align=center,text width=2.4cm,minimum height=.8cm] (p1) at (3.8000000000000003,0) {\Bi{Keycloak}{Keycloak}};
-\draw[dashed,gray] (3.8000000000000003,-0.4) -- (3.8000000000000003,-7.925);
-\node[draw,fill=black!3,align=center,text width=2.4cm,minimum height=.8cm] (p2) at (7.6000000000000005,0) {\Bi{API}{API}};
-\draw[dashed,gray] (7.6000000000000005,-0.4) -- (7.6000000000000005,-7.925);
-\node[draw,fill=black!3,align=center,text width=2.4cm,minimum height=.8cm] (p3) at (11.4,0) {\Bi{Định danh nội bộ}{Local identity}};
-\draw[dashed,gray] (11.4,-0.4) -- (11.4,-7.925);
-\draw[->,thick] (0.0,-1.6) -- node[above,fill=white,inner sep=1pt,align=center,text width=3.7cm,font=\fontsize{9}{11}\selectfont]{\Bi{Đăng nhập và cấp mã}{Sign in and authorize}} (3.8000000000000003,-1.6);
-\draw[->,thick] (3.8000000000000003,-2.75) -- node[above,fill=white,inner sep=1pt,align=center,text width=3.7cm,font=\fontsize{9}{11}\selectfont]{\Bi{Kết quả xác thực}{Authentication result}} (0.0,-2.75);
-\draw[->,thick] (0.0,-3.9) -- node[above,fill=white,inner sep=1pt,align=center,text width=3.7cm,font=\fontsize{9}{11}\selectfont]{\Bi{Bearer token}{Bearer token}} (7.6000000000000005,-3.9);
-\draw[->,thick] (7.6000000000000005,-5.05) -- node[above,fill=white,inner sep=1pt,align=center,text width=3.7cm,font=\fontsize{9}{11}\selectfont]{\Bi{Xác minh JWT; tìm người dùng}{Verify JWT; resolve user}} (11.4,-5.05);
-\draw[->,thick] (11.4,-6.2) -- node[above,fill=white,inner sep=1pt,align=center,text width=3.7cm,font=\fontsize{9}{11}\selectfont]{\Bi{Vai trò / thành viên}{Roles / memberships}} (7.6000000000000005,-6.2);
-\draw[->,thick] (7.6000000000000005,-7.35) -- node[above,fill=white,inner sep=1pt,align=center,text width=3.7cm,font=\fontsize{9}{11}\selectfont]{\Bi{Kiểm tra quyền và tài nguyên}{Permission and resource decision}} (0.0,-7.35);
-\end{tikzpicture}
+% Vector exports of the editable bilingual draw.io source.
+\ifVietnamese
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/vi/auth-sequence.pdf}
+\else
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/en/auth-sequence.pdf}
+\fi

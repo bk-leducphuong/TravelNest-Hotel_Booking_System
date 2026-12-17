@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "runId": "p10-refund-8way",
+  "generatedAt": "2026-12-15T16:27:03.730Z",
+  "window": {
+    "from": "2026-12-15T16:26:50.972Z",
+    "to": "2026-12-15T16:27:03.626Z",
+    "seconds": 12.654
+  },
+  "steadyState": {
+    "status": "observed",
+    "from": "2026-12-15T16:26:50.972Z",
+    "to": "2026-12-15T16:27:03.626Z",
+    "seconds": 12.654,
+    "basis": "full-window:too-short-for-derived-window",
+    "api": {
+      "status": "unavailable",
+      "detail": "no API metric intervals with a positive duration"
+    }
+  },
+  "phases": [],
+  "traffic": {
+    "offeredRatePerSecond": null,
+    "duration": "10m",
+    "requests": 64,
+    "achievedRequestsPerSecond": 5.802,
+    "droppedIterations": 0
+  },
+  "recovery": {
+    "status": "unavailable",
+    "detail": "no faults.json or no API intervals",
+    "faults": []
+  },
+  "evidence": {
+    "apiSeries": {
+      "status": "unavailable",
+      "detail": "no per-pod API metrics were attached (telemetry/metrics-*.jsonl)"
+    },
+    "telemetry": {
+      "status": "unavailable",
+      "detail": "telemetry/summary.json is absent"
+    },
+    "correctness": {
+      "status": "pass"
+    },
+    "faults": {
+      "status": "not-attached"
+    }
+  }
+}

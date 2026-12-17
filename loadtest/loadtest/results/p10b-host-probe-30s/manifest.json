@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "runId": "p10b-host-probe-30s",
+  "status": "completed",
+  "createdAt": "2026-12-16T14:06:37.232Z",
+  "startedAt": "2026-12-16T14:06:37.232Z",
+  "finishedAt": "2026-12-16T14:07:08.115Z",
+  "exitCode": 0,
+  "note": null,
+  "commit": {
+    "sha": "6f14947073eb90e53c71a28607736946530a4ed7",
+    "branch": "master",
+    "dirty": true
+  },
+  "suite": "read",
+  "profile": "capacity",
+  "variant": null,
+  "provider": {
+    "mode": "not-recorded",
+    "simulatorVersion": null
+  },
+  "target": {
+    "name": "local",
+    "baseUrl": "http://localhost:3211",
+    "keycloakUrl": "http://localhost:8080",
+    "productionSecrets": false,
+    "network": {
+      "hosts": {},
+      "resolve": null
+    }
+  },
+  "workload": {
+    "dataset": "fixed",
+    "datasetId": "d4299407595d",
+    "mix": {
+      "search-hotels": 30,
+      "hotel-detail": 25,
+      "hotel-rooms": 20,
+      "room-availability": 20,
+      "trending-destinations": 5
+    },
+    "mixVersion": 1,
+    "cities": [
+      "Hanoi"
+    ],
+    "windows": [
+      {
+        "checkIn": "2026-12-23",
+        "checkOut": "2026-12-25"
+      }
+    ],
+    "hotelLimit": 20,
+    "cachePolicy": "unknown"
+  },
+  "load": {
+    "vus": 12,
+    "rate": 40,
+    "timeUnit": "1s",
+    "duration": "30s",
+    "holdDuration": null,
+    "preAllocatedVUs": 80,
+    "maxVUs": 160
+  },
+  "payment": {
+    "enabled": false,
+    "testModeOnly": true
+  },
+  "k6": {
+    "image": "grafana/k6:2.4.0"
+  },
+  "generator": {
+    "name": "local",
+    "cpuset": null,
+    "runtime": null,
+    "location": null,
+    "serverType": null,
+    "cpu": null,
+    "memory": null,
+    "note": null
+  },
+  "deployment": {
+    "verified": false,
+    "replicas": null,
+    "resources": null,
+    "revision": null,
+    "image": null,
+    "revisionSource": null,
+    "deploymentRevision": null,
+    "podImages": null,
+    "rolloutReady": null,
+    "worker": null,
+    "observedAt": null,
+    "note": "not observed by this run; do not read checked-in manifests as observed deployment state"
+  },
+  "artifacts": {
+    "resultDir": "/home/leducphuong/Personal/TravelNest-Hotel_Booking_System/loadtest/loadtest/results/p10b-host-probe-30s",
+    "summary": "summary.json",
+    "console": "console.log",
+    "verification": null,
+    "environment": null,
+    "verdict": "verdict.json",
+    "telemetry": null,
+    "analysis": "analysis.json",
+    "trafficSpread": null,
+    "faults": null,
+    "phases": "phases.json"
+  },
+  "secrets": {
+    "productionFallback": false,
+    "bypassToken": false,
+    "authToken": false,
+    "stripeKey": false
+  }
+}

@@ -1,15 +1,6 @@
-\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
-box/.style={draw,rounded corners=2pt,fill=black!3,align=center,text width=3.7cm,minimum height=1.05cm,font=\fontsize{10}{12}\selectfont},
-link/.style={->,thick},lab/.style={font=\fontsize{9}{11}\selectfont,fill=white,inner sep=2pt}]
-\node[box] (page) at (0,3) {\Bi{Trang / thành phần}{Pages / components}};
-\node[box] (state) at (4.5,3) {\Bi{Vuex hoặc Pinia / composable}{Vuex or Pinia / composables}};
-\node[box] (svc) at (9,3) {\Bi{Service HTTP / API kiểu}{HTTP service / typed API}};
-\node[box] (id) at (0,0) {\Bi{Định danh trình duyệt}{Browser identity}};
-\node[box] (api) at (4.5,0) {\Bi{API: xác thực và quyền}{API: authentication and authority}};
-\node[box] (db) at (9,0) {\Bi{Trạng thái nghiệp vụ đã lưu}{Persisted business state}};
-\draw[link] (page) -- (state);
-\draw[link] (state) -- (svc);
-\draw[link] (svc) -- (api);
-\draw[link] (id) -- (api);
-\draw[link] (api) -- (db);
-\end{tikzpicture}
+% Vector exports of the editable bilingual draw.io source.
+\ifVietnamese
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/vi/frontend-layers.pdf}
+\else
+\includegraphics[width=\linewidth,height=.64\textheight,keepaspectratio]{shared/diagrams/exports/en/frontend-layers.pdf}
+\fi

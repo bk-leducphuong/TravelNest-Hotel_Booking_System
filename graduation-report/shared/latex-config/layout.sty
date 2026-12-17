@@ -17,7 +17,7 @@
 \PassOptionsToPackage{obeyspaces}{url}
 \usepackage{xurl,graphicx,placeins}
 \usepackage{tikz,pgfplots}
-\usetikzlibrary{arrows.meta,positioning,calc}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
 \pgfplotsset{compat=1.18}
 \newif\ifVietnamese
 \newcommand{\Bi}[2]{\ifVietnamese#1\else#2\fi}
@@ -29,7 +29,7 @@
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{titlesec}
 \newcommand{\ReportChapterName}{\chaptername}
-\titleformat{\chapter}[hang]{\large\bfseries}{\ReportChapterName\ \thechapter.}{0.6em}{}
+\titleformat{\chapter}[hang]{\centering\large\bfseries}{\MakeUppercase{\ReportChapterName}\ \thechapter.}{0.6em}{\MakeUppercase}
 \titlespacing*{\chapter}{0pt}{0pt}{18pt}
 \titleformat{\section}{\normalsize\bfseries}{\thesection}{0.6em}{}
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.6em}{}
@@ -47,7 +47,7 @@
 
 \newcommand{\code}[1]{\texttt{#1}}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\AtBeginBibliography{\raggedright}
+\AtBeginBibliography{\raggedright\small\setstretch{1.15}}
 \clubpenalty=10000
 \widowpenalty=10000
 \displaywidowpenalty=10000

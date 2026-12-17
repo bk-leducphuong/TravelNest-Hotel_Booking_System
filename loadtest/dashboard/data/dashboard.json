@@ -1,58 +1,58 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-11T19:20:06.322Z",
+  "generatedAt": "2026-12-16T14:51:33.275Z",
   "program": {
     "schemaVersion": 1,
     "title": "TravelNest load-test evidence",
-    "updated": "2026-12-12",
-    "scope": "Lab results only. Production capacity has not been run.",
-    "summary": "Short tests and endurance tests answer different questions. Two API instances passed 160 requests/s for 10 minutes, but could not sustain it for two hours. Booking holds, refunds and payouts passed the tested correctness checks. All results are from the lab; production capacity is unknown.",
+    "updated": "2026-12-16",
+    "scope": "This dashboard presents lab evidence. VM rates do not establish production capacity; a separate production baseline report is linked below.",
+    "summary": "Fresh candidate P10 passed standalone eight-way cancellation and the clean 15-minute mixed workload: 40/s browsing with zero drops, 200/200 holds released, and 8/8 refunds verified. Earlier P10 dropped-iteration runs and the P9 refund failure remain visible. VM 90/s remains provisional: only 1 of 3 two-hour soaks met zero-drop.",
     "facts": [
       {
         "n": 1,
-        "text": "Endurance at 120 requests/s: 119.58/s achieved over two hours, search p95 74 ms. A five-minute transient caused 0.32% dropped requests; this is not a zero-drop pass."
+        "text": "90 requests/s is a provisional operating target: only 1 of 3 two-hour soaks met zero-drop. The other executions dropped 610 and 91 iterations and remain INCONCLUSIVE. Do not describe 90/s as consistently verified zero-drop capacity."
       },
       {
         "n": 2,
-        "text": "160 requests/s passed 3 × 10-minute confirmations on configuration C, but failed two-hour soaks: 138–147/s achieved and 8.6–13.4% dropped. A short-window pass is not an endurance guarantee."
+        "text": "At 120/s, all seven 10-minute analytics diagnostic executions passed (search p95 37–38 ms), but the two-hour soak failed: 6,403 dropped iterations and trending p95 1,500 ms."
       },
       {
         "n": 3,
-        "text": "In the rebuilt-image comparison at 120/s, two API instances performed better than one; increasing database connections alone did not resolve the bottleneck."
+        "text": "The candidate rerun reported healthy MySQL (0 slow queries/restarts) and analytics queues (0 waiting/failed); the reported remaining bottleneck is CPU quota/event-loop behavior."
       },
       {
         "n": 4,
-        "text": "On the isolated local stack, hold expiry released 100/100, 500/500 and 1,000/1,000 holds. Scan limit 250 cut the 1,000-hold drain from 272 s to 97 s."
+        "text": "Historical isolated hold cohorts released 100/100, 500/500 and 1,000/1,000. Scan limit 250 reduced the 1,000-hold drain from 272 s to 97 s."
       },
       {
         "n": 5,
-        "text": "On the isolated local stack, a worker restart and three competing scans did not lose or double-release inventory."
+        "text": "Clean P10 mixed hold expiry passed: 200/200 released, 0 unresolved, 33 s drain, 6/6 checks."
       },
       {
         "n": 6,
-        "text": "On isolated stacks, refunds pass the required cases; an 8-way cancellation deadlock was fixed with a bounded transaction retry and now passes standalone and mixed."
+        "text": "P10 eight-way cancellation passed standalone and mixed: each 8/8 cancelled, 8 refunds/effects, balanced ledger, released inventory and 111 checks with 0 failures. Historical P9 failed 4/8 cancellations."
       },
       {
         "n": 7,
-        "text": "Payouts (component benchmark): 8/8 cases pass; 9 paid payouts map to 9 provider transfers with balanced ledgers."
+        "text": "Historical payout component suite: 8/8 cases passed; 9 paid payouts matched 9 provider transfers. Admin HTTP/scheduler throughput was not measured."
       },
       {
         "n": 8,
-        "text": "Mixed local run: 40/s browsing + 200 holds + 8 paid cancellations/refunds all pass. Browsing p95 40.3 ms vs 39.9 ms control."
+        "text": "Clean p10-mixed-15m-c passed: 36,001 browsing requests at 39.969/40 per second, zero drops/failures, 100% checks; search p95 104.3 ms. Earlier loaded-host runs remain failed parents with 22 and 45 browsing drops."
       }
     ],
     "canSay": [
-      "Configuration C passed 160 requests/s in three 10-minute confirmations. Two-hour tests at that rate failed; 120/s recovered from a transient but still breached the zero-drop rule.",
-      "The limiting resource depends on the experiment: API saturation, shared MySQL contention and probe behaviour all appear in the reports.",
-      "Hold expiry, refunds and payouts are correct under the tested cohorts, concurrency and restarts.",
-      "The telemetry pipeline captures API, worker, MySQL, Redis, containers, pods and generator, and names missing sources instead of reporting zero."
+      "The b15afc18 candidate passed the repeated 120/s analytics diagnostic cells, including deletion of 50k + 50k eligible rows per retention run.",
+      "At the tested 2 × 1 CPU API shape, 120/s failed endurance. 90/s passed three short confirmations but only one of three two-hour executions met zero-drop.",
+      "P10 standalone cancellation and the clean mixed workload passed on the fresh image. All three mixed children passed; original P9 and earlier P10 failures remain historical evidence.",
+      "Older P1/P2/P7 results remain historical evidence under different images and conditions; they are not combined with the candidate curve."
     ],
     "cannotSay": [
-      "Production capacity is unknown. No production load was run; the approval block in the production plan is blank.",
-      "Sustained >100/s with analytics writes is unproven. The mitigation soak removed restarts but still showed 96/s, 25% dropped and 590 slow queries.",
-      "P6 is a component benchmark (services, not admin HTTP or the scheduler).",
-      "P3 verifies real Stripe test-mode request shapes and idempotency; it is not a Stripe benchmark and does not test a real Connect transfer.",
-      "The 10-minute VM telemetry run is evidence pass / performance fail: 84.9/s, 20,890 dropped, p95 5.66 s. It is incident-contaminated and is not a capacity result."
+      "90/s is not consistently verified zero-drop capacity. The 610-drop and 91-drop two-hour executions remain inconclusive.",
+      "The clean mixed pass does not rewrite earlier failed parents: p10-mixed-15m and -b dropped 22 and 45 browsing iterations.",
+      "One clean 40/s local mixed run does not establish VM endurance, production capacity or freedom from all concurrency defects.",
+      "VM operating rates do not establish production capacity. The separate production baseline is a different environment and has its own evidence limitations.",
+      "Payout results are a component benchmark; Stripe test-mode checks are contract checks. Neither establishes external-provider throughput."
     ],
     "phases": [
       {
@@ -62,8 +62,8 @@
       },
       {
         "phase": "P1 telemetry/verdicts",
-        "residual": "VM run is a 10-minute evidence capture; node source unavailable",
-        "status": "Partial coverage"
+        "residual": "Latest readiness captured 8/8 sources; historical P1 VM node source remains unavailable.",
+        "status": "Rerun coverage added"
       },
       {
         "phase": "P2 scaling/MySQL",
@@ -82,8 +82,8 @@
       },
       {
         "phase": "P5 refunds",
-        "residual": "Increasing-rate volume sweep is optional",
-        "status": "Tested concurrency"
+        "residual": "P10 standalone and mixed eight-way cancellations passed; historical P9 deadlock failure retained.",
+        "status": "Post-fix checks passed"
       },
       {
         "phase": "P6 payouts",
@@ -92,16 +92,21 @@
       },
       {
         "phase": "P7 endurance/faults",
-        "residual": "Sustained >100/s with analytics writes needs storage isolation",
+        "residual": "Clean P10 mixed run passed; earlier dropped-iteration runs preserved. VM 90/s provisional (1/3 zero-drop soaks); 120/s endurance failed.",
         "status": "Mixed outcomes"
       },
       {
         "phase": "P8 reports/rollout",
-        "residual": "Production plan unsigned",
+        "residual": "Separate production Phase 1 baseline recorded; lab and production conclusions remain separate.",
         "status": "Lab reports ready"
       }
     ],
     "checklist": [
+      {
+        "item": "P10 post-fix standalone and mixed business checks",
+        "evidence": "Standalone cancellation and p10-mixed-15m-c pass; earlier failures preserved",
+        "report": "loadtest/reports/2026-12-16-p10-candidate-rerun.md"
+      },
       {
         "item": "Historical scope and threshold discrepancy audited",
         "evidence": "2026-12-06-coverage-and-audit.md",
@@ -114,8 +119,8 @@
       },
       {
         "item": "Telemetry captures API, workers, DB and generator with missing-data status",
-        "evidence": "p1-vm-telemetry-20261211",
-        "report": "loadtest/reports/2026-12-11-p1-vm-telemetry.md"
+        "evidence": "Latest VM readiness 8/8; historical missing sources retained",
+        "report": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
       },
       {
         "item": "MySQL restart investigated; tuning isolated",
@@ -134,8 +139,8 @@
       },
       {
         "item": "Refund cases reconcile inventory/provider/ledger",
-        "evidence": "p7-refund-8vus + p7-mixed-financial5",
-        "report": "loadtest/reports/2026-12-11-p7-mixed-workload.md"
+        "evidence": "P9 original HTTP fail → post-retry reconciliation pass",
+        "report": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
       },
       {
         "item": "Payout cases reconcile allocation/balances/transfer/settlement",
@@ -144,13 +149,13 @@
       },
       {
         "item": "Mixed workload exposes interference without losing verification",
-        "evidence": "p7-mixed-financial5",
-        "report": "loadtest/reports/2026-12-11-p7-mixed-workload.md"
+        "evidence": "P9: browsing/holds pass; refund requests fail",
+        "report": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
       },
       {
         "item": "Meaningful soak, spike and fault recovery",
-        "evidence": "P7 fault + 2 h soak + P4 restart",
-        "report": "loadtest/reports/2026-12-10-p7-endurance-soak.md"
+        "evidence": "Candidate: 120/s fail; 90/s 1 pass + 2 inconclusive",
+        "report": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
       },
       {
         "item": "Reports distinguish lower bounds, non-passing rates, incidents, hypotheses",
@@ -159,11 +164,26 @@
       },
       {
         "item": "Harness compatible; examples/runbook updated",
-        "evidence": "192 harness tests pass; RUNBOOK",
+        "evidence": "RUNBOOK and versioned artifact contracts (historical test totals in reports)",
         "report": "loadtest/RUNBOOK.md"
       }
     ],
     "reports": [
+      {
+        "name": "P10 fresh candidate: cancellation and mixed workload",
+        "path": "loadtest/reports/2026-12-16-p10-candidate-rerun.md",
+        "question": "What passed on the quiet host, and which earlier failures remain?"
+      },
+      {
+        "name": "Latest VM rerun + mixed failure",
+        "path": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md",
+        "question": "Why is 90/s provisional, and why did refunds fail?"
+      },
+      {
+        "name": "Separate production Phase 1 baseline",
+        "path": "loadtest/reports/2026-12-15-prod-baseline.md",
+        "question": "What was observed in the separate production environment?"
+      },
       {
         "name": "Completion report",
         "path": "loadtest/reports/2026-12-11-program-completion.md",
@@ -208,6 +228,26 @@
         "name": "Results one-pager",
         "path": "RESULTS.md",
         "question": "What are the eight facts?"
+      }
+    ],
+    "highlights": [
+      {
+        "title": "1 · 90/s remains provisional",
+        "text": "One clean two-hour pass; two inconclusive executions dropped 610 and 91 iterations. Short 90/s confirmations passed 3/3. Zero-drop was not repeatable.",
+        "view": "capacity",
+        "linkText": "Inspect every endurance outcome →"
+      },
+      {
+        "title": "2 · Analytics diagnostics passed; 120/s endurance failed",
+        "text": "All seven A/B/C diagnostic executions passed at 120/s, including real retention. The two-hour run dropped 6,403 iterations; trending p95 reached 1,500 ms.",
+        "view": "capacity",
+        "linkText": "Compare duration and operating conditions →"
+      },
+      {
+        "title": "Fresh candidate: cancellation and mixed checks pass",
+        "text": "Clean P10: 40/s for 15 minutes, zero drops, 200/200 holds released, 8/8 refunds verified. Earlier P10 drops and the P9 refund failure remain visible.",
+        "view": "correctness",
+        "linkText": "Review clean P10 and historical failures"
       }
     ]
   },
@@ -295,7 +335,7 @@
         "rate": 60,
         "result": "pass",
         "p95Ms": 55,
-        "achieved": 60.0,
+        "achieved": 60,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "1 × 10 min",
@@ -306,7 +346,7 @@
         "rate": 75,
         "result": "pass",
         "p95Ms": 89,
-        "achieved": 75.0,
+        "achieved": 75,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "1 × 10 min",
@@ -321,7 +361,7 @@
           358,
           711
         ],
-        "achieved": 90.0,
+        "achieved": 90,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "3 × 10 min; p95 range 358–711 ms",
@@ -347,7 +387,7 @@
         "rate": 120,
         "result": "pass",
         "p95Ms": 66,
-        "achieved": 120.0,
+        "achieved": 120,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "1 × 10 min",
@@ -362,7 +402,7 @@
           65,
           70
         ],
-        "achieved": 140.0,
+        "achieved": 140,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "3 × 10 min",
@@ -388,7 +428,7 @@
         "rate": 120,
         "result": "pass",
         "p95Ms": 40,
-        "achieved": 120.0,
+        "achieved": 120,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "1 × 10 min",
@@ -399,7 +439,7 @@
         "rate": 140,
         "result": "pass",
         "p95Ms": 46,
-        "achieved": 140.0,
+        "achieved": 140,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "1 × 10 min",
@@ -414,7 +454,7 @@
           69,
           93
         ],
-        "achieved": 160.0,
+        "achieved": 160,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "3 × 10 min",
@@ -429,7 +469,7 @@
           119,
           125
         ],
-        "achieved": 180.0,
+        "achieved": 180,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "2 pass / 1 latency-only fail at 1,002 ms; 0 dropped, 0 failed checks",
@@ -458,7 +498,7 @@
         "rate": 120,
         "result": "pass",
         "p95Ms": 39,
-        "achieved": 120.0,
+        "achieved": 120,
         "droppedPct": 0,
         "failedPct": 0,
         "note": "3 × 10 min; flat 39–46 ms",
@@ -473,7 +513,7 @@
           37.8,
           9048
         ],
-        "achieved": 160.0,
+        "achieved": 160,
         "droppedPct": 9.4,
         "failedPct": 1.7,
         "note": "1 pass / 2 congestion collapses; failed p95 8,210–9,048 ms",
@@ -653,6 +693,296 @@
           "collapseValue": 748,
           "unit": "waiters",
           "higherIsWorse": true
+        }
+      ]
+    }
+  },
+  "latest": {
+    "schemaVersion": 1,
+    "updated": "2026-12-16",
+    "sourceReport": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md",
+    "vm": {
+      "batchPrefix": "analytics-fix-20261213T155309Z-",
+      "sourceStatus": "curated",
+      "sourceNote": "Curated from the supplied rerun summary. Raw VM artifacts remain on the lab host; per-execution IDs and unreported percentiles are not inferred.",
+      "environment": "Isolated KVM/k3s lab; 2 API replicas × 1 CPU / 1 GiB, 1 worker; pool 10 per API; MySQL 2 CPU / 512 MiB buffer pool.",
+      "sourceRevision": "b15afc18",
+      "image": "docker.io/leducphuong/travelnest-api@sha256:33ff7064… (index digest prefix supplied; tag sha-b15afc1)",
+      "baseline": "base-seeded-20261210.qcow2 (SHA-256 prefix 09ee087f…); restored fresh before every run; zero pending migrations.",
+      "deploymentNote": "Old 81b84b… / 4-replica overlay was replaced through the lab p2-set-variant procedure after Argo project/auto-sync issues; observed deployment was recorded in manifests.",
+      "operatingRate": 90,
+      "operatingStatus": "provisional",
+      "caveat": "90 requests/s is a provisional operating target: only 1 of 3 two-hour soaks met zero-drop. The other executions dropped 610 and 91 iterations and remain INCONCLUSIVE. Do not describe 90/s as consistently verified zero-drop capacity.",
+      "diagnosticsNote": "Cells A/B/C vary analytics ingestion and retention, not the historical API shapes A–D. All seven 120/s diagnostic executions passed; C deleted 50,000 search + 50,000 view rows per run, moreMayRemain=false.",
+      "healthNote": "MySQL: 0 slow queries, 0 restarts. Analytics queues: 0 waiting/failed reported. Readiness captured all 8 telemetry sources. These are rerun observations, separate from historical P1 telemetry.",
+      "rows": [
+        {
+          "id": "readiness-40",
+          "label": "Readiness",
+          "rate": 40,
+          "duration": "5 min",
+          "executions": 1,
+          "verdict": "pass",
+          "dropped": 0,
+          "latency": "Not supplied",
+          "note": "All 8 telemetry sources observed."
+        },
+        {
+          "id": "diagnostic-a-120",
+          "label": "Diagnostic A · ingestion off / retention off",
+          "rate": 120,
+          "duration": "10 min",
+          "executions": 2,
+          "verdict": "pass",
+          "dropped": 0,
+          "latency": "Search p95 37–38 ms (reported diagnostic range)",
+          "note": "Read-only diagnostic; not normal-operation capacity."
+        },
+        {
+          "id": "diagnostic-b-120",
+          "label": "Diagnostic B · ingestion on / retention off",
+          "rate": 120,
+          "duration": "10 min",
+          "executions": 2,
+          "verdict": "pass",
+          "dropped": 0,
+          "latency": "Search p95 37–38 ms (reported diagnostic range)",
+          "note": "Isolates ingestion interference."
+        },
+        {
+          "id": "diagnostic-c-120",
+          "label": "Diagnostic C · ingestion on / retention on",
+          "rate": 120,
+          "duration": "10 min",
+          "executions": 3,
+          "verdict": "pass",
+          "dropped": 0,
+          "latency": "Search p95 37–38 ms (reported diagnostic range)",
+          "note": "50k + 50k rows deleted per run; moreMayRemain=false."
+        },
+        {
+          "id": "soak-120",
+          "label": "Normal operation · 120/s endurance",
+          "rate": 120,
+          "duration": "2 h",
+          "executions": 1,
+          "verdict": "fail",
+          "dropped": 6403,
+          "latency": "Trending p95 1,500 ms",
+          "note": "Not sustainable at 2 × 1 CPU; reported CPU-quota feedback loop."
+        },
+        {
+          "id": "confirmation-90",
+          "label": "Normal operation · 90/s short confirmations",
+          "rate": 90,
+          "duration": "10 min",
+          "executions": 3,
+          "verdict": "pass",
+          "dropped": 0,
+          "latency": "Search p95 34–35 ms",
+          "note": "Short-window evidence only."
+        },
+        {
+          "id": "soak-90-clean",
+          "label": "90/s endurance · clean execution",
+          "rate": 90,
+          "duration": "2 h",
+          "executions": 1,
+          "verdict": "pass",
+          "dropped": 0,
+          "latency": "Not supplied",
+          "note": "One clean execution; does not establish repeatable zero-drop capacity."
+        },
+        {
+          "id": "soak-90-610",
+          "label": "90/s endurance · 610-drop execution",
+          "rate": 90,
+          "duration": "2 h",
+          "executions": 1,
+          "verdict": "inconclusive",
+          "dropped": 610,
+          "latency": "Not supplied",
+          "note": "Reported GC-driven event-loop pause; zero-drop rule not met."
+        },
+        {
+          "id": "soak-90-91",
+          "label": "90/s endurance · 91-drop execution",
+          "rate": 90,
+          "duration": "2 h",
+          "executions": 1,
+          "verdict": "inconclusive",
+          "dropped": 91,
+          "latency": "Not supplied",
+          "note": "Reported GC-driven event-loop pause; zero-drop rule not met."
+        }
+      ]
+    },
+    "mixed": {
+      "parentId": "p9-mixed-15m-b",
+      "controlId": "p9-control-40-15m",
+      "source": "loadtest/results/p9-mixed-15m-b",
+      "sourceStatus": "local",
+      "parentOk": false,
+      "duration": "15 min",
+      "environment": "Isolated local stack; separate from VM capacity evidence.",
+      "browsing": {
+        "rate": 39.987,
+        "p95Ms": 109.5,
+        "dropped": 0,
+        "verdict": "pass"
+      },
+      "control": {
+        "rate": 39.998,
+        "p95Ms": 43.4,
+        "dropped": 0,
+        "verdict": "pass"
+      },
+      "hold": {
+        "created": 200,
+        "released": 200,
+        "unresolved": 0,
+        "drainSeconds": 34,
+        "verdict": "pass"
+      },
+      "refund": {
+        "requestVerdict": "fail",
+        "failedRequests": 4,
+        "attemptedCancellations": 8,
+        "failureReason": "4/8 concurrent cancellations returned HTTP 500: ER_LOCK_DEADLOCK in createObligation (ledger_accounts.findByPk), exhausting the 3-attempt retry.",
+        "recordedCorrectnessVerdict": "fail"
+      },
+      "followUp": {
+        "ok": true,
+        "checks": 111,
+        "failedChecks": 0,
+        "cancelledBookings": 8,
+        "expectedBookings": 8,
+        "refunds": 8,
+        "providerEffects": 8,
+        "note": "After a separate 4-way retry, verification passed: inventory released and ledger balanced. This is post-retry reconciliation, not first-attempt success."
+      },
+      "standalone": {
+        "runId": "p9-refund-repro",
+        "requestVerdict": "fail",
+        "verificationOk": false,
+        "cancelledBookings": 4,
+        "expectedBookings": 8,
+        "refunds": 4,
+        "providerEffects": 4,
+        "failedChecks": 1,
+        "note": "Separate reproduction also failed; its artifact is not the successful four-way follow-up."
+      },
+      "limitations": "Local browsing artifacts mark environment/evidence inconclusive because environment.json and telemetry were not captured. Do not turn a performance pass into a fully verified overall pass.",
+      "fixStatus": "Historical P9 failure: lock-order fix 6f149470 was committed afterward. Fresh P10 standalone cancellation and clean p10-mixed-15m-c now pass, including browsing, holds and refunds. Earlier P10 dropped-iteration runs remain preserved.",
+      "children": [
+        {
+          "name": "browsing",
+          "ok": true,
+          "exitCode": 0
+        },
+        {
+          "name": "hold-expiry",
+          "ok": true,
+          "exitCode": 0
+        },
+        {
+          "name": "refund",
+          "ok": false,
+          "exitCode": 99
+        }
+      ]
+    },
+    "postFix": {
+      "sourceReport": "loadtest/reports/2026-12-16-p10-candidate-rerun.md",
+      "parentId": "p10-mixed-15m-c",
+      "standaloneId": "p10-refund-8way",
+      "sourceStatus": "local",
+      "parentOk": true,
+      "candidate": "Promoted master 50c0cb8c; OCI revision 6f14947073eb…; platform image sha256:7c6f7faf…; index sha256:a4f02227… (reported prefixes).",
+      "environment": "Isolated local image containers, travelnest_p7; API :3210, worker :4005, provider simulator :4260. No pending migrations. Separate from the VM capacity experiment.",
+      "standalone": {
+        "requestVerdict": "pass",
+        "verificationOk": true,
+        "checks": 111,
+        "failedChecks": 0,
+        "cancelledBookings": 8,
+        "expectedBookings": 8,
+        "refunds": 8,
+        "providerEffects": 8,
+        "failureRate": 0,
+        "dropped": 0
+      },
+      "refund": {
+        "requestVerdict": "pass",
+        "verificationOk": true,
+        "checks": 111,
+        "failedChecks": 0,
+        "cancelledBookings": 8,
+        "expectedBookings": 8,
+        "refunds": 8,
+        "providerEffects": 8,
+        "failureRate": 0,
+        "dropped": 0
+      },
+      "hold": {
+        "verdict": "pass",
+        "created": 200,
+        "released": 200,
+        "unresolved": 0,
+        "drainSeconds": 33
+      },
+      "browsing": {
+        "verdict": "pass",
+        "rate": 39.969,
+        "requests": 36001,
+        "offeredRate": 40,
+        "dropped": 0,
+        "failureRate": 0,
+        "checkRate": 1,
+        "latencyThresholdsPass": true,
+        "endpoints": [
+          {
+            "name": "search-hotels",
+            "p95Ms": 104.3
+          },
+          {
+            "name": "hotel-detail",
+            "p95Ms": 84.3
+          },
+          {
+            "name": "hotel-rooms",
+            "p95Ms": 23.6
+          },
+          {
+            "name": "room-availability",
+            "p95Ms": 11.9
+          },
+          {
+            "name": "trending-destinations",
+            "p95Ms": 8
+          }
+        ]
+      },
+      "hostContext": "Operator reports a quiet host for the clean rerun, fresh financial/hold fixtures, 0 API errors and all monitored queues drained to 0. The same image passed with search p95 104.3 ms and zero drops, supporting host contention as the explanation for the earlier loaded-host runs. These are local lab observations.",
+      "conclusion": "Fresh-candidate validation passed: standalone eight-way cancellation and all three children of p10-mixed-15m-c passed. The clean 40/s, 15-minute mixed run had zero drops and zero request failures. Earlier loaded-host runs and the P9 refund failure remain historical evidence. VM 90/s remains provisional.",
+      "previousRuns": [
+        {
+          "parentId": "p10-mixed-15m",
+          "parentOk": false,
+          "browsingVerdict": "inconclusive",
+          "dropped": 22,
+          "searchP95Ms": 1673.3,
+          "refundVerdict": "pass",
+          "holdVerdict": "pass"
+        },
+        {
+          "parentId": "p10-mixed-15m-b",
+          "parentOk": false,
+          "browsingVerdict": "inconclusive",
+          "dropped": 45,
+          "searchP95Ms": 1568,
+          "refundVerdict": "pass",
+          "holdVerdict": "pass"
         }
       ]
     }
@@ -1543,6 +1873,166 @@
   },
   "runs": [
     {
+      "id": "p10-mixed-15m-c",
+      "phase": "P10",
+      "suite": "15-minute post-fix mixed workload",
+      "environment": "local image containers",
+      "result": "0 browsing drops; refund and holds pass",
+      "verdict": "pass",
+      "incident": false,
+      "source": "loadtest/reports/2026-12-16-p10-candidate-rerun.md"
+    },
+    {
+      "id": "p10-refund-8way",
+      "phase": "P10",
+      "suite": "standalone eight-way cancellation",
+      "environment": "local image containers",
+      "result": "8/8 cancelled; 111 verification checks",
+      "verdict": "pass",
+      "incident": false,
+      "source": "loadtest/reports/2026-12-16-p10-candidate-rerun.md"
+    },
+    {
+      "id": "p10-mixed-15m",
+      "phase": "P10",
+      "suite": "earlier loaded-host mixed execution",
+      "environment": "local image containers",
+      "result": "22 browsing drops; refund pass; holds pass",
+      "verdict": "fail",
+      "incident": true,
+      "source": "loadtest/reports/2026-12-16-p10-candidate-rerun.md"
+    },
+    {
+      "id": "p10-mixed-15m-b",
+      "phase": "P10",
+      "suite": "earlier loaded-host mixed execution",
+      "environment": "local image containers",
+      "result": "45 browsing drops; refund pass; holds pass",
+      "verdict": "fail",
+      "incident": true,
+      "source": "loadtest/reports/2026-12-16-p10-candidate-rerun.md"
+    },
+    {
+      "id": "Candidate · Readiness",
+      "phase": "P9",
+      "suite": "1 execution(s) × 5 min",
+      "environment": "VM candidate b15afc18 · curated aggregate",
+      "result": "40/s; 0 dropped each; Not supplied",
+      "verdict": "pass",
+      "incident": false,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
+      "id": "Candidate · Diagnostic A · ingestion off / retention off",
+      "phase": "P9",
+      "suite": "2 execution(s) × 10 min",
+      "environment": "VM candidate b15afc18 · curated aggregate",
+      "result": "120/s; 0 dropped each; Search p95 37–38 ms (reported diagnostic range)",
+      "verdict": "pass",
+      "incident": false,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
+      "id": "Candidate · Diagnostic B · ingestion on / retention off",
+      "phase": "P9",
+      "suite": "2 execution(s) × 10 min",
+      "environment": "VM candidate b15afc18 · curated aggregate",
+      "result": "120/s; 0 dropped each; Search p95 37–38 ms (reported diagnostic range)",
+      "verdict": "pass",
+      "incident": false,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
+      "id": "Candidate · Diagnostic C · ingestion on / retention on",
+      "phase": "P9",
+      "suite": "3 execution(s) × 10 min",
+      "environment": "VM candidate b15afc18 · curated aggregate",
+      "result": "120/s; 0 dropped each; Search p95 37–38 ms (reported diagnostic range)",
+      "verdict": "pass",
+      "incident": false,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
+      "id": "Candidate · Normal operation · 120/s endurance",
+      "phase": "P9",
+      "suite": "1 execution(s) × 2 h",
+      "environment": "VM candidate b15afc18 · curated aggregate",
+      "result": "120/s; 6403 dropped each; Trending p95 1,500 ms",
+      "verdict": "fail",
+      "incident": true,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
+      "id": "Candidate · Normal operation · 90/s short confirmations",
+      "phase": "P9",
+      "suite": "3 execution(s) × 10 min",
+      "environment": "VM candidate b15afc18 · curated aggregate",
+      "result": "90/s; 0 dropped each; Search p95 34–35 ms",
+      "verdict": "pass",
+      "incident": false,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
+      "id": "Candidate · 90/s endurance · clean execution",
+      "phase": "P9",
+      "suite": "1 execution(s) × 2 h",
+      "environment": "VM candidate b15afc18 · curated aggregate",
+      "result": "90/s; 0 dropped each; Not supplied",
+      "verdict": "pass",
+      "incident": false,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
+      "id": "Candidate · 90/s endurance · 610-drop execution",
+      "phase": "P9",
+      "suite": "1 execution(s) × 2 h",
+      "environment": "VM candidate b15afc18 · curated aggregate",
+      "result": "90/s; 610 dropped each; Not supplied",
+      "verdict": "inconclusive",
+      "incident": false,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
+      "id": "Candidate · 90/s endurance · 91-drop execution",
+      "phase": "P9",
+      "suite": "1 execution(s) × 2 h",
+      "environment": "VM candidate b15afc18 · curated aggregate",
+      "result": "90/s; 91 dropped each; Not supplied",
+      "verdict": "inconclusive",
+      "incident": false,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
+      "id": "p9-mixed-15m-b",
+      "phase": "P9",
+      "suite": "15-minute mixed browsing + holds + refunds",
+      "environment": "local isolated",
+      "result": "Browsing/holds pass; refund HTTP fail; post-retry reconciliation shown separately",
+      "verdict": "fail",
+      "incident": true,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
+      "id": "P9 post-retry reconciliation",
+      "phase": "P9",
+      "suite": "follow-up verification, not a fresh mixed run",
+      "environment": "local isolated",
+      "result": "8/8 cancelled; original mixed failure retained",
+      "verdict": "pass (post-retry only)",
+      "incident": false,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
+      "id": "p9-refund-repro",
+      "phase": "P9",
+      "suite": "separate refund reproduction",
+      "environment": "local isolated",
+      "result": "4/8 cancelled; not the successful follow-up",
+      "verdict": "fail",
+      "incident": true,
+      "source": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+    },
+    {
       "id": "p1-local-telemetry",
       "phase": "P1",
       "suite": "telemetry pipeline",
@@ -1756,6 +2246,16 @@
   "meta": {
     "sources": [
       {
+        "name": "Latest VM candidate rerun",
+        "status": "curated",
+        "path": "loadtest/reports/2026-12-15-analytics-rerun-and-mixed.md"
+      },
+      {
+        "name": "Latest P9 mixed run",
+        "status": "local",
+        "path": "loadtest/results/p9-mixed-15m-b"
+      },
+      {
         "name": "P4 hold runs",
         "status": "local",
         "path": "loadtest/results/p4-*"
@@ -1796,7 +2296,8 @@
       "P6 is a component benchmark, not admin HTTP or scheduler latency.",
       "P3 is real Stripe test mode, not a Stripe benchmark and not a real Connect transfer.",
       "The P1 VM run is evidence pass / performance fail; it is not a capacity result.",
-      "Production capacity has not been run."
+      "VM results do not establish production capacity; the separate production baseline is linked as its own evidence.",
+      "VM 90/s endurance remains provisional (1/3 zero-drop). P10 clean mixed checks pass; earlier P10 dropped-iteration runs and historical P9 refund failure remain visible."
     ]
   }
 }

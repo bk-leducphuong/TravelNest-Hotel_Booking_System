@@ -1,0 +1,15 @@
+\begin{tikzpicture}[x=1cm,y=1cm,>=Latex,
+box/.style={draw,rounded corners=2pt,fill=black!3,align=center,text width=3.7cm,minimum height=1.05cm,font=\fontsize{10}{12}\selectfont},
+link/.style={->,thick},lab/.style={font=\fontsize{7.5}{9}\selectfont,fill=white,inner sep=2pt}]
+\node[box] (u) at (0,3) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{users}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{users}}}};
+\node[box] (h) at (9,3) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{hotels}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{hotels}}}};
+\node[box] (hu) at (4.5,1) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{hotel\_users}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{hotel\_users}}}};
+\node[box] (r) at (0,-1.5) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{roles}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{roles}}}};
+\node[box] (rp) at (4.5,-1.5) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{role\_permissions}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{role\_permissions}}}};
+\node[box] (p) at (9,-1.5) {\Bi{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{permissions}}}{{\diagrammono\fontsize{9}{11}\selectfont\shortstack{permissions}}}};
+\draw[link] (hu) -- node[lab,midway,above,inner sep=1pt]{FK} (u);
+\draw[link] (hu) -- node[lab,midway,above,inner sep=1pt]{FK} (h);
+\draw[link] (hu) -- node[lab,midway,above,inner sep=1pt]{FK} (r);
+\draw[link] (rp) -- node[lab,midway,above,inner sep=1pt]{FK} (r);
+\draw[link] (rp) -- node[lab,midway,above,inner sep=1pt]{FK} (p);
+\end{tikzpicture}

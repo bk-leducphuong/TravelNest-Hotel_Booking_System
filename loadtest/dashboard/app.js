@@ -120,15 +120,83 @@ function renderHero() {
     "Lab only",
     `Updated ${esc(program.updated ?? "n/a")}`,
     `${data.runs.length} run entries`,
-    "P0–P8",
-    "Production not run",
+    "P0–P10",
+    "90/s provisional",
+    "P10 clean mixed pass",
   ]
     .map((item) => `<span class="hero-chip">${esc(item)}</span>`)
     .join("");
   $("#overview-meta").textContent = `${data.runs.length} run entries · ${data.program.checklist.length} evidence checklist entries · limitations remain`;
   $("#footer-note").textContent =
-    `Generated ${new Date(data.generatedAt).toLocaleString("en-GB")} from local run artifacts and curated P2/P1 VM report data. ` +
-    "Raw runs are gitignored. Production capacity has not been run.";
+    `Generated ${new Date(data.generatedAt).toLocaleString("en-GB")} from local run artifacts and curated VM reports. ` +
+    "Raw runs are gitignored. VM rates do not establish production capacity.";
+}
+
+function renderLatestHighlights() {
+  const highlights = state.data.program.highlights ?? [];
+  $('#latest-highlights').innerHTML = highlights.map((item) => `
+    <article class="panel ${item.view === 'correctness' ? 'panel-red' : 'panel-amber'}">
+      <h3>${esc(item.title)}</h3><p>${esc(item.text)}</p>
+      <a href="#${esc(item.view)}">${esc(item.linkText)}</a>
+    </article>`).join('');
+}
+
+function renderLatestEvidence() {
+  const latest = state.data.latest;
+  if (!latest) return;
+  const { vm, mixed } = latest;
+  const post = latest.postFix;
+  if (post) {
+    $('#post-fix-title').textContent = 'Fresh candidate: cancellation and clean mixed workload pass';
+    $('#post-fix-summary').textContent = post.conclusion;
+    $('#post-fix-candidate').textContent = `${post.candidate} ${post.environment}`;
+    $('#post-fix-context').textContent = `${post.hostContext} Source: ${post.sourceStatus === 'local' ? 'local artifacts' : 'curated snapshot; raw artifacts absent'}.`;
+    $('#post-fix-report').href = reportHref(post.sourceReport);
+    const refundRow = (label, row) => `<tr><td>${esc(label)}</td><td>${badge(row.requestVerdict)} HTTP / ${badge(row.verificationOk ? 'pass' : 'fail')} verification</td><td>${esc(row.cancelledBookings)}/${esc(row.expectedBookings)} cancelled; ${esc(row.refunds)} refunds; ${esc(row.providerEffects)} provider effects; ${esc(row.checks)} checks, ${esc(row.failedChecks)} failed; ${esc(row.dropped)} drops.</td></tr>`;
+    $('#post-fix-stages tbody').innerHTML = `
+      <tr><td>Mixed parent</td><td>${badge(post.parentOk === false ? 'fail' : post.parentOk === true ? 'pass' : 'unknown')}</td><td>${post.parentOk === true ? 'All three children exited 0; browsing met zero-drop and all latency thresholds.' : 'One or more children did not pass; business checks do not override the parent verdict.'}</td></tr>
+      ${refundRow('Standalone eight-way cancellation', post.standalone)}
+      ${refundRow('Mixed eight-way cancellation', post.refund)}
+      <tr><td>Mixed hold expiry</td><td>${badge(post.hold.verdict)}</td><td>${esc(post.hold.released)}/${esc(post.hold.created)} released; ${esc(post.hold.unresolved)} unresolved; ${esc(post.hold.drainSeconds)} s drain.</td></tr>
+      <tr><td>Mixed browsing · 15 min</td><td>${badge(post.browsing.verdict)}</td><td>${esc(post.browsing.rate)}/${esc(post.browsing.offeredRate)} requests/s; ${esc(post.browsing.dropped)} drops; ${esc(post.browsing.failureRate * 100)}% request failures; ${esc(post.browsing.checkRate * 100)}% checks. Latency thresholds: ${post.browsing.latencyThresholdsPass ? 'all pass' : 'not all pass'}.</td></tr>`;
+    $('#post-fix-history tbody').innerHTML = (post.previousRuns ?? []).map((row) => `<tr><td>${esc(row.parentId)}</td><td>${badge(row.parentOk ? 'pass' : 'fail')}</td><td>${badge(row.browsingVerdict)}; ${esc(row.dropped)} drops; search p95 ${esc(row.searchP95Ms)} ms</td><td>Refund ${esc(row.refundVerdict)}; hold expiry ${esc(row.holdVerdict)}</td></tr>`).join('');
+    $('#post-fix-latencies').textContent = post.browsing.endpoints.map((item) => `${item.name} p95 ${item.p95Ms} ms`).join(' · ');
+  }
+
+  const preciseLatency = (value) => value == null ? 'not supplied' : `${esc(value)} ms`;
+  $('#latest-vm-caveat').textContent = vm.caveat;
+  $('#latest-vm-environment').textContent = `${vm.environment} Source revision ${vm.sourceRevision}. ${vm.image}`;
+  $('#latest-vm-provenance').textContent = `${vm.sourceNote} Batch prefix: ${vm.batchPrefix}*. ${vm.baseline}`;
+  $('#latest-vm-diagnostics').textContent = vm.diagnosticsNote;
+  $('#latest-vm-health').textContent = vm.healthNote;
+  $('#latest-vm-table tbody').innerHTML = vm.rows.map((row) => `<tr>
+    <td>${esc(row.label)}</td><td class="num">${fmtRate(row.rate)}</td>
+    <td>${esc(row.executions)} × ${esc(row.duration)}</td><td>${badge(row.verdict)}</td>
+    <td class="num">${fmtInt(row.dropped)}</td><td>${esc(row.latency)}</td><td>${esc(row.note)}</td>
+  </tr>`).join('');
+  $('#latest-vm-report').href = reportHref(latest.sourceReport);
+  $('#latest-mixed-title').textContent = `Historical ${mixed.parentId} · ${mixed.duration} local mixed run`;
+  $('#latest-mixed-badges').innerHTML = [
+    badge(mixed.parentOk === false ? 'parent fail' : mixed.parentOk === true ? 'parent pass' : 'parent unknown'),
+    badge(`refund HTTP: ${mixed.refund.requestVerdict}`),
+    badge(mixed.followUp.ok ? 'post-retry reconciliation pass' : 'post-retry reconciliation fail'),
+  ].join('');
+  $('#latest-mixed-metrics').innerHTML = [
+    metric('Mixed search p95', preciseLatency(mixed.browsing.p95Ms), `${fmtRate(mixed.browsing.rate)}; ${mixed.browsing.dropped} dropped`),
+    metric('Control search p95', preciseLatency(mixed.control.p95Ms), `${mixed.duration}; ${mixed.control.dropped} dropped`),
+    metric('Hold expiry', `${mixed.hold.released}/${mixed.hold.created}`, `drain ${fmtSeconds(mixed.hold.drainSeconds)}; ${mixed.hold.unresolved} unresolved`),
+    metric('Original cancellation errors', `${mixed.refund.failedRequests}/${mixed.refund.attemptedCancellations}`, 'HTTP 500; original refund run failed'),
+  ].join('');
+  $('#latest-mixed-stages tbody').innerHTML = `
+    <tr><td>Original mixed execution</td><td>${badge('fail')}</td><td>${esc(mixed.refund.failureReason)} Browsing and holds passed.</td></tr>
+    <tr><td>Stored original refund verdict</td><td>${badge(mixed.refund.recordedCorrectnessVerdict)}</td><td>The original verdict file remains failed; the later verification artifact is shown separately.</td></tr>
+    <tr><td>Follow-up after separate retry</td><td>${badge(mixed.followUp.ok ? 'pass · post-retry only' : 'fail')}</td><td>${esc(mixed.followUp.cancelledBookings)}/${esc(mixed.followUp.expectedBookings)} cancelled; ${esc(mixed.followUp.refunds)} refunds; ${esc(mixed.followUp.providerEffects)} matching provider effects; ${esc(mixed.followUp.checks)} checks, ${esc(mixed.followUp.failedChecks)} failed. ${esc(mixed.followUp.note)}</td></tr>
+    <tr><td>Separate ${esc(mixed.standalone.runId)}</td><td>${badge(mixed.standalone.requestVerdict)}</td><td>${esc(mixed.standalone.cancelledBookings)}/${esc(mixed.standalone.expectedBookings)} cancelled; ${esc(mixed.standalone.refunds)} refunds; ${esc(mixed.standalone.failedChecks)} verification check failed. ${esc(mixed.standalone.note)}</td></tr>`;
+  $('#latest-mixed-limitations').textContent = `${mixed.environment} ${mixed.limitations} Source: ${mixed.sourceStatus === 'local' ? 'local artifacts' : 'curated snapshot; raw local artifacts absent'}.`;
+  $('#latest-mixed-fix').textContent = mixed.fixStatus;
+  $('#latest-mixed-report').href = reportHref(latest.sourceReport);
+  $('#latest-incident-text').textContent = `${mixed.refund.failureReason} ${mixed.followUp.note} ${mixed.fixStatus}`;
+  $('#latest-incident-report').href = reportHref(latest.sourceReport);
 }
 
 function renderFacts() {
@@ -207,7 +275,7 @@ function renderChecklist() {
 
 function renderCapacity() {
   const { capacity } = state.data;
-  $("#capacity-meta").textContent = `${capacity.points.length} tested points · ${capacity.configs.length} shapes · curated P2 report`;
+  $("#capacity-meta").textContent = `${state.data.latest?.vm.rows.length ?? 0} latest candidate groups · ${capacity.points.length} historical P2 points`;
 
   const axisTicks = [0, 40, 80, 120, 160, 200, 220];
   $("#capacity-lanes").innerHTML = capacity.configs
@@ -877,7 +945,7 @@ function renderCorrectness() {
   const standalone = mixed.standaloneRefund;
   $("#refund-box").innerHTML = refund
     ? `<p><strong>${esc(refund.summary?.cancelledBookings ?? "?")}/${esc(refund.summary?.expectedBookings ?? "?")}</strong> bookings cancelled; <strong>${esc(refund.summary?.refunds ?? "?")}</strong> refunds; <strong>${esc(refund.summary?.providerEffects ?? "?")}</strong> provider effects; <strong>${esc(refund.failedChecks)}</strong> failed checks.</p>
-       <p class="muted">Standalone post-fix check: ${standalone ? `${standalone.summary?.cancelledBookings}/${standalone.summary?.expectedBookings} cancelled, ${standalone.summary?.refunds} refunds, ${standalone.ok ? "verified" : "failed"}` : "not found"}.</p>`
+       <p class="muted">Historical P7 standalone check (earlier retry fix): ${standalone ? `${standalone.summary?.cancelledBookings}/${standalone.summary?.expectedBookings} cancelled, ${standalone.summary?.refunds} refunds, ${standalone.ok ? "verified" : "failed"}` : "not found"}.</p>`
     : '<p class="muted">No refund verification artifact found.</p>';
 
   const stripe = correctness.stripe;
@@ -917,6 +985,7 @@ function renderReportLinks() {
 }
 
 function renderOverview() {
+  renderLatestHighlights();
   renderFacts();
   renderClaims();
   renderRuns();
@@ -1014,6 +1083,7 @@ async function load() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     state.data = await response.json();
     renderHero();
+    renderLatestEvidence();
     renderReportLinks();
     setupEvents();
     const view = location.hash.replace("#", "") || "overview";

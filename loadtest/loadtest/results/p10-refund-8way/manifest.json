@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "runId": "p10-refund-8way",
+  "status": "completed",
+  "createdAt": "2026-12-15T16:26:50.972Z",
+  "startedAt": "2026-12-15T16:26:50.972Z",
+  "finishedAt": "2026-12-15T16:27:03.626Z",
+  "exitCode": 0,
+  "note": null,
+  "commit": {
+    "sha": "6f14947073eb90e53c71a28607736946530a4ed7",
+    "branch": "master",
+    "dirty": true
+  },
+  "suite": "refund",
+  "profile": "refund",
+  "variant": null,
+  "provider": {
+    "mode": "simulator",
+    "simulatorVersion": null
+  },
+  "target": {
+    "name": "local",
+    "baseUrl": "http://localhost:3210",
+    "keycloakUrl": "http://localhost:8080",
+    "productionSecrets": false,
+    "network": {
+      "hosts": {},
+      "resolve": null
+    }
+  },
+  "workload": {
+    "dataset": "fixed",
+    "datasetId": "ba3f4eedaca4",
+    "mix": {
+      "search-hotels": 30,
+      "hotel-detail": 25,
+      "hotel-rooms": 20,
+      "room-availability": 20,
+      "trending-destinations": 5
+    },
+    "mixVersion": 1,
+    "cities": [
+      "Hanoi"
+    ],
+    "windows": [
+      {
+        "checkIn": "2026-12-22",
+        "checkOut": "2026-12-24"
+      }
+    ],
+    "hotelLimit": 20,
+    "cachePolicy": "unknown"
+  },
+  "load": {
+    "vus": 12,
+    "rate": null,
+    "timeUnit": "1s",
+    "duration": "10m",
+    "holdDuration": null,
+    "preAllocatedVUs": null,
+    "maxVUs": null
+  },
+  "payment": {
+    "enabled": false,
+    "testModeOnly": true
+  },
+  "k6": {
+    "image": "grafana/k6:2.4.0"
+  },
+  "generator": {
+    "name": "local",
+    "cpuset": null,
+    "runtime": null,
+    "location": null,
+    "serverType": null,
+    "cpu": null,
+    "memory": null,
+    "note": null
+  },
+  "deployment": {
+    "verified": false,
+    "replicas": null,
+    "resources": null,
+    "revision": null,
+    "image": null,
+    "revisionSource": null,
+    "deploymentRevision": null,
+    "podImages": null,
+    "rolloutReady": null,
+    "worker": null,
+    "observedAt": null,
+    "note": "not observed by this run; do not read checked-in manifests as observed deployment state"
+  },
+  "artifacts": {
+    "resultDir": "/home/leducphuong/Personal/TravelNest-Hotel_Booking_System/loadtest/loadtest/results/p10-refund-8way",
+    "summary": "summary.json",
+    "console": "console.log",
+    "verification": "verification.json",
+    "environment": null,
+    "verdict": "verdict.json",
+    "telemetry": null,
+    "analysis": "analysis.json",
+    "trafficSpread": null,
+    "faults": null,
+    "phases": "phases.json"
+  },
+  "secrets": {
+    "productionFallback": false,
+    "bypassToken": false,
+    "authToken": true,
+    "stripeKey": false
+  },
+  "refund": {
+    "fixtureRunId": "p10-fin1",
+    "bookings": 8
+  },
+  "verification": {
+    "required": true
+  }
+}

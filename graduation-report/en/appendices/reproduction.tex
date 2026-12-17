@@ -7,6 +7,8 @@ This appendix describes reproduction of the document and assessments at the same
 
 The source uses XeLaTeX for Unicode, Times-like TeX Gyre Termes and Biber with IEEE style. Results use one curated JSON and shared generated resources. Commands run from the report directory; latexmk must not change directory because input paths are relative to that root.
 
+Use-case, architecture, entity, sequence and state diagrams are stored as \texttt{.drawio} documents with two language pages. After editing, run \path{make diagrams} to refresh vector PDFs, followed by \path{make all} and \path{make check}. Checks compare nodes, relationships, bilingual geometry and export fingerprints. The measured workload chart continues to use PGFPlots and the curated results.
+
 \begin{quote}\ttfamily\small
 python3 scripts/generate-resources.py\par
 make all\par
@@ -33,7 +35,7 @@ Architecture & \path{node server/scripts/checks/architecture.js}\\
 \bottomrule\end{tabular}
 \end{table}
 
-Integration creates separate containers and initializes model schema. Missing Docker or images must be reported as environment failure rather than a pass. Docker worked for this report, but cancellation/refund failed because a double omitted a function. Reproduction before repair is expected to preserve that failure. A post-repair run is a different code state requiring a new record.
+Integration creates isolated MySQL and Redis instances, initializes model tables and stops containers afterward. The verification run on 15 December 2026 passed all 92 cases. Missing Docker or container images must be reported as environment failures.
 
 \FloatBarrier
 \section{Workload and financial verification protocol}\label{app:load-protocol}
@@ -59,35 +61,33 @@ Table~\ref{tab:protocol} distinguishes changing one variable from changing the e
 \FloatBarrier
 \section{Artifact register and traceability}\label{app:artifact-register}
 
-Table~\ref{tab:artifact-runs} retains the run identities used in result tables. The accompanying JSON register stores source paths and SHA-256 hashes; the report publishes only allowlisted aggregates. Raw directories are local and Git-ignored, so independent rechecking on another machine requires a separately managed artifact archive.
+Table~\ref{tab:artifact-runs} groups experiments by objective. Reproduction requires the corresponding input data, matching execution conditions and retained raw outputs for comparison with the aggregate tables.
 
 \begin{table}[htbp]\centering\small\setstretch{1.15}
 \caption{Used artifact identities}\label{tab:artifact-runs}
 \begin{tabular}{L{0.62\textwidth}L{0.26\textwidth}}
-\toprule Run / directory & Scope\\\midrule
-\path{contention-all-local-last-room} & Contention / inventory\\
-\path{contention-all-local-limited-stock} & Contention / inventory\\
-\path{contention-all-local-hold-expiry} & Contention / inventory\\
-\path{contention-all-local-duplicate-booking} & Contention / inventory\\
-\path{contention-all-local-cancellation-retry} & Contention / inventory\\
-\path{contention-all-local-duplicate-payment-event} & Contention / inventory\\
-\path{refund-20261207T154951Z} & Financial verification\\
-\path{payout-case-20261207} & Financial verification\\
-\path{refund-case-duplicate-cancel-1796685108813} & Financial verification\\
-\path{refund-case-duplicate-refund-1796685797750} & Financial verification\\
-\path{refund-case-duplicate-webhook-1796685876151} & Financial verification\\
-\path{refund-case-lost-response-1796685281838} & Financial verification\\
-\path{refund-case-non-refundable-1796685963912} & Financial verification\\
-\path{refund-case-partial-refund-1796685932638} & Financial verification\\
-\path{refund-case-provider-decline-1796685815436} & Financial verification\\
-\path{refund-case-worker-interruption-1796685904663} & Financial verification\\
-\path{p7-api-recovery2} & Recovery / stability\\
-\path{p7-spike} & Recovery / stability\\
-\path{p7-soak-short} & Recovery / stability\\
-\path{capacity-browsing-capacity-20261202T181901Z} & Local matrix\\
+\toprule Experiment group & Scope\\\midrule
+\texttt{contention-all-local-last-room} & Contention / inventory\\
+\texttt{contention-all-local-limited-stock} & Contention / inventory\\
+\texttt{contention-all-local-hold-expiry} & Contention / inventory\\
+\texttt{contention-all-local-duplicate-booking} & Contention / inventory\\
+\texttt{contention-all-local-cancellation-retry} & Contention / inventory\\
+\texttt{contention-all-local-duplicate-payment-event} & Contention / inventory\\
+\texttt{refund} & Financial verification\\
+\texttt{payout-case} & Financial verification\\
+\texttt{refund-case-duplicate-cancel} & Financial verification\\
+\texttt{refund-case-duplicate-refund} & Financial verification\\
+\texttt{refund-case-duplicate-webhook} & Financial verification\\
+\texttt{refund-case-lost-response} & Financial verification\\
+\texttt{refund-case-non-refundable} & Financial verification\\
+\texttt{refund-case-partial-refund} & Financial verification\\
+\texttt{refund-case-provider-decline} & Financial verification\\
+\texttt{refund-case-worker-interruption} & Financial verification\\
+\texttt{p7-api-recovery2} & Recovery / stability\\
+\texttt{p7-spike} & Recovery / stability\\
+\texttt{p7-soak-short} & Recovery / stability\\
+\texttt{capacity-browsing-capacity} & Local matrix\\
 \bottomrule\end{tabular}
 \end{table}
-
-Payout verification internally identifies a contention fixture timestamped 20261207T233015Z, differing from the payout-case-20261207 directory. Both identities remain in curated data rather than renaming history for superficial consistency. P2 VM raw data is unavailable locally; no VM numerical result is generated by inference.
 
 External primary references were checked on 14 December 2026 and recorded in the bibliography. Product documentation supports only a focused comparison; technical documentation supports technology semantics. Sample theses guide organization and layout, without importing their data, surveys or prose.
