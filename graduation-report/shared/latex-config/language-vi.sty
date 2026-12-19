@@ -1,5 +1,13 @@
 \usepackage[english,vietnamese]{babel}
 \Vietnamesetrue
+% Localize access information while retaining original reference titles.
+\DefineBibliographyStrings{english}{url={[Trực tuyến]. Địa chỉ}}
+\DeclareFieldFormat{url}{\mkbibbrackets{Trực tuyến}\adddot\space Địa chỉ\addcolon\space\url{#1}}
+\renewbibmacro*{url+urldate}{%
+  \printfield{url}%
+  \iffieldundef{urlyear}{}{%
+    \setunit{\addspace}%
+    \printtext[parens]{Truy cập ngày \printfield{urlday}/\printfield{urlmonth}/\printfield{urlyear}}}}
 
 \addto\captionsvietnamese{%
 \renewcommand{\contentsname}{MỤC LỤC}%

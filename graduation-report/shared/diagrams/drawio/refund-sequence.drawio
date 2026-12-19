@@ -11,7 +11,7 @@
         <mxCell id="p1" value="MySQL" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
           <mxGeometry x="280" y="40" width="150" height="989.0" as="geometry" />
         </mxCell>
-        <mxCell id="p2" value="Worker" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
+        <mxCell id="p2" value="Tiến trình nền" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
           <mxGeometry x="520" y="40" width="150" height="989.0" as="geometry" />
         </mxCell>
         <mxCell id="p3" value="Nhà cung cấp" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=54;fontFamily=TeX Gyre Termes;fontSize=20;fontColor=#111111;strokeColor=#333333;fillColor=#f5f5f5;" vertex="1" parent="1">
@@ -20,7 +20,7 @@
         <mxCell id="m0" value="Ghi hủy + nghĩa vụ +&lt;br&gt;outbox" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.150686;entryX=0.5;entryY=0.150686;labelWidth=230;" edge="1" parent="1" source="p0" target="p1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="m1" value="Nhận xử lý có khóa thuê" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.251768;entryX=0.5;entryY=0.251768;labelWidth=230;" edge="1" parent="1" source="p2" target="p1">
+        <mxCell id="m1" value="Nhận quyền xử lý có thời hạn" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.251768;entryX=0.5;entryY=0.251768;labelWidth=230;" edge="1" parent="1" source="p2" target="p1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="m2" value="Hoàn tiền với khóa ổn&lt;br&gt;định" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.352849;entryX=0.5;entryY=0.352849;labelWidth=230;" edge="1" parent="1" source="p2" target="p3">
@@ -32,7 +32,7 @@
         <mxCell id="m4" value="Giữ nghĩa vụ; hẹn thử&lt;br&gt;lại" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.555108;entryX=0.5;entryY=0.555108;labelWidth=230;" edge="1" parent="1" source="p2" target="p1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="m5" value="Tìm cùng hiệu ứng nhà&lt;br&gt;cung cấp" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.656189;entryX=0.5;entryY=0.656189;labelWidth=230;" edge="1" parent="1" source="p2" target="p3">
+        <mxCell id="m5" value="Tìm khoản hoàn tiền tại&lt;br&gt;nhà cung cấp" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.656189;entryX=0.5;entryY=0.656189;labelWidth=230;" edge="1" parent="1" source="p2" target="p3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="m6" value="Định danh và trạng thái" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.757366;entryX=0.5;entryY=0.757366;labelWidth=230;" edge="1" parent="1" source="p3" target="p2">

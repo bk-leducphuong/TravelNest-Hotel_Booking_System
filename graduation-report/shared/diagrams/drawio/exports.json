@@ -4,7 +4,7 @@
   "source_sha256": {
     "auth-sequence.drawio": "95a0e43ed03e834db0c68d38cb7a49250206f15fae7bfc78e67608abbd25af68",
     "booking-states.drawio": "482471556097501f929c7b1df04fa32f8283d1cdaf4b9aa11f19e97b276847d9",
-    "context.drawio": "aee2c09e153369711e87f0b93c03dacb79400400969586f8c0067cfa33386f16",
+    "context.drawio": "001f8c00fc75d62ca2b559554342cd739cbd93101ebb3503b8872b85cd45bed3",
     "core-models.drawio": "8755cfb0af4e8ae3716fabb39b2cf14a7939a9da1d2313fe50abdc571bdf23f9",
     "erd-booking.drawio": "653499787160467bfcd912a786380e557d1c113a706d53c2e66d757648d15f57",
     "erd-catalog.drawio": "21421fd22c3f79b16aa1b9c5807d4daa15d4e46fc3a949b30eb65bcfe887b4cc",
@@ -12,22 +12,22 @@
     "erd-identity.drawio": "cd5cb4dbbe03fbbde60aafeb8c58cb4bd4c8749a7e963edae36e47df214e3728",
     "erd-payout.drawio": "f33508064b9715f7a3c244e7a2be2edc3cfc795ad6aec4eb64abbde0c3404da7",
     "erd-support.drawio": "b00acf327954fe43bc0fba4a1eb7e11bcdc1b9d21a96a664396b593623160ce1",
-    "experiment-pipeline.drawio": "b95400c8ed9e702b3a4c96aad65bc29d0afb16a640910322fec28e554a13fb44",
-    "frontend-layers.drawio": "2ce1e83a966bd0d0c4d8f7c6ec9f1995bfbd76e58095920f4569cd3f78eab60d",
-    "hold-sequence.drawio": "2be57baf552ce18e360b18f087cc379b68f06aac5a505ee29c34d0106b214f02",
-    "hold-states.drawio": "bcebbd4ef95ac3eed8ee6c5b07df267ce271f6b5a796867ce37064177eac43c9",
-    "media-flow.drawio": "46522743cc6abc665b7370ace0a911d95c9abe5616e0833e0fc25d3fbae30689",
-    "modules.drawio": "fdcc0c9e409d821bb70bf75f9b7c5637fc99090d76852d57d4d5bb178ac65ca3",
-    "notification-flow.drawio": "9c8f7ef50465fc3ce3f5196acabe197c0ed02b28edf8516b998ba0f2b9333543",
-    "operations.drawio": "b0cf334f099f61c80c414ffc55b90b4a2e4e2c35ec123ff694318be598a4caf7",
-    "payout-sequence.drawio": "b0cd07e2a82d830160a33f1503bbe73e07a4b29ed0014dad1ab4035c24fce9e7",
-    "promotion-sequence.drawio": "8f8e1579fdfadb05b3cea7bad308613156cca3c81ba724259c1bcc8a1b196b2d",
-    "refund-sequence.drawio": "08800caed323756adc62342205f24a00875cb5b23d80a18183c89faa1d5a9455",
+    "experiment-pipeline.drawio": "a3cfe3d2db029d9a2a3301cca4f76f89ca2471a627d1887c6151af80fb1e4627",
+    "frontend-layers.drawio": "dcdb9ceda4f06547e411262f198636fe03e08d56273ecde7bc53e8e6994ebf93",
+    "hold-sequence.drawio": "8d393a74efd3e688b2d0c1b30a0368470e3068c5e2efe3554f77c1f491651067",
+    "hold-states.drawio": "7f59401729a3d9d06fdb20c2fb137612ac735e0670ba0960c7ef29195540703c",
+    "media-flow.drawio": "49fa9a152c56a2386735bf6e1cf89d82638a454c255bc9bf9108f153aa1f3d2f",
+    "modules.drawio": "0ba836989a1cfee985a752eb2a3bd01a62101db2bdc9a54d798c3075d1c4816f",
+    "notification-flow.drawio": "96fccf002e66d8a4379ecb509c56c5c80885332a58d5fd8849cabd8a0a8485b4",
+    "operations.drawio": "36ff8fef3692886335c98e2b11f1537a1534e0dcbbc38f4da414df0484a4a220",
+    "payout-sequence.drawio": "2ae55d5e55d9970425409278bfb547be272560612eb72a561be003c61e5c36c5",
+    "promotion-sequence.drawio": "7233c87a8b788ef892eb1573f000be4450a4e8c1fa1b999199cabce90bed1627",
+    "refund-sequence.drawio": "2b92ae421b6767da90b84cbd2373ffe8764f873e1ab1fd025b8bfb5266e7cab4",
     "refund-states.drawio": "f424de1eb43a0aa973d4e21d8ebcc0f3f0ddb8c547878444769d908d33bb9128",
-    "usecase-activity.drawio": "e1d8a392a9831745be8adb431ef0b8b0fd6ac9d09d2fe83571dc0f653054571b",
+    "usecase-activity.drawio": "bafa0787cda1496f01179ab49c5b14cbddd620cf555a6266fcda8de5d42c857b",
     "usecase-booking.drawio": "c0af58e78f8b89a4a9cb38036c30b019ed1e0c8b699419ec7a317c32be8ba62c",
-    "usecase-inventory.drawio": "0a649488cc4e60d410e296c88a7847db9c4ac15df254a64623d852069ab21269",
-    "usecase-overall.drawio": "cc361a92486e202b9d79a480c546d2284a7205b6c306c2fc4aa4e6b057c80ecb",
+    "usecase-inventory.drawio": "2670789ff060f5be4a250d229dd18b045142015a2f99b0f678c0f13253e7d239",
+    "usecase-overall.drawio": "d2337eb5918a7f2b3a3d1ec9d584817444dd7d368f4fefd22c1fd321acad481a",
     "usecase-payout.drawio": "442e6aa15e75a097c6fa40b84da90de3f1f5ec1b51dfec99858f3d250ac236c4",
     "usecase-platform.drawio": "9d857c3328c66d3533f246d580230c0b9c216736a494d4ab745b1d8545eb29ae",
     "usecase-refund.drawio": "fa826fabf9289187acbeeb52a6c02560210c3bb2e943bfd5125584448a64e12e"
@@ -49,7 +49,7 @@
       "diagram": "context",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/context.pdf",
-      "sha256": "0f8b7405a03635d4b709c023f670b9827e5c776f10fd43a5b55a98ae1d0231d0"
+      "sha256": "69b51eac10be193845a02d572b745d8a99f7a5fad4702e666f76e39b3dc8ce03"
     },
     {
       "diagram": "core-models",
@@ -97,67 +97,67 @@
       "diagram": "experiment-pipeline",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/experiment-pipeline.pdf",
-      "sha256": "2359841776adc0f83fb0fc083a01d7372868f9ac69d932158ec3a4b60951c820"
+      "sha256": "72b54ace1a82ac9c797a7bf29ee78b76d2d6ce7e0d140c6ec4c14a938d14c4a1"
     },
     {
       "diagram": "frontend-layers",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/frontend-layers.pdf",
-      "sha256": "901e45a73b38ab59164b0d613663ac44fc2a11b56677e2f30ccaff8c7287eba2"
+      "sha256": "229a3ed3e9292990d233b9fada81de3199e24346dd236ea940a30b051c14a682"
     },
     {
       "diagram": "hold-sequence",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/hold-sequence.pdf",
-      "sha256": "53de2028a19b91b234af2b39f934ae7f2c909d95b0e44b91dd52691c7bfb4514"
+      "sha256": "16cb780c64ab657fd13956535bfac9ca46a67ac973d5f63745d78a2e5302e718"
     },
     {
       "diagram": "hold-states",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/hold-states.pdf",
-      "sha256": "884a77cb782a60d363653963b84c112479d25c2856b8842f283adb7b6b3303fe"
+      "sha256": "29913d1d13ae123abb17d8a94214c91002be282691d668e7caa949f6327175a2"
     },
     {
       "diagram": "media-flow",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/media-flow.pdf",
-      "sha256": "e86df9a6a30a9aeb7523522ee6b7c5fa0b9a4029db629a175f16e8124bb24066"
+      "sha256": "c075171e4fe39c8d1d401447accc43771fac21562ef00540629b08a003a1fc50"
     },
     {
       "diagram": "modules",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/modules.pdf",
-      "sha256": "a6194db4ae1d05166fb45ecb94c3d99ba2fbd6014af72fbf78afa2ec359a573f"
+      "sha256": "4e70f42e340396bd242cbd92df1e05617314a8782232051b0bb7824cbef04692"
     },
     {
       "diagram": "notification-flow",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/notification-flow.pdf",
-      "sha256": "f5c8196838d1330da6ad77cd4bd95dc3ea1b664b1355fc5d8a2f52c6e573928f"
+      "sha256": "6314c94b32167e982bd7514050c398a48be8185560dba30be4344bb810a1ff71"
     },
     {
       "diagram": "operations",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/operations.pdf",
-      "sha256": "75953bc6771805593ed2d0c804d58bfe13851a782293b912211e6f22d19ca312"
+      "sha256": "83ec4a23f4619095ec0e2002fee1cc43717917027f8550f2c397c98ec175a1eb"
     },
     {
       "diagram": "payout-sequence",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/payout-sequence.pdf",
-      "sha256": "951c64163947e3b9555547b530a1f09d05bc5972a54de7cb0bff7238ab6a1347"
+      "sha256": "ac20df798c915d63207c9e031dd9a1695b505369461f8c77dc154ba9c8feb0d5"
     },
     {
       "diagram": "promotion-sequence",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/promotion-sequence.pdf",
-      "sha256": "2b109aa73fc4dca2ca543dba121e53b98c18b63cb03b3cf3255e91d424486c1f"
+      "sha256": "5fdd44c6cd605803fdebd26fb4d06d9d0ce4ab1258c59fa0240987fc9c8f3fb3"
     },
     {
       "diagram": "refund-sequence",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/refund-sequence.pdf",
-      "sha256": "ecc19b7ed87c49e07c5d2f710f327278f77f328cf03f2272a9800e7142c5ada2"
+      "sha256": "ca770784290627057b57504149a25ee7d8131364ae48ec7c075bc17c9e6b4c47"
     },
     {
       "diagram": "refund-states",
@@ -169,7 +169,7 @@
       "diagram": "usecase-activity",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/usecase-activity.pdf",
-      "sha256": "f7cb85a388a84e12885cffebdf40d725fa1d3e267e0d5d38f5acf5e6252380b0"
+      "sha256": "0ad8bb74b6b8a9dd23daa0ef48a81b4d41c2c941c1c33c7f628206155780f634"
     },
     {
       "diagram": "usecase-booking",
@@ -181,13 +181,13 @@
       "diagram": "usecase-inventory",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/usecase-inventory.pdf",
-      "sha256": "c874ec68bd5f35eb1baa2cdea5e52df3c54acfe28f14598389772e2da33d9211"
+      "sha256": "fa1c9d2f589b8fbd49151dd6c56afb8158285a2155c1d3a5911baf6328ea2643"
     },
     {
       "diagram": "usecase-overall",
       "language": "vi",
       "path": "shared/diagrams/exports/vi/usecase-overall.pdf",
-      "sha256": "f3434987b14ecd35a76bb9f19b6f1977787b4285ef7ccdacfefd023d9b82ade7"
+      "sha256": "59653e0093c2e38025d073cdeb411eeeb90c02ca20a88157207c508e2048608a"
     },
     {
       "diagram": "usecase-payout",
@@ -381,5 +381,9 @@
       "path": "shared/diagrams/exports/en/usecase-refund.pdf",
       "sha256": "d7b1b6cb6d0a2821a369c95fb71ac270b68adb5f3bf4bb1e2a0099282ae6aa2e"
     }
-  ]
+  ],
+  "editorial_review": {
+    "date": "2026-12-19",
+    "scope": "Vietnamese labels only; topology, bilingual geometry and English page content preserved. Existing exports retained for XML-identical language pages; changed Vietnamese pages exported natively."
+  }
 }

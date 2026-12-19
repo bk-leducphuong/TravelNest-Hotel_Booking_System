@@ -6,25 +6,25 @@ Phụ lục liệt kê các trường được chọn trực tiếp từ mô hì
 \section{hotel\_user}\label{dict:hotel_user}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của hotel\_user}\label{tab:dict-hotel_user}
+\captionof{table}{Các trường dữ liệu tiêu biểu của hotel\_user}\label{tab:dict-hotel_user}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
-\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
+\path{hotel_id} & \texttt{UUID} & Mã định danh khách sạn\\
 \path{user_id} & \texttt{UUID} & Người dùng liên quan\\
 \path{role_id} & \texttt{UUID} & Vai trò của thành viên\\
-\path{is_primary_owner} & \texttt{BOOLEAN} & Cờ chủ cơ sở chính\\
+\path{is_primary_owner} & \texttt{BOOLEAN} & Đánh dấu chủ cơ sở chính\\
 \bottomrule\end{tabular}\end{minipage}\par\medskip
 
 \FloatBarrier\par\medskip\noindent\begin{minipage}{\textwidth}
 \section{room}\label{dict:room}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của room}\label{tab:dict-room}
+\captionof{table}{Các trường dữ liệu tiêu biểu của room}\label{tab:dict-room}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
-\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
+\path{hotel_id} & \texttt{UUID} & Mã định danh khách sạn\\
 \path{room_name} & \texttt{STRING(255)} & Tên hiển thị của loại phòng\\
-\path{quantity} & \texttt{INTEGER} & Số lượng loại phòng\\
+\path{quantity} & \texttt{INTEGER} & Số lượng phòng thuộc loại phòng này\\
 \path{max_guests} & \texttt{INTEGER} & Số khách tối đa cho một phòng\\
 \path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
 \bottomrule\end{tabular}\end{minipage}\par\medskip
@@ -33,14 +33,14 @@ Phụ lục liệt kê các trường được chọn trực tiếp từ mô hì
 \section{room\_inventory}\label{dict:room_inventory}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của room\_inventory}\label{tab:dict-room_inventory}
+\captionof{table}{Các trường dữ liệu tiêu biểu của room\_inventory}\label{tab:dict-room_inventory}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
 \path{room_id} & \texttt{UUID} & Loại phòng liên quan\\
-\path{date} & \texttt{DATEONLY} & Ngày tồn phòng\\
-\path{total_rooms} & \texttt{INTEGER} & Tổng phân bổ theo ngày\\
-\path{booked_rooms} & \texttt{INTEGER} & Số lượng đã đặt\\
-\path{held_rooms} & \texttt{INTEGER} & Số lượng đang giữ\\
+\path{date} & \texttt{DATEONLY} & Ngày áp dụng số lượng phòng\\
+\path{total_rooms} & \texttt{INTEGER} & Tổng số phòng được phân bổ để bán trong ngày\\
+\path{booked_rooms} & \texttt{INTEGER} & Số phòng đã đặt\\
+\path{held_rooms} & \texttt{INTEGER} & Số phòng đang giữ\\
 \path{price_per_night} & \texttt{DECIMAL(10,2)} & Giá một phòng một đêm\\
 \path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
 \path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
@@ -50,43 +50,43 @@ Phụ lục liệt kê các trường được chọn trực tiếp từ mô hì
 \section{hold}\label{dict:hold}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của hold}\label{tab:dict-hold}
+\captionof{table}{Các trường dữ liệu tiêu biểu của hold}\label{tab:dict-hold}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
 \path{user_id} & \texttt{UUID} & Người dùng liên quan\\
-\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
+\path{hotel_id} & \texttt{UUID} & Mã định danh khách sạn\\
 \path{check_in_date} & \texttt{DATEONLY} & Ngày nhận phòng, bắt đầu kỳ lưu trú\\
-\path{check_out_date} & \texttt{DATEONLY} & Ngày trả phòng, không tính một đêm lưu trú\\
+\path{check_out_date} & \texttt{DATEONLY} & Ngày trả phòng (không thuộc các đêm lưu trú được tính tiền)\\
 \path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
 \path{expires_at} & \texttt{DATE} & Thời điểm hết hạn\\
-\path{pricing_fingerprint} & \texttt{STRING(64)} & Dấu băm nhận diện phiên bản báo giá được chấp nhận\\
+\path{pricing_fingerprint} & \texttt{STRING(64)} & Giá trị băm nhận diện báo giá đã chấp nhận\\
 \bottomrule\end{tabular}\end{minipage}\par\medskip
 
 \FloatBarrier\par\medskip\noindent\begin{minipage}{\textwidth}
 \section{hold\_room}\label{dict:hold_room}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của hold\_room}\label{tab:dict-hold_room}
+\captionof{table}{Các trường dữ liệu tiêu biểu của hold\_room}\label{tab:dict-hold_room}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
-\path{hold_id} & \texttt{UUID} & Liên kết giữ phòng\\
+\path{hold_id} & \texttt{UUID} & Mã định danh bản ghi giữ phòng liên quan\\
 \path{room_id} & \texttt{UUID} & Loại phòng liên quan\\
-\path{quantity} & \texttt{INTEGER} & Số lượng loại phòng\\
+\path{quantity} & \texttt{INTEGER} & Số phòng đang giữ thuộc loại phòng này\\
 \bottomrule\end{tabular}\end{minipage}\par\medskip
 
 \FloatBarrier\par\medskip\noindent\begin{minipage}{\textwidth}
 \section{booking}\label{dict:booking}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của booking}\label{tab:dict-booking}
+\captionof{table}{Các trường dữ liệu tiêu biểu của booking}\label{tab:dict-booking}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
-\path{buyer_id} & \texttt{UUID} & Người mua booking\\
-\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
-\path{hold_id} & \texttt{UUID} & Liên kết giữ phòng\\
-\path{booking_code} & \texttt{STRING(100)} & Mã tra cứu booking\\
+\path{buyer_id} & \texttt{UUID} & Mã định danh khách đặt phòng\\
+\path{hotel_id} & \texttt{UUID} & Mã định danh khách sạn\\
+\path{hold_id} & \texttt{UUID} & Mã định danh bản ghi giữ phòng liên quan\\
+\path{booking_code} & \texttt{STRING(100)} & Mã tra cứu đơn đặt phòng\\
 \path{check_in_date} & \texttt{DATEONLY} & Ngày nhận phòng, bắt đầu kỳ lưu trú\\
-\path{check_out_date} & \texttt{DATEONLY} & Ngày trả phòng, không tính một đêm lưu trú\\
+\path{check_out_date} & \texttt{DATEONLY} & Ngày trả phòng (không thuộc các đêm lưu trú được tính tiền)\\
 \path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
 \path{total_price} & \texttt{DECIMAL(10,2)} & Tổng tiền sau điều chỉnh theo điều khoản đã chấp nhận\\
 \path{cancellation_policy_snapshot} & \texttt{JSON} & Điều khoản hủy theo phiên bản\\
@@ -97,13 +97,13 @@ Phụ lục liệt kê các trường được chọn trực tiếp từ mô hì
 \section{booking\_room}\label{dict:booking_room}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của booking\_room}\label{tab:dict-booking_room}
+\captionof{table}{Các trường dữ liệu tiêu biểu của booking\_room}\label{tab:dict-booking_room}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
-\path{booking_id} & \texttt{UUID} & Liên kết booking\\
+\path{booking_id} & \texttt{UUID} & Mã định danh đơn đặt phòng liên quan\\
 \path{room_id} & \texttt{UUID} & Loại phòng liên quan\\
-\path{quantity} & \texttt{INTEGER} & Số lượng loại phòng\\
-\path{nightly_price_snapshot} & \texttt{JSON} & Giá từng đêm được chụp khi đặt phòng\\
+\path{quantity} & \texttt{INTEGER} & Số phòng được đặt thuộc loại phòng này\\
+\path{nightly_price_snapshot} & \texttt{JSON} & Giá từng đêm được lưu tại thời điểm đặt phòng\\
 \path{subtotal} & \texttt{DECIMAL(10,2)} & Thành tiền trước điều chỉnh và giảm giá\\
 \path{total_price} & \texttt{DECIMAL(10,2)} & Tổng tiền sau điều chỉnh theo điều khoản đã chấp nhận\\
 \bottomrule\end{tabular}\end{minipage}\par\medskip
@@ -112,13 +112,13 @@ Phụ lục liệt kê các trường được chọn trực tiếp từ mô hì
 \section{transaction}\label{dict:transaction}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của transaction}\label{tab:dict-transaction}
+\captionof{table}{Các trường dữ liệu tiêu biểu của transaction}\label{tab:dict-transaction}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
-\path{booking_id} & \texttt{UUID} & Liên kết booking\\
-\path{buyer_id} & \texttt{UUID} & Người mua booking\\
-\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
-\path{amount} & \texttt{DECIMAL(10,2)} & Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi\\
+\path{booking_id} & \texttt{UUID} & Mã định danh đơn đặt phòng liên quan\\
+\path{buyer_id} & \texttt{UUID} & Mã định danh khách đặt phòng\\
+\path{hotel_id} & \texttt{UUID} & Mã định danh khách sạn\\
+\path{amount} & \texttt{DECIMAL(10,2)} & Số tiền giao dịch, theo loại tiền tệ ghi trong bản ghi\\
 \path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
 \path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
 \path{stripe_payment_intent_id} & \texttt{STRING(255)} & Định danh yêu cầu thanh toán tại Stripe\\
@@ -129,17 +129,17 @@ Phụ lục liệt kê các trường được chọn trực tiếp từ mô hì
 \section{refund}\label{dict:refund}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của refund}\label{tab:dict-refund}
+\captionof{table}{Các trường dữ liệu tiêu biểu của refund}\label{tab:dict-refund}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
 \path{transaction_id} & \texttt{UUID} & Giao dịch gốc liên quan đến nghiệp vụ\\
-\path{amount} & \texttt{DECIMAL(10,2)} & Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi\\
+\path{amount} & \texttt{DECIMAL(10,2)} & Số tiền hoàn trả, theo loại tiền tệ ghi trong bản ghi\\
 \path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
 \path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
 \path{workflow_state} & \texttt{STRING(32)} & Tiến độ thực thi nội bộ\\
-\path{attempt_count} & \texttt{INTEGER} & Số lần nhận xử lý\\
-\path{lease_until} & \texttt{DATE} & Hạn quyền nhận xử lý\\
-\path{provider_refund_id} & \texttt{STRING(255)} & Định danh hoàn ở nhà cung cấp\\
+\path{attempt_count} & \texttt{INTEGER} & Số lần tác vụ được tiếp nhận để xử lý\\
+\path{lease_until} & \texttt{DATE} & Thời điểm hết hạn quyền xử lý\\
+\path{provider_refund_id} & \texttt{STRING(255)} & Mã định danh giao dịch hoàn tiền tại nhà cung cấp\\
 \path{idempotency_key} & \texttt{STRING(255)} & Định danh chống lặp\\
 \bottomrule\end{tabular}\end{minipage}\par\medskip
 
@@ -147,10 +147,10 @@ Phụ lục liệt kê các trường được chọn trực tiếp từ mô hì
 \section{webhook\_event\_log}\label{dict:webhook_event_log}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của webhook\_event\_log}\label{tab:dict-webhook_event_log}
+\captionof{table}{Các trường dữ liệu tiêu biểu của webhook\_event\_log}\label{tab:dict-webhook_event_log}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
-\path{event_id} & \texttt{STRING(255)} & Định danh sự kiện nhà cung cấp dùng chống xử lý lặp\\
+\path{event_id} & \texttt{STRING(255)} & Định danh sự kiện nhà cung cấp dùng để nhận diện sự kiện trùng lặp\\
 \path{event_type} & \texttt{STRING(100)} & Loại sự kiện quyết định bộ xử lý\\
 \path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
 \path{processed_at} & \texttt{DATE} & Thời điểm hoàn tất xử lý sự kiện\\
@@ -160,13 +160,13 @@ Phụ lục liệt kê các trường được chọn trực tiếp từ mô hì
 \section{ledger\_entry}\label{dict:ledger_entry}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của ledger\_entry}\label{tab:dict-ledger_entry}
+\captionof{table}{Các trường dữ liệu tiêu biểu của ledger\_entry}\label{tab:dict-ledger_entry}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
-\path{ledger_account_id} & \texttt{UUID} & Tài khoản sổ cái nhận dòng ghi Nợ hoặc Có\\
+\path{ledger_account_id} & \texttt{UUID} & Mã định danh tài khoản sổ cái được ghi Nợ hoặc Có\\
 \path{entry_group_key} & \texttt{STRING(255)} & Khóa nhóm bút toán\\
-\path{direction} & \texttt{ENUM} & Hướng nợ hoặc có\\
-\path{amount} & \texttt{DECIMAL(10,2)} & Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi\\
+\path{direction} & \texttt{ENUM} & Loại bút toán: ghi Nợ hoặc ghi Có\\
+\path{amount} & \texttt{DECIMAL(10,2)} & Số tiền của bút toán, theo loại tiền tệ ghi trong bản ghi\\
 \path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
 \path{idempotency_key} & \texttt{STRING(255)} & Định danh chống lặp\\
 \bottomrule\end{tabular}\end{minipage}\par\medskip
@@ -175,28 +175,28 @@ Phụ lục liệt kê các trường được chọn trực tiếp từ mô hì
 \section{payout}\label{dict:payout}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của payout}\label{tab:dict-payout}
+\captionof{table}{Các trường dữ liệu tiêu biểu của payout}\label{tab:dict-payout}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
-\path{hotel_id} & \texttt{UUID} & Ngữ cảnh khách sạn\\
+\path{hotel_id} & \texttt{UUID} & Mã định danh khách sạn\\
 \path{owner_id} & \texttt{UUID} & Chủ cơ sở được nhận chi trả\\
 \path{connected_payment_account_id} & \texttt{UUID} & Tài khoản kết nối nhận chuyển tiền\\
-\path{amount} & \texttt{DECIMAL(10,2)} & Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi\\
+\path{amount} & \texttt{DECIMAL(10,2)} & Số tiền chi trả, theo loại tiền tệ ghi trong bản ghi\\
 \path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
 \path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
-\path{provider_transfer_id} & \texttt{STRING(255)} & Chuyển sang tài khoản kết nối\\
-\path{provider_payout_id} & \texttt{STRING(255)} & Định danh payout nhà cung cấp\\
+\path{provider_transfer_id} & \texttt{STRING(255)} & Mã định danh giao dịch chuyển tiền đến tài khoản kết nối\\
+\path{provider_payout_id} & \texttt{STRING(255)} & Mã định danh giao dịch chi trả đến tài khoản ngân hàng tại nhà cung cấp\\
 \bottomrule\end{tabular}\end{minipage}\par\medskip
 
 \FloatBarrier\par\medskip\noindent\begin{minipage}{\textwidth}
 \section{payout\_item}\label{dict:payout_item}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của payout\_item}\label{tab:dict-payout_item}
+\captionof{table}{Các trường dữ liệu tiêu biểu của payout\_item}\label{tab:dict-payout_item}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
-\path{payout_id} & \texttt{UUID} & Khoản chi trả chứa dòng phân bổ\\
-\path{booking_id} & \texttt{UUID} & Liên kết booking\\
+\path{payout_id} & \texttt{UUID} & Mã định danh khoản chi trả chứa mục phân bổ\\
+\path{booking_id} & \texttt{UUID} & Mã định danh đơn đặt phòng liên quan\\
 \path{transaction_id} & \texttt{UUID} & Giao dịch gốc liên quan đến nghiệp vụ\\
 \path{currency} & \texttt{STRING(3)} & Tiền tệ của bản ghi\\
 \bottomrule\end{tabular}\end{minipage}\par\medskip
@@ -205,16 +205,16 @@ Phụ lục liệt kê các trường được chọn trực tiếp từ mô hì
 \section{notification\_delivery}\label{dict:notification_delivery}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của notification\_delivery}\label{tab:dict-notification_delivery}
+\captionof{table}{Các trường dữ liệu tiêu biểu của notification\_delivery}\label{tab:dict-notification_delivery}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
 \path{notification_id} & \texttt{UUID} & Thông báo gốc cần chuyển đến người nhận\\
-\path{channel} & \texttt{ENUM} & Kênh chuyển phát như email hoặc trong ứng dụng\\
-\path{template_key} & \texttt{STRING(100)} & Mã mẫu nội dung dùng để kết xuất thông báo\\
+\path{channel} & \texttt{ENUM} & Kênh gửi thông báo, chẳng hạn email hoặc thông báo trong ứng dụng\\
+\path{template_key} & \texttt{STRING(100)} & Mã mẫu nội dung dùng để tạo nội dung thông báo\\
 \path{template_version} & \texttt{INTEGER} & Phiên bản mẫu nội dung tại thời điểm tạo\\
 \path{locale} & \texttt{STRING(5)} & Ngôn ngữ được chọn để kết xuất nội dung\\
 \path{status} & \texttt{ENUM} & Trạng thái vòng đời\\
-\path{attempt_count} & \texttt{INTEGER} & Số lần nhận xử lý\\
+\path{attempt_count} & \texttt{INTEGER} & Số lần tác vụ được tiếp nhận để xử lý\\
 \path{available_at} & \texttt{DATE} & Thời điểm sớm nhất được nhận xử lý hoặc thử lại\\
 \bottomrule\end{tabular}\end{minipage}\par\medskip
 
@@ -222,7 +222,7 @@ Phụ lục liệt kê các trường được chọn trực tiếp từ mô hì
 \section{message}\label{dict:message}
 
 \centering\small\setstretch{1.15}\captionsetup{hypcap=false}
-\captionof{table}{Trường chọn lọc của message}\label{tab:dict-message}
+\captionof{table}{Các trường dữ liệu tiêu biểu của message}\label{tab:dict-message}
 \begin{tabular}{L{.35\textwidth}L{.20\textwidth}L{.33\textwidth}}
 \toprule Trường & Kiểu & Ý nghĩa\\\midrule
 \path{conversation_id} & \texttt{UUID} & Hội thoại chứa tin nhắn\\

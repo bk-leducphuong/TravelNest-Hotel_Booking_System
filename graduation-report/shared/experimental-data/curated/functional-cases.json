@@ -9,7 +9,7 @@
       "en": "10 requests for the final room"
     },
     "expected": {
-      "vi": "Chỉ một hold được chấp nhận",
+      "vi": "Chỉ một yêu cầu giữ phòng được chấp nhận",
       "en": "Exactly one hold accepted"
     },
     "technique": {
@@ -41,7 +41,7 @@
     "title": "releasing a hold twice decrements held inventory exactly once",
     "status": "passed",
     "input": {
-      "vi": "Giải phóng cùng hold hai lần",
+      "vi": "Giải phóng cùng bản ghi giữ phòng hai lần",
       "en": "Release the same hold twice"
     },
     "expected": {
@@ -59,11 +59,11 @@
     "title": "requires every requested night (missing night rejects the offer)",
     "status": "passed",
     "input": {
-      "vi": "Thiếu tồn phòng một đêm",
+      "vi": "Thiếu bản ghi số lượng phòng một đêm",
       "en": "One stay date has no inventory"
     },
     "expected": {
-      "vi": "Loại đề nghị thiếu đêm",
+      "vi": "Loại lựa chọn phòng không khả dụng trong toàn bộ kỳ lưu trú",
       "en": "Incomplete stay excluded"
     },
     "technique": {
@@ -81,7 +81,7 @@
       "en": "One closed or sold-out night"
     },
     "expected": {
-      "vi": "Không trả đề nghị khả dụng",
+      "vi": "Không trả lựa chọn phòng khả dụng",
       "en": "Offer unavailable"
     },
     "technique": {
@@ -153,11 +153,11 @@
       "en": "Cancellation outbox write failure"
     },
     "expected": {
-      "vi": "Hoàn tác quyết định, tồn phòng và hoàn tiền",
+      "vi": "Hoàn tác quyết định, số lượng phòng và hoàn tiền",
       "en": "Decision, inventory and refund roll back"
     },
     "technique": {
-      "vi": "Tiêm lỗi",
+      "vi": "Chủ động gây lỗi",
       "en": "Fault injection"
     }
   },
@@ -175,7 +175,7 @@
       "en": "Recovery without duplicate postings"
     },
     "technique": {
-      "vi": "Tiêm lỗi / phục hồi",
+      "vi": "Chủ động gây lỗi / phục hồi",
       "en": "Fault / recovery"
     }
   },
@@ -189,7 +189,7 @@
       "en": "Change commission after payment"
     },
     "expected": {
-      "vi": "Đảo đúng phí gốc",
+      "vi": "Ghi nhận bút toán đảo phần phí dựa trên phí của giao dịch gốc",
       "en": "Original commission reversed"
     },
     "technique": {
@@ -229,7 +229,7 @@
       "en": "Recovery under the same operation identity"
     },
     "technique": {
-      "vi": "Tiêm lỗi",
+      "vi": "Chủ động gây lỗi",
       "en": "Fault injection"
     }
   },
@@ -261,7 +261,7 @@
       "en": "Replay failed and completed webhooks"
     },
     "expected": {
-      "vi": "Nhận lại ca lỗi; bỏ qua ca đã xong",
+      "vi": "Tiếp nhận lại sự kiện thất bại; không xử lý lại sự kiện đã hoàn tất",
       "en": "Failed event reclaimed; completed event suppressed"
     },
     "technique": {
@@ -279,7 +279,7 @@
       "en": "Payment succeeds after cancellation"
     },
     "expected": {
-      "vi": "Booking giữ trạng thái đã hủy",
+      "vi": "Đơn đặt phòng giữ trạng thái đã hủy",
       "en": "Booking remains cancelled"
     },
     "technique": {
@@ -293,7 +293,7 @@
     "title": "claims duplicate worker deliveries once",
     "status": "passed",
     "input": {
-      "vi": "Giao cùng việc cho worker nhiều lần",
+      "vi": "Giao cùng tác vụ cho tiến trình nền nhiều lần",
       "en": "Duplicate worker deliveries"
     },
     "expected": {
@@ -329,11 +329,11 @@
     "title": "only selects the requested hotel and excludes bookings with an open refund",
     "status": "passed",
     "input": {
-      "vi": "Hai khách sạn và một nghĩa vụ hoàn mở",
+      "vi": "Hai khách sạn và một nghĩa vụ hoàn tiền chưa hoàn tất",
       "en": "Two hotels and an open refund"
     },
     "expected": {
-      "vi": "Chỉ chọn booking hợp lệ đúng khách sạn",
+      "vi": "Chỉ chọn đơn đặt phòng hợp lệ đúng khách sạn",
       "en": "Only eligible in-scope booking selected"
     },
     "technique": {
@@ -351,7 +351,7 @@
       "en": "Generate the same settlement twice"
     },
     "expected": {
-      "vi": "Một payout và một dòng phân bổ",
+      "vi": "Một khoản chi trả và một mục phân bổ",
       "en": "One payout and one allocation"
     },
     "technique": {

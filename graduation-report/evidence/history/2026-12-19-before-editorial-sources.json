@@ -1,0 +1,755 @@
+{
+  "inspected_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+  "inspection_date": "2026-12-15",
+  "initial_worktree_status": [
+    "?? loadtest/loadtest/"
+  ],
+  "method": "Retained unchanged source hashes; explicitly reviewed upstream refund-locking and mock revisions; reran backend unit and isolated integration suites. Historical and frontend runs retain original dates.",
+  "sources": [
+    {
+      "group": "repo-architecture",
+      "path": "server/app.js",
+      "sha256": "6f4ded27d6bcd00ba4398eb95983309b8e6eb49c6350211bdd8b4878cee78f20"
+    },
+    {
+      "group": "repo-architecture",
+      "path": "server/workers/index.js",
+      "sha256": "66c6622f8ae9dbdd9e3b648fd15576ca91595505144561d04bb06af352ad6728"
+    },
+    {
+      "group": "repo-architecture",
+      "path": "client/package.json",
+      "sha256": "0855637afa2fc361a612e0aeebe9be1b4c68b1e177016bf1a1a2189c38bfce0a"
+    },
+    {
+      "group": "repo-architecture",
+      "path": "admin-client/nuxt.config.ts",
+      "sha256": "63f7223f6384ce4a66e9c2501169d5041a1caf130956eb5aeb5d3c95fab3ec23"
+    },
+    {
+      "group": "repo-architecture",
+      "path": "superadmin-client/package.json",
+      "sha256": "6981170d79a88e434e8da995f540d102a7d028d94fa32835664bded8c93070f6"
+    },
+    {
+      "group": "repo-holds",
+      "path": "server/modules/booking/services/hold.service.js",
+      "sha256": "01b70c4e0e0b7bb65e9659fe83e52fa305afa025b564ccc7cc792e823515fb37"
+    },
+    {
+      "group": "repo-holds",
+      "path": "server/modules/inventory/services/holdRooms.js",
+      "sha256": "4cfc2c3dd81e4885fb87df348649eedeace3aefaed66fdbffc85c0a88204998a"
+    },
+    {
+      "group": "repo-holds",
+      "path": "server/modules/inventory/repositories/room_inventory/held.js",
+      "sha256": "72c8edb1b7a1578e94e3321b6a91ac0fa42d1561cd3b50dc9707a84e9730adf3"
+    },
+    {
+      "group": "repo-holds",
+      "path": "server/modules/inventory/repositories/room_inventory/dates.js",
+      "sha256": "bd551a9bef597ccfeae1ba2a04411ea45d9f64be14507dfe6d121d066be8c1ee"
+    },
+    {
+      "group": "repo-checkout",
+      "path": "server/modules/booking/services/createBookingFromHold.js",
+      "sha256": "b867c1aba0d9a5f12b7b2eddff7725f2b84978246bc2966a21c7876ea95ab0ba"
+    },
+    {
+      "group": "repo-checkout",
+      "path": "server/modules/booking/guest.routes.js",
+      "sha256": "57127e90c9bc4b30ee9613b3ec969bba7f0f6a03f782405bede54f67ea61e033"
+    },
+    {
+      "group": "repo-checkout",
+      "path": "server/modules/booking/hold.routes.js",
+      "sha256": "6652e052300545b8841cb85151a5c58a9a5c4631f6948462b246462aadd1c818"
+    },
+    {
+      "group": "repo-search",
+      "path": "server/modules/search/services/search-pipeline.js",
+      "sha256": "9367754ffa88bdc3aa5de06fa6ffe0dcf77caade62285a1edd1d1d6f70d42619"
+    },
+    {
+      "group": "repo-auth",
+      "path": "server/platform/auth/auth.middleware.js",
+      "sha256": "8b2fe99aace01276c4768d6ee492edb93418064ca563520a64ace98e3cc0a745"
+    },
+    {
+      "group": "repo-auth",
+      "path": "server/modules/payout/admin.routes.js",
+      "sha256": "9bc15b317397e8775ee73e2701a407ab9786cbc60a3e0ca197d402fc3e66dd41"
+    },
+    {
+      "group": "repo-contention-tests",
+      "path": "server/__tests__/integration/hold-inventory-contention.test.js",
+      "sha256": "9f22f660ac627433cb50e4b3db93ad8823e9bfd59f5d237118c177ed0a4b532b"
+    },
+    {
+      "group": "repo-finance-tests",
+      "path": "server/__tests__/unit/modules/payment/services/refund-worker.test.js",
+      "sha256": "a5af1325878377bdbd86435635f8f2acb032510a1b06d2db2552e48faefe7ae0"
+    },
+    {
+      "group": "repo-finance-tests",
+      "path": "server/modules/payout/services/payout-transfer.service.js",
+      "sha256": "edc64e2eaeb08ad6c733832507fcef18454ec0ac8bbaf039ca07331968fdd9cc"
+    },
+    {
+      "group": "repo-finance-tests",
+      "path": "server/modules/payout/models/payout_item.model.js",
+      "sha256": "a4a034e779b24a231b7a273da42f7e2c02386c178ef62debf03ebf39888d3805"
+    },
+    {
+      "group": "repo-deployment",
+      "path": "deploy/k8s/environments/prod/applicationset.yaml",
+      "sha256": "b41d173ebd346063b9318f953bb09f6a03ecce9f55e01742448f7697acd61d73"
+    },
+    {
+      "group": "repo-booking-rules",
+      "path": "server/modules/booking/rules/booking-status.js",
+      "sha256": "b9880d90da976db056f5fc16f436a2f276bfec1b586c2beedddb4fb648f9f94b"
+    },
+    {
+      "group": "repo-booking-rules",
+      "path": "server/modules/booking/rules/cancellation-policy.js",
+      "sha256": "3c1fb10fcb353d697456a8ce45562c9c429e4c07342851a72355cf08a6a253bb"
+    },
+    {
+      "group": "repo-booking-rules",
+      "path": "server/modules/booking/services/cancellationQuote.js",
+      "sha256": "28c691b4856ed6dd52d68e072ea19eab02a3770a42d1edd0f7f66983d4d6b14f"
+    },
+    {
+      "group": "repo-booking-rules",
+      "path": "server/modules/booking/services/cancelBooking.js",
+      "sha256": "8ae06a7c1d60029688f9f9c774c1cb4d9e82112b9c3c5822ecf35b17a4ffb931",
+      "reviewed_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-refund",
+      "path": "server/modules/payment/services/refund-obligations.js",
+      "sha256": "6cd8492bfce36fb3224366b6119ecc40f4874f65444d80796f3e6bf8790012e0",
+      "reviewed_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-refund",
+      "path": "server/modules/payment/services/processRefundAttempt.js",
+      "sha256": "421c5433eb5e07d984abbb284b2fb3fe73e17564432446c6a686e75238cdf2b5"
+    },
+    {
+      "group": "repo-refund",
+      "path": "server/modules/payment/services/reconcileRefund.js",
+      "sha256": "697739d2fa3a735efd41847017c3266c02c5bd8e51bd19e8c25e3f3fedb495e3",
+      "reviewed_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-ledger",
+      "path": "server/modules/payment/services/ledger.service.js",
+      "sha256": "3cc4c6eb016e29c4abf999c673fd3923b3f57e14c5ffbb9fa17974880195fd20"
+    },
+    {
+      "group": "repo-ledger",
+      "path": "server/modules/payment/repositories/ledger.repository.js",
+      "sha256": "3cc3e6938d8b53070606f29d5bb798123527415c9076fc53bdbeee4398340432"
+    },
+    {
+      "group": "repo-ledger",
+      "path": "server/modules/payout/services/payout.service.js",
+      "sha256": "1691f29737fc036c6e71b372735cfe9ec013e2f4bcac63541d4f90066327741b"
+    },
+    {
+      "group": "repo-ledger",
+      "path": "server/shared/payment.js",
+      "sha256": "d0fd4a334d85f415a826cd0536592a58492132223f49b401e162d1acdd7afe08"
+    },
+    {
+      "group": "repo-webhooks",
+      "path": "server/modules/payment/stripeWebhook.controller.js",
+      "sha256": "ac236846f89740d53859a3bca2665e2762695b374e40728cde65591c3819814a"
+    },
+    {
+      "group": "repo-webhooks",
+      "path": "server/modules/payment/repositories/webhook_event_log.repository.js",
+      "sha256": "3b3cb684add7e075741dde32c86284cd0bfc1d008712a4cb456d0bb4ebdde3a5"
+    },
+    {
+      "group": "repo-ranking",
+      "path": "server/modules/search/rules/ranking.js",
+      "sha256": "c309bfa0f1bd10d250677fe0f371c4da8fa315c63b3db7efc929cedac832f2fa"
+    },
+    {
+      "group": "repo-ranking",
+      "path": "server/modules/search/repositories/queries/room-offers.query.js",
+      "sha256": "02101646748de25b4e602ce74af38dd9250341dbecb215823b7807129909a1a7"
+    },
+    {
+      "group": "repo-admin-inventory",
+      "path": "server/modules/inventory/services/updateRoomInventory.js",
+      "sha256": "a6200330261a121d8658f173f95d3d798d8f70b91844c72db67a561ab75e9371"
+    },
+    {
+      "group": "repo-admin-inventory",
+      "path": "server/modules/inventory/repositories/inventory-admin.repository.js",
+      "sha256": "3108917e3c992945db91ac2e57b1e6cbd4e4c1548774365d55a6aa7de92a00fc"
+    },
+    {
+      "group": "repo-async",
+      "path": "server/modules/notification/services/processInboundEvents.js",
+      "sha256": "568972928ed7c3169c0dc4efc9898acb0a687666b8d1140196c149f2d1e8b3bc"
+    },
+    {
+      "group": "repo-async",
+      "path": "server/workers/index.js",
+      "sha256": "66c6622f8ae9dbdd9e3b648fd15576ca91595505144561d04bb06af352ad6728"
+    },
+    {
+      "group": "repo-async",
+      "path": "server/modules/analytics/index.js",
+      "sha256": "e60febe63d1253619557220c17988e1d57ba91e0910771f26b98458139f5890f"
+    },
+    {
+      "group": "repo-async",
+      "path": "server/modules/media/index.js",
+      "sha256": "25664c35cfad7918e87ae82bac0a7d0393583d61241ad381ca55539c86a0acc5"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/analytics/models/analytics_hotel_view_event.model.js",
+      "sha256": "31deea019b7cd0a4da64b88c18039f78cb4e1235bd3f034ccc4eee9a05041b69"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/analytics/models/analytics_search_log.model.js",
+      "sha256": "51905b12d591fcaa7c14bda3a0421764ad2043d2c690d07e4e4385732c79d06c"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/booking/models/booking.model.js",
+      "sha256": "6e627e757d362ced8850b26ae9461e6b769a486cc9453275cb4d5c94fa6b0b1d"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/booking/models/booking_room.model.js",
+      "sha256": "fbd2114ac6df2e133e4c57f75409743e19c521185ed671382d0eb5a6f487a469"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/booking/models/hold.model.js",
+      "sha256": "f9a2dc217fe06ec5cc505965c8c611cd1f925edd9149fa4a8f96e2b7124b6e3a"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/booking/models/hold_room.model.js",
+      "sha256": "ef2e41e843ab3a57213c4eb3511101110510584ca6a8dd27c19c69135b3bd403"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/amenity.model.js",
+      "sha256": "63149bf119ec34bf659bbb8c349e1608db398a1c1f6fa44cd605669c987ade37"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/city.model.js",
+      "sha256": "1ec8ed420563c3941089422d9fc409ea2f33a92104fa2c63056cb6a571f95f47"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/country.model.js",
+      "sha256": "78a1a7b2325a9ab7749000f50445e7efc452495256dafbaac2a719bf18873904"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/destination.model.js",
+      "sha256": "b334ae8140739099aa6e19018a8bc2af6e1834ad75c2a1eb337e53e7285553f5"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/hotel.model.js",
+      "sha256": "74331c653453783aeda6d9a1f1f034fa5436d7bdf7a58614794849a4e9a4b236"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/hotel_amenity.model.js",
+      "sha256": "9364629c6a537f7d22352b88c088b424e74285d7bdb9b6ce28df5b528f545113"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/hotel_cancellation_rule.model.js",
+      "sha256": "5bbc268d8666cd0ce4d095b812bac7fc55ad0f3cfc83057c9c8182de3c02cc4a"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/hotel_policy.model.js",
+      "sha256": "e0865b2752db84b1790796319574a83ab75fd4d30fc824e21abbd242679843d1"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/hotel_search_snapshot.model.js",
+      "sha256": "3700e42b81d60f61636fcd3dd4225411b05cfc576c1c45108332d5d07df3f5c7"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/image.model.js",
+      "sha256": "4548f8616b351310cc059b85ee5499c2f461d363bfda0a14a89ac3721d7063dd"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/image_variant.model.js",
+      "sha256": "c8e1b0fe2e1ce8cceb9f676bba64cbdbd2b0f7d3117bf38177ce11f5c46dddb7"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/nearby_place.model.js",
+      "sha256": "117f8bb8e11ec9ec4539ec68fad4dcfbe6fc6e50aed0375d2d7fd616d2788af4"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/room.model.js",
+      "sha256": "c41a5896e05a9870240f8a79ff921f76ba1c9f7c52cac9ab6cba672813980cb0"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/catalog/models/room_amenity.model.js",
+      "sha256": "9bc44dadc45e5cb75583da4cebd0c28f0ecdeb4745efa19b773b8de8629c05b2"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/identity/models/auth_account.model.js",
+      "sha256": "973cb91ef04edd5ff20e559154835ca609fc6c1a8e6785c679de0271c4ce8adc"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/identity/models/hotel_user.model.js",
+      "sha256": "2d5415253825f32163d9c2ea93269375273e23678ced9904804bcb8a61580678"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/identity/models/permission.model.js",
+      "sha256": "1351f9a00e83680ecbda624436f5c16ce9789768d9e386c6acfe6a32c84b7897"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/identity/models/role.model.js",
+      "sha256": "d91c52cb445463906397730d0fa95f8362f8c031fce0b42bb25952444e8163f6"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/identity/models/role_permission.model.js",
+      "sha256": "39eb6e660f6b3a9e313e8925b0a8cf8dd4abe5e76b7b46a62a0805a5c73bd039"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/identity/models/saved_hotel.model.js",
+      "sha256": "0ecf460c3d560635ffd068e7027d925631a5ddd5bad9a0294360780788051b11"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/identity/models/user.model.js",
+      "sha256": "19102f856f88ab149d1a9590c38f734bbe0bd98918dc34b7cb9934459556e3cd"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/identity/models/user_role.model.js",
+      "sha256": "9bcb8910088cb2c42b9df9edeeedf3b22ba688954c5c408468037aa2f70f92dd"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/identity/models/viewed_hotel.model.js",
+      "sha256": "38737b6bff72cd0b92b58d2d974908230acbc8bf85caea4b6f01ea573201738c"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/inventory/models/room_inventory.model.js",
+      "sha256": "705a0042ab8a3ac2c164bf3421ef5ba02d69e94e48260732ee626fef1af3c5bd"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/messaging/models/conversation.model.js",
+      "sha256": "28359ac89efe80f15f413ab58e1db50f4cfa2d0ebc50bde69b0176a808f1f860"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/messaging/models/conversation_read.model.js",
+      "sha256": "3ed27365381949463d68331b6ff134e179c1a69a01faca76ad66326697577a7b"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/messaging/models/message.model.js",
+      "sha256": "778665cb9192fc58f7dba1b9eb9384874576538ef57df2d97c7ec15a7dd9590a"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/messaging/models/message_attachment.model.js",
+      "sha256": "e88cf522ddc92fd649b5a7aecd3a87f2bb2cee8bd23876b7d0466eb949215609"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/notification/models/notification.model.js",
+      "sha256": "ef0cf5ffc924f99128f2a0f6c4f7a6f3becf764870274455584e42782d76adbe"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/notification/models/notification_delivery.model.js",
+      "sha256": "103c9bf16e5836d13226787956ec207270b2764305c22b6e079511c471c93486"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/notification/models/notification_event_receipt.model.js",
+      "sha256": "809256630504d529946d06e1a14f1e60b53360508d5f12cea32315f855134a71"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/notification/models/notification_inbound_event.model.js",
+      "sha256": "9028fc9eb4ef40a9157d20883531370ff994b9c513994ae536a84ea7528d5b93"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/notification/models/notification_preference.model.js",
+      "sha256": "d0c6c30734b329bcdecf5916335055b21d811b53ce19150190449df843b42104"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payment/models/connected_payment_account.model.js",
+      "sha256": "7d29085d134c8e815da40b07f169d2c1624cce18bc6f83802b1a5b5d0f099059"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payment/models/idempotency_key.model.js",
+      "sha256": "77732df9824d517a7ab187ed4b0ee9000256bbf1254ef1d96c9091488867d112"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payment/models/invoice.model.js",
+      "sha256": "24da9945b6746f79eb491e94cd4d3541226ab1708d7914a888b8286627491fa8"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payment/models/ledger_account.model.js",
+      "sha256": "f81f6fd83b81d8e5fa6d3042bb5dc55e86945c029ba54a1b082cb28b9ce55cc6"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payment/models/ledger_entry.model.js",
+      "sha256": "b764e81dd8bba688e3442bc8c2233aed25508debea77fdbd52f6059f143171da"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payment/models/payment.model.js",
+      "sha256": "5815d3a6f93e278c83a901cd7742a33704c8a61531d5d01c0d9248229e63b8dc"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payment/models/payment_outbox.model.js",
+      "sha256": "84338e33716c1a826a9cc9e09680862dbdf122d9692cc9861693c7562529b02a"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payment/models/refund.model.js",
+      "sha256": "57875e1b5e6d3d2fd4dd0aed43653cf0fd471829f43aa15d4f9c7af0275340db"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payment/models/saved_payment_method.model.js",
+      "sha256": "13bd20209604ee89b7607a929088db9c5c5529e7e8e59bb71d95214a7762cc9e"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payment/models/transaction.model.js",
+      "sha256": "a47e3c6dff6e4b32a8c420f488706b722db87b499f1b6d3e2957042ce0699b05"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payment/models/webhook_event_log.model.js",
+      "sha256": "3bf7cf5ab76c063f403a04bd34971a999526725ded26c833aa49e1738a92a11d"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payout/models/payout.model.js",
+      "sha256": "a2eb2bba2d7a2f1e3a9d6cff499954fdd7a2bcb2de000f1f77afd5bc14053f76"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/payout/models/payout_item.model.js",
+      "sha256": "a4a034e779b24a231b7a273da42f7e2c02386c178ef62debf03ebf39888d3805"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/promotion/models/promotion.model.js",
+      "sha256": "db26a36ece14deea0c778d8c47e4ec16e3fa25977ed2a4e420e9060cbf96750c"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/promotion/models/promotion_redemption.model.js",
+      "sha256": "925d1ea2f9a705b83c180bd7925bba27d68b82a13bbe567f1ddae6822a5581b6"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/promotion/models/promotion_room.model.js",
+      "sha256": "4538e7deb75526034436a2040bc3dc8f71721eadd6fae43bcc44bd343728f678"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/promotion/models/promotion_user_usage.model.js",
+      "sha256": "66a59ebdcc7d296c660983c42ae68d1f502feded9bec8bbaca49e97661ff9e02"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/review/models/hotel_rating_summary.model.js",
+      "sha256": "99f81e8ca28e051ce6605adbb70c28519bd0d4462cbe6c0ae7965914041c7ab3"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/review/models/review.model.js",
+      "sha256": "50b03b5a22935e78ba53ca758669e92888199d0c08e2aa7f58864f9503db956a"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/review/models/review_helpful_vote.model.js",
+      "sha256": "282b0d612f428dfebbc6649a7321add9a73c21a210cf38422300e99309447e6c"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/review/models/review_media.model.js",
+      "sha256": "37c1481830bee06942dfce330a6ef3f4689521090f1dd2da198f7a32dad5d393"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/review/models/review_reply.model.js",
+      "sha256": "fa81c5c014bacffc9afcdf65ee1d84cd5fe83fb62e966c15b0769c0219d71cae"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/superadmin/models/platform_finance_total.model.js",
+      "sha256": "923d9d2c23ce5dab484098e5465d9f8ac118b168cd7474c49965255ac0f8233a"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/modules/superadmin/models/platform_status_count.model.js",
+      "sha256": "5acc08959e7c807b5b290c8b8f89a939c43d70c358730dc68b60c3d805753202"
+    },
+    {
+      "group": "repo-schema",
+      "path": "server/infra/database/schema/baseline.sql",
+      "sha256": "54adc50d20f193c205d3358adc552ab8998e0ee046896119139641e04b493b79"
+    },
+    {
+      "group": "repo-ci",
+      "path": ".github/workflows/backend.yml",
+      "sha256": "eb85611db75b9cb685c4f4de45cd819e6b53795c7ef34b8cdef0d2d9c7335dca"
+    },
+    {
+      "group": "repo-ci",
+      "path": "server/jest.config.js",
+      "sha256": "38d62bc12c0f6708f68b313d423448b366f662cc162e952decd10f4bd6356f5a"
+    },
+    {
+      "group": "repo-ci",
+      "path": "server/jest.integration.config.js",
+      "sha256": "b0a211f6289c3133f35c2cc76b04b2074ce20d9f6a6abc663ba0a09764dff60c"
+    },
+    {
+      "group": "repo-ci",
+      "path": "server/__tests__/integration/test-container/index.js",
+      "sha256": "524cf2d1944c43b3cf1a9b45c2ebb0eb671144e07ac50d7bad7e426997d2a234"
+    },
+    {
+      "group": "repo-ci",
+      "path": "deploy/k8s/apps/api/base/deployment.yaml",
+      "sha256": "515f5da298577910f6894d9b4e7f9e54e8bee0b9eafd0644a3ee6786e230def3"
+    },
+    {
+      "group": "report-local",
+      "path": "loadtest/reports/2026-12-03-local-validation.md",
+      "sha256": "dea106d23a60bf77ab0cdc8ecb21b64cb9db48a6ba22800c0dc94d829ddf8e62"
+    },
+    {
+      "group": "report-refund",
+      "path": "loadtest/reports/2026-12-07-local-financial-path.md",
+      "sha256": "e18742e7bde6910cd25a25c22e7241e89788086fa22687f287813373a4240643"
+    },
+    {
+      "group": "report-payout",
+      "path": "loadtest/reports/2026-12-08-local-payout-path.md",
+      "sha256": "4dd8ea09f03632a30c51f3c73870d3299aa4356b18a76e26e00858afec8bc88e"
+    },
+    {
+      "group": "report-vm",
+      "path": "loadtest/reports/2026-12-08-p2-vm-discovery.md",
+      "sha256": "fd1ea984a886499989747e29086628c7d5dbcb119cdf5142f293830b97664a28"
+    },
+    {
+      "group": "report-p7",
+      "path": "loadtest/reports/2026-12-08-p7-local-fault-soak.md",
+      "sha256": "75a59fb0fc0a60499fcd24ac05298a609bbf784335996b31811371c02040a92d"
+    },
+    {
+      "group": "report-current-tests",
+      "path": "graduation-report/shared/experimental-data/curated/results.json",
+      "sha256": "7d6bec73fd218747fae0a439e5af60541bc94af07a563e31afde7324c27f2557",
+      "revision": "working report artifact",
+      "generated_for_application_revision": "dcd6d1a0f057975cfa1a774790d7d74ca08abb55",
+      "reviewed_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-frontends",
+      "path": "client/src/services/http.js",
+      "sha256": "1653508a80f92d8a60f323402843f4c64f5f13eddbbb4c1f135fe6e331cf0223"
+    },
+    {
+      "group": "repo-frontends",
+      "path": "client/src/stores/index.js",
+      "sha256": "19d128eb9a37e3d7de7875383db28202323abd9ca1466ae8a7228b5e07e4d5b5"
+    },
+    {
+      "group": "repo-frontends",
+      "path": "admin-client/stores/auth.ts",
+      "sha256": "de97dfeb5a08019a3176599f36addcd8be17a4d825aa07a38deb58dc86684c7d"
+    },
+    {
+      "group": "repo-frontends",
+      "path": "superadmin-client/stores/auth.ts",
+      "sha256": "a9ca9312d923dbe09cb09884eac27f0eba4214996cc8a2d3b030c4d4d9b5b550"
+    },
+    {
+      "group": "repo-frontends",
+      "path": "superadmin-client/services/api/finance.ts",
+      "sha256": "b41565ff3fcc6f6f0fc5a7422f2066be0f8fe26a2392c6ab3463ddd55595eba0"
+    },
+    {
+      "group": "repo-promotion",
+      "path": "server/modules/promotion/index.js",
+      "sha256": "42541f0f647fc90134747092879a52c5c7925c76fa52d1f59259f61d42725ccf"
+    },
+    {
+      "group": "repo-promotion",
+      "path": "server/modules/promotion/services/lifecycle.js",
+      "sha256": "ab15e29bde50fbeba70a0d309d52141fc3d1da2a214da4613ffdb2c4e8feb781"
+    },
+    {
+      "group": "repo-media",
+      "path": "server/modules/media/index.js",
+      "sha256": "25664c35cfad7918e87ae82bac0a7d0393583d61241ad381ca55539c86a0acc5"
+    },
+    {
+      "group": "repo-media",
+      "path": "server/modules/media/image-auth.middleware.js",
+      "sha256": "d09d46fecc89da2d179634c32061fd68d300c6a0b562bc4ecacb87b363589da0"
+    },
+    {
+      "group": "repo-ci",
+      "path": "server/__tests__/integration/cancellation-refunds.test.js",
+      "sha256": "56a9dc1e8cdaa463be41d5a6cec614c32ff1470758fbf0a3522f09d9903d3bc3",
+      "reviewed_revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-ci",
+      "path": "server/modules/inventory/index.js",
+      "sha256": "7bf566b32bbd38805aef419ec54ac4f6d233a06784aeca87aa41bc0aa95b2329"
+    },
+    {
+      "group": "repo-deployment",
+      "path": "deploy/docs/HETZNER_DEPLOYMENT_PLAN.md",
+      "sha256": "3fd0772bfa93c20aa53001e236ba9d4e70bb74196d35c1158b2c58154e508358",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-deployment",
+      "path": "deploy/hetzner/cloudflared/README.md",
+      "sha256": "d1b8ea6eb3b0d4dbf76bb7a47440f1e1c4cc15e3c7c7abbbdf9978746add08c4",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "report-current-tests",
+      "path": "graduation-report/scripts/product-statistics.py",
+      "sha256": "551b2a660df2b7d1c0296f3db52d020df402d5fcb50192e842bec4ddd88bc931",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "report-current-tests",
+      "path": "graduation-report/shared/experimental-data/curated/product-statistics.json",
+      "sha256": "cd624e9d257920cfe9ff09b02dbb1ec9f1a81a6fd50dc271f7ef85fef65ff457",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "report-current-tests",
+      "path": "graduation-report/shared/experimental-data/curated/functional-cases.json",
+      "sha256": "9f8beaa6ea3ad79f57181f94ff300a0c7e837c396b51690aafe1c91112d938e9",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-ci",
+      "path": "server/__tests__/integration/search.repository.test.js",
+      "sha256": "6d29811fd178545ef35b8118f34a44565c5709ed99d9f7f7724aeb4b34379634",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-ci",
+      "path": "server/__tests__/integration/payouts.test.js",
+      "sha256": "d549243fcbdb601f1fd53cc67ff26813721211b77aa9f421bc9df78670a9b1ff",
+      "review_date": "2026-12-15"
+    },
+    {
+      "group": "repo-schema",
+      "path": "graduation-report/shared/data-dictionary.json",
+      "sha256": "649fc76f63122f2b251ac6a450974bb46858264aee4849036da762100107555b",
+      "review_date": "2026-12-15",
+      "review": "Complete precision/scale strings and bilingual semantic field descriptions reviewed against model declarations."
+    },
+    {
+      "group": "repo-schema",
+      "path": "graduation-report/scripts/generate-dictionary.py",
+      "sha256": "72b6a38f445359de32cb813d4dd2721cdf23c40fe73a1e0d368e4db1f68fefba",
+      "review_date": "2026-12-15",
+      "review": "Complete precision/scale strings and bilingual semantic field descriptions reviewed against model declarations.",
+      "previous_sha256": "f0e877b978f0b4208af83111d10b148e3f4d640ec5f85686ba6d08cbea7d5668",
+      "layout_review": "Keep each model heading and complete field table together to avoid stranded headings."
+    }
+  ],
+  "completion_inspection_date": "2026-12-14",
+  "revision_reviews": [
+    {
+      "date": "2026-12-15",
+      "revision": "6f14947073eb90e53c71a28607736946530a4ed7",
+      "previous_manifest": "history/2026-12-14-sources.json",
+      "changes": [
+        {
+          "path": "server/modules/booking/services/cancelBooking.js",
+          "previous_sha256": "74b1c808d22702d2d33b41f7a12d55ea11b52e3018a329f70e97afaa0b41d9a3",
+          "sha256": "8ae06a7c1d60029688f9f9c774c1cb4d9e82112b9c3c5822ecf35b17a4ffb931",
+          "review": "Reviewed rollback retry comment clarification; bounded transaction retry remains intact."
+        },
+        {
+          "path": "server/modules/payment/services/refund-obligations.js",
+          "previous_sha256": "58e03eb82786a15c9d3fb8099a3a33922ad7bb4fbfabc669a048dedea6989a20",
+          "sha256": "6cd8492bfce36fb3224366b6119ecc40f4874f65444d80796f3e6bf8790012e0",
+          "review": "Reviewed payment -> hotel payable -> refund lock order, current locked reads, and hotel-balance mutex before uniqueness/reservation checks."
+        },
+        {
+          "path": "server/modules/payment/services/reconcileRefund.js",
+          "previous_sha256": "19a3b35ba1fd27ce5c92cfced7f096300db0bb695a2296a45f82e67acc3ce06a",
+          "sha256": "697739d2fa3a735efd41847017c3266c02c5bd8e51bd19e8c25e3f3fedb495e3",
+          "review": "Reviewed balance lock before refund reconciliation, matching obligation lock order."
+        },
+        {
+          "path": "graduation-report/shared/experimental-data/curated/results.json",
+          "previous_sha256": "5373b8c34a9a155e0f460d832c639ac3a2a14650e96491f5a0a00cadc4cf00e5",
+          "sha256": "7d6bec73fd218747fae0a439e5af60541bc94af07a563e31afde7324c27f2557",
+          "review": "Replaced backend and integration aggregates with fresh 15 December execution; retained 14 December frontend results and historical load data unchanged."
+        },
+        {
+          "path": "server/__tests__/integration/cancellation-refunds.test.js",
+          "previous_sha256": "75c8dfe79eef0188a71637bb0ddd4ca971c0287e59f792b06a95d184b0eff02a",
+          "sha256": "56a9dc1e8cdaa463be41d5a6cec614c32ff1470758fbf0a3522f09d9903d3bc3",
+          "review": "Current upstream mock includes after-commit publisher; rerun 14 integration suites, 92 tests passed including 19 cancellation/refund scenarios."
+        }
+      ]
+    }
+  ]
+}

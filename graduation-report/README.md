@@ -6,7 +6,7 @@ The cover uses the supplied identity: **Lê Đức Phương**, **20225380**, **K
 
 ## Contents
 
-The Vietnamese edition is **108 pages** and the English edition is **110 pages** and contain two cover pages, acknowledgements, Vietnamese and English abstracts, contents, figure/table lists, terminology, six complete chapters, references and three appendices.
+The Vietnamese edition is **113 pages** and the English edition is **109 pages** and contain two cover pages, acknowledgements, Vietnamese and English abstracts, contents, figure/table lists, terminology, six complete chapters, references and three appendices.
 
 1. Introduction: problem, scope, objectives and evaluation questions.
 2. Context and requirements: a sourced product comparison, actors, six detailed core use cases, supporting requirements, functional catalog and quality criteria.
@@ -16,6 +16,8 @@ The Vietnamese edition is **108 pages** and the English edition is **110 pages**
 6. Conclusions: answers to the evaluation questions, limitations and prioritized future work.
 
 Appendices document access/API/state contracts, selected fields of fifteen data models, and reproduction/provenance procedures. The 29 non-chart diagrams use native editable draw.io documents with Vietnamese and English tabs; the load-test chart remains PGFPlots. See [the diagram editing guide](shared/diagrams/drawio/README.md). Seven main screens were captured in each language from local fixture accounts on 15 December 2026. Checkout and cancellation are shown before submission; empty settlement screens are explicitly identified.
+
+The Vietnamese academic-language revision of 19 December 2026 addresses 387 of the 389 supplied review items. The two cover-email items await the official address, which the author confirmed is not available yet. See [the item tracker](Trestay-revision-checklist.csv) and [the editorial verification record](evidence/2026-12-19-vietnamese-editorial-review.md). This pass does not introduce new application test or production results.
 
 ## Build and review
 

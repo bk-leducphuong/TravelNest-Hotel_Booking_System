@@ -20,16 +20,16 @@
         <mxCell id="m0" value="Lập khoản đủ điều kiện" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.167582;entryX=0.5;entryY=0.167582;labelWidth=230;" edge="1" parent="1" source="p0" target="p1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="m1" value="Khóa số dư; phân bổ&lt;br&gt;booking" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.280084;entryX=0.5;entryY=0.280084;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+        <mxCell id="m1" value="Khóa số dư; phân bổ&lt;br&gt;đơn đặt phòng" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.280084;entryX=0.5;entryY=0.280084;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="m2" value="Xử lý khoản chi trả" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.392586;entryX=0.5;entryY=0.392586;labelWidth=230;" edge="1" parent="1" source="p0" target="p1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="m3" value="Nhận xử lý; khóa tiền" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.505088;entryX=0.5;entryY=0.505088;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
+        <mxCell id="m3" value="Tiếp nhận chi trả; khóa số dư" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.505088;entryX=0.5;entryY=0.505088;labelWidth=230;" edge="1" parent="1" source="p1" target="p2">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="m4" value="Chuyển với khóa ổn định" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.617589;entryX=0.5;entryY=0.617589;labelWidth=460;" edge="1" parent="1" source="p1" target="p3">
+        <mxCell id="m4" value="Chuyển tiền với cùng khóa lũy đẳng" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.617589;entryX=0.5;entryY=0.617589;labelWidth=460;" edge="1" parent="1" source="p1" target="p3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="m5" value="Kết quả hoặc chưa xác định" style="html=1;verticalAlign=bottom;endArrow=block;curved=0;rounded=0;fontFamily=TeX Gyre Termes;fontSize=20;labelBackgroundColor=#ffffff;spacingBottom=6;whiteSpace=wrap;exitX=0.5;exitY=0.729996;entryX=0.5;entryY=0.729996;labelWidth=460;" edge="1" parent="1" source="p3" target="p1">

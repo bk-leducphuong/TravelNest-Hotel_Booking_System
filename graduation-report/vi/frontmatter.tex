@@ -2,31 +2,33 @@
 \pagenumbering{roman}
 \hypersetup{pageanchor=true}
 \chapter*{Lời cảm ơn}
-\Bi{Em xin trân trọng cảm ơn TS. Đỗ Công Thuần đã hướng dẫn em thực hiện đồ án tốt nghiệp. Em cảm ơn các thầy cô của Trường Công nghệ thông tin và Truyền thông, Đại học Bách khoa Hà Nội, đã trang bị kiến thức và phương pháp học tập trong suốt chương trình đào tạo. Em cũng xin cảm ơn gia đình và bạn bè đã động viên em trong quá trình học tập và hoàn thành đồ án. Việc xây dựng Trestay giúp em vận dụng kiến thức về phần mềm, cơ sở dữ liệu và hệ thống web, đồng thời rèn luyện cách phân tích vấn đề và kiểm chứng kết quả. Em trân trọng những góp ý giúp tiếp tục hoàn thiện công việc này.}{I would like to thank Dr. Đỗ Công Thuần for supervising my graduation project. I thank the teachers at the School of Information and Communication Technology, Hanoi University of Science and Technology, for the knowledge and learning methods provided throughout the program. I also thank my family and friends for their encouragement during my studies and the completion of this project. Building Trestay has helped me apply software, database and web-system knowledge while developing my ability to analyse problems and verify results. I appreciate the feedback that will help me improve this work and continue developing my engineering practice.}
+\Bi{Em xin trân trọng cảm ơn TS. Đỗ Công Thuần đã hướng dẫn em thực hiện đồ án tốt nghiệp. Em cảm ơn các thầy cô của Trường Công nghệ thông tin và Truyền thông, Đại học Bách khoa Hà Nội, đã trang bị kiến thức và phương pháp học tập trong suốt chương trình đào tạo. Em cũng xin cảm ơn gia đình và bạn bè đã động viên em trong quá trình học tập và hoàn thành đồ án. Việc xây dựng Trestay giúp em vận dụng kiến thức về phần mềm, cơ sở dữ liệu và hệ thống web, đồng thời rèn luyện cách phân tích vấn đề và kiểm chứng kết quả. Em xin trân trọng tiếp thu những ý kiến đóng góp để tiếp tục hoàn thiện đồ án.}{I would like to thank Dr. Đỗ Công Thuần for supervising my graduation project. I thank the teachers at the School of Information and Communication Technology, Hanoi University of Science and Technology, for the knowledge and learning methods provided throughout the program. I also thank my family and friends for their encouragement during my studies and the completion of this project. Building Trestay has helped me apply software, database and web-system knowledge while developing my ability to analyse problems and verify results. I appreciate the feedback that will help me improve this work and continue developing my engineering practice.}
 \begin{flushright}\StudentName\end{flushright}
 \chapter*{Tóm tắt nội dung}
-Đặt phòng khách sạn trực tuyến đòi hỏi phối hợp giữa thông tin phòng, số lượng khả dụng theo ngày và giao dịch tài chính. Khi nhiều khách cùng chọn phòng cuối hoặc một yêu cầu thanh toán bị gửi lại, hệ thống phải vừa phản hồi rõ ràng vừa duy trì dữ liệu nhất quán. Đồ án giải quyết bài toán này thông qua thiết kế và xây dựng Trestay, gồm ứng dụng khách, quản trị cơ sở và quản trị nền tảng.
+\begingroup\setstretch{1.15}
+Đặt phòng khách sạn trực tuyến đòi hỏi sự phối hợp giữa thông tin phòng, số lượng phòng khả dụng theo từng ngày và các giao dịch tài chính. Khi nhiều khách cùng yêu cầu đặt phòng trong khi chỉ còn một phòng, hoặc khi yêu cầu thanh toán được gửi lại, hệ thống cần duy trì tính nhất quán của dữ liệu và cung cấp phản hồi phù hợp cho người dùng. Đồ án giải quyết bài toán này thông qua thiết kế và xây dựng Trestay, gồm ứng dụng dành cho khách, ứng dụng quản trị cơ sở lưu trú và ứng dụng quản trị nền tảng.
 
-Giải pháp sử dụng kiến trúc đơn khối mô-đun để giữ các thay đổi liên quan trong một giao dịch MySQL và phân chia trách nhiệm theo miền nghiệp vụ. Vue và Nuxt phục vụ giao diện; Express cung cấp API; Redis và BullMQ hỗ trợ tác vụ nền. Keycloak cung cấp định danh, Stripe hỗ trợ thanh toán và lưu trữ tương thích S3 phục vụ ảnh.
+Hệ thống áp dụng kiến trúc nguyên khối mô-đun (modular monolith), cho phép tổ chức mã nguồn theo các miền nghiệp vụ và thực hiện những thay đổi dữ liệu liên quan trong cùng một giao dịch MySQL. Vue.js và Nuxt được sử dụng để xây dựng giao diện người dùng, Express cung cấp API, còn Redis và BullMQ hỗ trợ xử lý các tác vụ nền. Keycloak đảm nhiệm quản lý định danh và xác thực, Stripe hỗ trợ giao dịch thanh toán, và dịch vụ lưu trữ đối tượng tương thích S3 được sử dụng để lưu trữ hình ảnh.
 
-Hệ thống bảo toàn tồn phòng theo ngày bằng cập nhật SQL có điều kiện và giao dịch cho toàn bộ kỳ lưu trú. Định danh thao tác, nghĩa vụ hoàn tiền bền vững, khóa thuê và đối soát giúp phục hồi khi mất phản hồi hoặc nhận webhook lặp. Chi trả chủ cơ sở gắn với phân bổ booking và sổ cái cân bằng, nhờ đó có thể truy vết nghĩa vụ từ giao dịch gốc đến kết quả xử lý.
+Để duy trì các ràng buộc về số lượng phòng theo ngày trong luồng đặt phòng, hệ thống sử dụng câu lệnh cập nhật SQL có điều kiện kết hợp với giao dịch cơ sở dữ liệu bao phủ toàn bộ kỳ lưu trú. Cơ chế định danh thao tác, lưu trữ nghĩa vụ hoàn tiền, quyền xử lý có thời hạn và đối soát giao dịch hỗ trợ việc tiếp tục xử lý khi mất phản hồi hoặc nhận webhook trùng lặp. Quy trình chi trả cho chủ cơ sở lưu trú liên kết các khoản tiền được phân bổ theo từng đơn đặt phòng với những nhóm bút toán cân bằng trong sổ cái, qua đó hỗ trợ truy vết nghĩa vụ tài chính từ giao dịch ban đầu đến kết quả xử lý.
 
-Kết quả gồm ba ứng dụng, backend theo miền và quy trình triển khai GitOps. Đánh giá kết hợp kiểm thử đơn vị, tích hợp MySQL/Redis độc lập và các thí nghiệm tranh chấp, hoàn tiền, tải đã lưu trữ. Đóng góp chính là liên kết trải nghiệm đặt phòng với ranh giới giao dịch và quy trình phục hồi có thể kiểm chứng; các giới hạn thực nghiệm được phân tích để định hướng hoàn thiện hệ thống.
+Kết quả của đồ án là hệ thống gồm ba ứng dụng, hệ thống phía máy chủ được tổ chức theo miền nghiệp vụ và quy trình triển khai theo phương pháp GitOps. Việc đánh giá kết hợp kiểm thử đơn vị, kiểm thử tích hợp với MySQL và Redis trong môi trường cô lập, cùng các kết quả thực nghiệm đã lưu về xử lý yêu cầu đồng thời, hoàn tiền và kiểm thử tải. Đóng góp chính của đồ án là kết hợp quy trình đặt phòng với các cơ chế kiểm soát giao dịch và phục hồi sau sự cố có thể kiểm chứng. Những giới hạn thực nghiệm được phân tích nhằm xác định các hướng hoàn thiện hệ thống.
 
 \begin{flushright}\begin{minipage}{6cm}\centering Sinh viên thực hiện\\(Ký và ghi rõ họ tên)\\[1cm]\StudentName\end{minipage}\end{flushright}
+\endgroup
 \chapter*{Abstract}
 Online hotel booking requires coordination between room information, availability for every stay date and financial operations. Concurrent requests for the final room, repeated payment requests and lost provider responses can otherwise leave inconsistent allocations or duplicated financial effects. This project addresses these problems through the design and implementation of Trestay, comprising guest, property administration and platform administration applications.
 
 A modular monolith is selected to keep related changes within a MySQL transaction while separating responsibility by business domain. Vue and Nuxt provide the interfaces, Express exposes the API, and Redis with BullMQ supports background execution. Keycloak provides identity, Stripe supports payments, and S3-compatible storage serves images. This combination supports the required workflows with a manageable set of deployment units.
 
-The implementation preserves daily availability through guarded SQL updates and transactions spanning the entire stay. Operation identity, durable refund obligations, leases and reconciliation support recovery after lost responses and duplicate webhooks. Owner settlement is linked to booking allocations and balanced ledger postings, allowing obligations to be traced from the original payment to the recorded outcome.
+In the booking workflow, guarded SQL updates and transactions spanning the entire stay maintain the constraints on daily room allocations. Operation identity, durable refund obligations, leases and reconciliation support recovery after lost responses and duplicate webhooks. Owner settlement is linked to booking allocations and balanced ledger postings, allowing obligations to be traced from the original payment to the recorded outcome.
 
-The resulting product includes three applications, a domain-oriented backend and a GitOps deployment configuration. Evaluation combines unit tests, isolated MySQL and Redis integration tests, and retained contention, refund and workload experiments. The principal contribution is connecting the booking experience to explicit transaction boundaries and verifiable recovery procedures. The report also analyses experimental limitations and identifies further work on allocation consistency, operational recovery and longer workload evaluation.
+The resulting product includes three applications, a domain-oriented backend and a GitOps deployment configuration. Evaluation combines unit tests, isolated MySQL and Redis integration tests, and retained contention, refund and workload experiments. The principal contribution is the integration of the booking workflow with explicit transaction boundaries and verifiable recovery procedures. The report also analyses experimental limitations and identifies further work on allocation consistency, operational recovery and longer workload evaluation.
 
 \begin{flushright}\begin{minipage}{6cm}\centering Sinh viên thực hiện\\(Ký và ghi rõ họ tên)\\[1cm]\StudentName\end{minipage}\end{flushright}
-\tableofcontents
-\clearpage\listoffigures
-\clearpage\listoftables
+\begingroup\setstretch{1.15}\tableofcontents\endgroup
+\clearpage\begingroup\setstretch{1.15}\listoffigures\endgroup
+\clearpage\begingroup\setstretch{1.15}\listoftables\endgroup
 \chapter*{DANH MỤC THUẬT NGỮ VÀ TỪ VIẾT TẮT}
 \addcontentsline{toc}{chapter}{DANH MỤC THUẬT NGỮ VÀ TỪ VIẾT TẮT}
 \begingroup\small\setstretch{1.15}
@@ -41,17 +43,17 @@ CI/CD & Continuous Integration / Continuous Delivery\\
 SLA & Service-Level Agreement\\
 VU & Virtual User\\
 p95 & Phân vị thứ 95\\
-Hold & Phân bổ phòng tạm thời có thời hạn\\
-Idempotency & Thử lại không tạo hiệu ứng nghiệp vụ ngoài ý định\\
+Hold & Bản ghi giữ phòng tạm thời có thời hạn\\
+Idempotency & Tính lũy đẳng: thực hiện lại cùng thao tác không gây thêm tác động nghiệp vụ so với thực hiện một lần\\
 Reconciliation & Đối chiếu và xử lý trạng thái giữa các hệ thống\\
-Ledger & Các bút toán tuân thủ điều kiện cân bằng\\
+Ledger & Sổ cái tài chính ghi nhận các bút toán; mỗi nhóm bút toán trong Trestay phải cân bằng\\
 Transfer & Chuyển tiền sang tài khoản kết nối\\
-Bank payout & Chi trả từ nhà cung cấp về ngân hàng\\
+Bank payout & Chi trả từ nhà cung cấp dịch vụ thanh toán đến tài khoản ngân hàng\\
 Booking & Đơn đặt phòng\\
 Payout & Khoản chi trả cho chủ cơ sở\\
 Webhook & Thông báo HTTP từ nhà cung cấp\\
-Snapshot & Bản chụp dữ liệu tại thời điểm chấp nhận\\
-Worker & Tiến trình thực thi công việc nền\\
+Snapshot & Dữ liệu được lưu tại một thời điểm xác định, chẳng hạn điều khoản khi khách chấp nhận\\
+Worker & Tiến trình xử lý nền\\
 Fixture & Dữ liệu và điều kiện được chuẩn bị cho kiểm thử\\
 Mock & Đối tượng thay thế phụ thuộc trong kiểm thử\\
 Spike / soak & Tải tăng đột ngột / tải duy trì dài\\

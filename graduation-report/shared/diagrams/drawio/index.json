@@ -55,7 +55,7 @@
         {
           "from": "p2",
           "to": "p3",
-          "vi": "Xác minh JWT; tìm người dùng",
+          "vi": "Xác minh JWT; tìm người<br>dùng",
           "en": "Verify JWT; resolve user"
         },
         {
@@ -233,7 +233,7 @@
         },
         {
           "id": "w",
-          "vi": "Worker BullMQ",
+          "vi": "Tiến trình nền BullMQ",
           "en": "BullMQ worker"
         },
         {
@@ -347,22 +347,22 @@
       "semantic_nodes": [
         {
           "id": "hold",
-          "vi": "Hold\nid, user_id, status\nexpires_at\nPhân bổ tạm thời",
+          "vi": "Hold id, user_id, status<br>expires_at<br>Phân bổ tạm thời",
           "en": "Hold\nid, user_id, status\nexpires_at\nTemporary allocation"
         },
         {
           "id": "booking",
-          "vi": "Booking\nid, hold_id, buyer_id\nstatus, total_price\nĐiều khoản được chấp nhận",
+          "vi": "Booking id, hold_id, buyer_id<br>status, total_price<br>Điều khoản được chấp nhận",
           "en": "Booking\nid, hold_id, buyer_id\nstatus, total_price\nAccepted reservation terms"
         },
         {
           "id": "transaction",
-          "vi": "Transaction\nid, booking_id, amount\ncurrency, status\nKhoản thu và định danh nhà cung cấp",
+          "vi": "Transaction id, booking_id, amount<br>currency, status<br>Khoản thu và định danh nhà cung cấp",
           "en": "Transaction\nid, booking_id, amount\ncurrency, status\nPayment and provider identity"
         },
         {
           "id": "refund",
-          "vi": "Refund\nid, transaction_id\nbooking_id, amount, status\nNghĩa vụ và kết quả hoàn tiền",
+          "vi": "Refund id, transaction_id<br>booking_id, amount, status<br>Nghĩa vụ và kết quả hoàn tiền",
           "en": "Refund\nid, transaction_id\nbooking_id, amount, status\nRefund obligation and outcome"
         }
       ],
@@ -502,7 +502,7 @@
         },
         {
           "id": "s",
-          "vi": "hotel_search_\nsnapshots",
+          "vi": "hotel_search_snapshots",
           "en": "hotel_search_\nsnapshots"
         },
         {
@@ -715,7 +715,7 @@
         },
         {
           "id": "ca",
-          "vi": "connected_payment_\naccounts",
+          "vi": "connected_payment_<br>accounts",
           "en": "connected_payment_\naccounts"
         },
         {
@@ -780,7 +780,7 @@
         },
         {
           "id": "d",
-          "vi": "notification_\ndeliveries",
+          "vi": "notification_<br>deliveries",
           "en": "notification_\ndeliveries"
         },
         {
@@ -800,7 +800,7 @@
         },
         {
           "id": "a",
-          "vi": "message_\nattachments",
+          "vi": "message_attachments",
           "en": "message_\nattachments"
         }
       ],
@@ -844,17 +844,17 @@
       "semantic_nodes": [
         {
           "id": "f",
-          "vi": "Fixture / phiên bản",
+          "vi": "Dữ liệu kiểm thử / phiên bản",
           "en": "Fixture / revision"
         },
         {
           "id": "p",
-          "vi": "Preflight và tải k6",
+          "vi": "Kiểm tra sẵn sàng / tải k6",
           "en": "Preflight and k6 load"
         },
         {
           "id": "a",
-          "vi": "API / worker / provider",
+          "vi": "API / tiến trình nền / nhà cung cấp",
           "en": "API / worker / provider"
         },
         {
@@ -935,7 +935,7 @@
         },
         {
           "id": "svc",
-          "vi": "Service HTTP / API kiểu",
+          "vi": "Dịch vụ HTTP / API có kiểu",
           "en": "HTTP service / typed API"
         },
         {
@@ -1010,7 +1010,7 @@
         },
         {
           "id": "p2",
-          "vi": "Tồn phòng",
+          "vi": "Số lượng phòng",
           "en": "Inventory"
         },
         {
@@ -1035,7 +1035,7 @@
         {
           "from": "p1",
           "to": "p3",
-          "vi": "Bắt đầu giao dịch; tạo hold",
+          "vi": "Bắt đầu giao dịch; tạo bản ghi giữ phòng",
           "en": "Begin transaction; create hold"
         },
         {
@@ -1053,7 +1053,7 @@
         {
           "from": "p3",
           "to": "p2",
-          "vi": "Đúng một hàng hoặc lỗi",
+          "vi": "Cập nhật đúng một bản ghi; nếu không, trả lỗi",
           "en": "One row or error"
         },
         {
@@ -1112,13 +1112,13 @@
         {
           "from": "a",
           "to": "r",
-          "vi": "Khách rời checkout",
+          "vi": "Khách rời bước xác nhận",
           "en": "Guest releases"
         },
         {
           "from": "a",
           "to": "c",
-          "vi": "Tạo booking",
+          "vi": "Tạo đơn đặt phòng",
           "en": "Create booking"
         }
       ]
@@ -1136,12 +1136,12 @@
       "semantic_nodes": [
         {
           "id": "u",
-          "vi": "Yêu cầu upload có quyền",
+          "vi": "Tải tệp lên theo quyền",
           "en": "Authorized upload"
         },
         {
           "id": "o",
-          "vi": "Object gốc",
+          "vi": "Tệp gốc",
           "en": "Original object"
         },
         {
@@ -1151,7 +1151,7 @@
         },
         {
           "id": "j",
-          "vi": "Job xử lý",
+          "vi": "Tác vụ xử lý",
           "en": "Processing job"
         },
         {
@@ -1216,7 +1216,7 @@
         },
         {
           "id": "i",
-          "vi": "Tồn phòng",
+          "vi": "Số lượng phòng",
           "en": "Inventory"
         },
         {
@@ -1314,12 +1314,12 @@
         },
         {
           "id": "e",
-          "vi": "Sự kiện đầu vào bền vững",
+          "vi": "Sự kiện đã lưu trong CSDL",
           "en": "Durable inbound event"
         },
         {
           "id": "w",
-          "vi": "Worker nhận / receipt",
+          "vi": "Tiến trình nền / bản ghi tiếp nhận",
           "en": "Worker claim / receipt"
         },
         {
@@ -1329,12 +1329,12 @@
         },
         {
           "id": "d",
-          "vi": "Delivery: in-app / email",
+          "vi": "Gửi trong ứng dụng / email",
           "en": "Delivery: in-app / email"
         },
         {
           "id": "s",
-          "vi": "Socket hint / đọc lại API",
+          "vi": "Tín hiệu Socket.IO / đọc lại API",
           "en": "Socket hint / API reread"
         }
       ],
@@ -1389,7 +1389,7 @@
         },
         {
           "id": "ci",
-          "vi": "CI: kiểm tra / ảnh",
+          "vi": "CI: kiểm tra / image",
           "en": "CI: checks / image"
         },
         {
@@ -1399,12 +1399,12 @@
         },
         {
           "id": "edge",
-          "vi": "Cloudflare / tunnel",
+          "vi": "Cloudflare Tunnel",
           "en": "Cloudflare / tunnel"
         },
         {
           "id": "api",
-          "vi": "k3s: API + worker",
+          "vi": "k3s: API + tiến trình nền",
           "en": "k3s: API + worker"
         },
         {
@@ -1499,7 +1499,7 @@
         {
           "from": "p1",
           "to": "p2",
-          "vi": "Khóa số dư; phân bổ booking",
+          "vi": "Khóa số dư; phân bổ<br>đơn đặt phòng",
           "en": "Lock balance; allocate bookings"
         },
         {
@@ -1511,13 +1511,13 @@
         {
           "from": "p1",
           "to": "p2",
-          "vi": "Nhận xử lý; khóa tiền",
+          "vi": "Tiếp nhận chi trả; khóa số dư",
           "en": "Claim; reserve funds"
         },
         {
           "from": "p1",
           "to": "p3",
-          "vi": "Chuyển với khóa ổn định",
+          "vi": "Chuyển tiền với cùng khóa lũy đẳng",
           "en": "Transfer with stable key"
         },
         {
@@ -1547,17 +1547,17 @@
       "semantic_nodes": [
         {
           "id": "p0",
-          "vi": "Booking",
+          "vi": "Đặt phòng",
           "en": "Booking"
         },
         {
           "id": "p1",
-          "vi": "Promotion",
+          "vi": "Khuyến mại",
           "en": "Promotion"
         },
         {
           "id": "p2",
-          "vi": "Usage",
+          "vi": "Lượt sử dụng",
           "en": "Usage"
         },
         {
@@ -1570,37 +1570,37 @@
         {
           "from": "p0",
           "to": "p1",
-          "vi": "Báo giá và phiên bản được chọn",
+          "vi": "Báo giá và phiên bản<br>được chọn",
           "en": "Quote and selected version"
         },
         {
           "from": "p1",
           "to": "p3",
-          "vi": "Khóa promotion",
+          "vi": "Khóa bản ghi khuyến mại",
           "en": "Lock promotion"
         },
         {
           "from": "p1",
           "to": "p2",
-          "vi": "Khóa usage người dùng",
+          "vi": "Khóa lượt sử dụng của khách",
           "en": "Lock user usage"
         },
         {
           "from": "p1",
           "to": "p3",
-          "vi": "Kiểm reserved + redeemed",
+          "vi": "Kiểm tra tổng lượt đang giữ và đã sử dụng",
           "en": "Check reserved + redeemed"
         },
         {
           "from": "p1",
           "to": "p3",
-          "vi": "Tạo redemption liên kết booking",
+          "vi": "Tạo lượt sử dụng gắn với đơn",
           "en": "Create booking-linked redemption"
         },
         {
           "from": "p0",
           "to": "p3",
-          "vi": "Commit hoặc rollback chung",
+          "vi": "COMMIT hoặc ROLLBACK chung",
           "en": "Commit or roll back together"
         }
       ]
@@ -1628,7 +1628,7 @@
         },
         {
           "id": "p2",
-          "vi": "Worker",
+          "vi": "Tiến trình nền",
           "en": "Worker"
         },
         {
@@ -1641,37 +1641,37 @@
         {
           "from": "p0",
           "to": "p1",
-          "vi": "Ghi hủy + nghĩa vụ + outbox",
+          "vi": "Ghi hủy + nghĩa vụ +<br>outbox",
           "en": "Commit cancellation + obligation + outbox"
         },
         {
           "from": "p2",
           "to": "p1",
-          "vi": "Nhận xử lý có khóa thuê",
+          "vi": "Nhận quyền xử lý có thời hạn",
           "en": "Claim with lease"
         },
         {
           "from": "p2",
           "to": "p3",
-          "vi": "Hoàn tiền với khóa ổn định",
+          "vi": "Hoàn tiền với khóa ổn<br>định",
           "en": "Refund with stable key"
         },
         {
           "from": "p3",
           "to": "p2",
-          "vi": "Mất phản hồi / chưa xác định",
+          "vi": "Mất phản hồi / chưa xác<br>định",
           "en": "Lost response / unknown"
         },
         {
           "from": "p2",
           "to": "p1",
-          "vi": "Giữ nghĩa vụ; hẹn thử lại",
+          "vi": "Giữ nghĩa vụ; hẹn thử<br>lại",
           "en": "Preserve obligation; schedule retry"
         },
         {
           "from": "p2",
           "to": "p3",
-          "vi": "Tìm cùng hiệu ứng nhà cung cấp",
+          "vi": "Tìm khoản hoàn tiền tại<br>nhà cung cấp",
           "en": "Find the same provider effect"
         },
         {
@@ -1683,7 +1683,7 @@
         {
           "from": "p2",
           "to": "p1",
-          "vi": "Đối soát + sổ cái nguyên tử",
+          "vi": "Đối soát + sổ cái<br>nguyên tử",
           "en": "Atomic reconciliation + ledger"
         }
       ]
@@ -1797,7 +1797,7 @@
         },
         {
           "id": "b",
-          "vi": "Chấp nhận điều khoản; tạo booking",
+          "vi": "Chấp nhận điều khoản và tạo đơn đặt phòng",
           "en": "Accept terms; create booking"
         },
         {
@@ -1812,7 +1812,7 @@
         },
         {
           "id": "x",
-          "vi": "Thông báo xung đột",
+          "vi": "Thông báo không đủ phòng",
           "en": "Report conflict"
         }
       ],
@@ -1974,7 +1974,7 @@
         },
         {
           "id": "u4",
-          "vi": "Xem booking và lưu trú",
+          "vi": "Xem đơn đặt phòng và thông tin lưu trú",
           "en": "Inspect bookings and stays"
         }
       ],
@@ -2049,7 +2049,7 @@
         },
         {
           "id": "inventory",
-          "vi": "Quản lý tồn phòng và lưu trú",
+          "vi": "Quản lý số lượng phòng và lưu trú",
           "en": "Manage inventory and stays"
         },
         {
@@ -2327,5 +2327,6 @@
         }
       ]
     }
-  ]
+  ],
+  "language_review_date": "2026-12-19"
 }

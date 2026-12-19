@@ -1,0 +1,968 @@
+{
+  "conversion_date": "2026-12-17",
+  "previous_register": "history/2026-12-17-before-drawio-assets.json",
+  "assets": [
+    {
+      "path": "shared/diagrams/local-capacity-plot.tex",
+      "type": "editable shared TikZ diagram",
+      "sha256": "c2c348ef6800e3a4c2eb02c5b8c3546abac2ea5cc3586823ad61968da6084d4c",
+      "provenance": "Source-derived design with shared topology and bilingual labels; review revision 15 December 2026"
+    },
+    {
+      "path": "shared/figures/en/guest-cancellation.png",
+      "type": "local application screenshot",
+      "sha256": "264cad97cba51153310414ddd10ad31053165646ec0360efab1e02a035b4d898",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/en/guest-checkout.png",
+      "type": "local application screenshot",
+      "sha256": "05253ab753c545b65ef14929cb799824e5596fc69a07173b6d989abb3c07c998",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/en/guest-rooms.png",
+      "type": "local application screenshot",
+      "sha256": "0fbf3757c2f7c02faa1086a4f8180760857fbc831573f93eb63d68a9325b77a9",
+      "provenance": "Native browser capture of the complete room-selection panel (#price), local seeded application, 15 December 2026, 1440x2400 viewport placing developer toolbar outside the captured element. Application content unaltered.",
+      "previous_sha256": "a37000ffa29f439b0b9639185f0ea365fd9bcb83086cef8c25818ab83c973ee6"
+    },
+    {
+      "path": "shared/figures/en/guest-search-form.png",
+      "type": "local application screenshot",
+      "sha256": "bc925ef73a53dcc7893679bfa66bea5bf51ca6a964eb1aece66a2978164f8b27",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/en/platform-hotels.png",
+      "type": "local application screenshot",
+      "sha256": "3f2e8eec189cac7a576ab4bbf609541e93f717d5194e448886f4022b5f0e4f77",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/en/property-inventory.png",
+      "type": "local application screenshot",
+      "sha256": "36447323ec0a163ab5d19a9a313e69fe4095d479656d19360f6e1f273ae0b176",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/en/property-payouts.png",
+      "type": "local application screenshot",
+      "sha256": "7f4e06af12db70bb561ecfa771527ef3ed4b9d0043b980131ca50af088eaedc1",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/guest-cancellation.png",
+      "type": "local application screenshot",
+      "sha256": "5a4bd6b6728fd903dc8af36a2ca380e1908e1050b1cc5346615b708b7ce83b5e",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/guest-checkout.png",
+      "type": "local application screenshot",
+      "sha256": "52760a8ff887f4c39f48565f9b701d6a4db3891c1c8f2827a5e99850be3c0ddf",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/guest-rooms.png",
+      "type": "local application screenshot",
+      "sha256": "9c15ef51f688ad65f6197b2476f804d15a882d523eea409eaac27a48d486ed56",
+      "provenance": "Native browser capture of the complete room-selection panel (#price), local seeded application, 15 December 2026, 1440x2400 viewport placing developer toolbar outside the captured element. Application content unaltered.",
+      "previous_sha256": "f0bea0073842becf204061dfd833f78ae7997bfbca87985f5e8051fcc68048e5"
+    },
+    {
+      "path": "shared/figures/vi/guest-search-form.png",
+      "type": "local application screenshot",
+      "sha256": "fd9a0226cd72d1566eee2736af837a2e68f1ccd1d2a0f7dc985d415e065cae89",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/platform-hotels.png",
+      "type": "local application screenshot",
+      "sha256": "e9de227a9ad1b37269023f107fe941df91d106df2cd1ca1e2abcf4f3b0e7c4e0",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/property-inventory.png",
+      "type": "local application screenshot",
+      "sha256": "41bada071edfcd7a7407318501b77c4d4cf04a488029d82afaf3c8d64ed2fdff",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/figures/vi/property-payouts.png",
+      "type": "local application screenshot",
+      "sha256": "b7b9cbbb1cfccf92d0c9ef0a1f54b715b32bb947e4e096b77ff1b538b49427dd",
+      "provenance": "Captured from the local application on 15 December 2026; matching edition locale, test account and seeded data. Browser viewport cropped at capture time to exclude developer toolbar; application content unaltered. No payment or cancellation submitted."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/auth-sequence.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "2e3e979b0046dcd3bc55d33b888416f7f4a239a9708907bbb7b4471100bbe9f0",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/auth-sequence.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "dd4b5df57f94bb59db5e4733566b191fefbea1cc863b78b7dabeb571d80d274c",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/auth-sequence.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "95a0e43ed03e834db0c68d38cb7a49250206f15fae7bfc78e67608abbd25af68",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/auth-sequence.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "d6b031549764e5a8b1dc5698a3a03ac4f9989040cff828bb4174a04651318dcf",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/auth-sequence.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "e4bdcab3cba39577dee4dacbaccf2416e32802a1cd6aeca71244160828ef4ee8",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/booking-states.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "3913e29650cecb5033b14ab202552349e110dcc50f9d0938544d4ae73301bd3c",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/booking-states.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "e84df1133a8757107364f63b7273601346c892eac45e16b0bbebbe293acc99cd",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/booking-states.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "482471556097501f929c7b1df04fa32f8283d1cdaf4b9aa11f19e97b276847d9",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/booking-states.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "64e394aa8747923613e0265e1f60a43434a75c13b345816191f8a8b5529be9db",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/booking-states.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "2118d34f5b7bb599a72aeeba45532dfd7f7b5137ae6fed643f650e2ed2849993",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/context.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "4b429fe6bd427b81ac23c49085b77b425300da7a4cb0be2e51952081b0daec27",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/context.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "c5ec5beb3dfdee5cdb864fbed65db7ae4422d5cfc727c4a9b1aaa08bbcabef9c",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/context.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "aee2c09e153369711e87f0b93c03dacb79400400969586f8c0067cfa33386f16",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/context.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "0f8b7405a03635d4b709c023f670b9827e5c776f10fd43a5b55a98ae1d0231d0",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/context.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "ceb588008cfbc90b0855fbee6838693da6621261ff727d9e00dbc20033abed57",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/core-models.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "0b3f7b443c230fc9cf531c10c2430554bb378ef3d5e34398c80f6707a41a6479",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/core-models.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "c8b4bbb5e5ebd5ec86a0af1bd4dffd0864edb33540ecc55c4a1ee9383fd7e79e",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/core-models.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "8755cfb0af4e8ae3716fabb39b2cf14a7939a9da1d2313fe50abdc571bdf23f9",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/core-models.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "38da309197e56fafcf738ca32d45618972ac3973c6e5b2a3471ba87a29cf6836",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/core-models.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "de5085e2291480e73bb15d3b137899e368f942b2e12728a9787a4b608c6d28cf",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/erd-booking.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "f5b58331d593b3829aea90ea59208411414049c75dd1b018ef6ea44e7d1e3d27",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/erd-booking.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "a037dd0802e89ba3ca286f230e89192e2396bf5ea938975445f7813c25dc61bf",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/erd-booking.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "653499787160467bfcd912a786380e557d1c113a706d53c2e66d757648d15f57",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/erd-booking.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "9bbaf1fca12dbaaaa3547c6c1678a8a5e399320812a0716dcef1f3aa60702a2c",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/erd-booking.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "e9bc7098bcbfa2e0b81204254c160f6e9d45a3f9fefc43f6a2cef7a1c613a5c3",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/erd-catalog.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "09610a14ecbb131dc5df7b0844aba9717d622f90adc002a4d30f4ce20e8bdf45",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/erd-catalog.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "7e654b68ac2aec96b37d25d87c6971535b11589b93a97425cc9022ea5593b8e4",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/erd-catalog.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "21421fd22c3f79b16aa1b9c5807d4daa15d4e46fc3a949b30eb65bcfe887b4cc",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/erd-catalog.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "a3b726b56a997e608f56758ea2118f7bc96c73eb71286f3839cfd9d711e5fb8b",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/erd-catalog.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "d70d503bcb0affbd2b6bde20dedfd3093e8662df0096622dfb3ce710e60c5e19",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/erd-finance.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "7fe802a890c4dd7080dd409ed0fba91047f17fff8dd96a01e6c9aa3ee380fe4e",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/erd-finance.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "46580cc4e3b3fa0d2d801d6699ec2a7d7803b463fae9cc7fde9fae3dc7d1c2d6",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/erd-finance.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "33292264fd32c853d52c0181b857034b778e891b3d0602d2c01304725c3efb73",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/erd-finance.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "81d21b787a917af5ee9c8c0677f6b1d4770b5dc4b685b8b66e09b3f109c5c03b",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/erd-finance.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "b63133fa4ac4636a02f60b4b7faaec34541f6399c91e0ec86549148de8d6d5fb",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/erd-identity.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "36f770ff5e7ff11fc11d84f1b779acad9ca35216f96b9e345fd3d0851ab06a23",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/erd-identity.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "f25b8635d33f268d90c79de80f811876f56d8fac3219c7e45e480b5437834436",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/erd-identity.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "cd5cb4dbbe03fbbde60aafeb8c58cb4bd4c8749a7e963edae36e47df214e3728",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/erd-identity.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "88a191a8c869ca77ae2858c1964d233b32f15dbdfe3d871cc23691ee4349337f",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/erd-identity.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "55630136867a0aa7d074c14ad8517e058984f9bca72b89730c4a55b67c828ed3",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/erd-payout.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "492ba757d7019c7b760337c3a513acf1823c5c0c0bf15c5ffa891b9e6f1153af",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/erd-payout.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "719b452160f47924d94abb6ddf06b67ab3d4fd4c09812dd9e764c93af660ae3c",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/erd-payout.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "f33508064b9715f7a3c244e7a2be2edc3cfc795ad6aec4eb64abbde0c3404da7",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/erd-payout.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "a83aee0c04fd3a332558ac438f80bcca37fc95780d80df8666ffb8226e32f959",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/erd-payout.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "0bc20177501e5ac6f648fb8ba5a4b1157226c1848dc10375316c32f295099627",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/erd-support.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "8fefeb2fb8f2a611faa1562c9036f2d87e1ef508c2adcdc2f2bbecf9634334df",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/erd-support.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "9e2f680cf4fe1630ab3d92ffa4ed38872f0854cf87969bc30f2b08fadbfb064b",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/erd-support.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "b00acf327954fe43bc0fba4a1eb7e11bcdc1b9d21a96a664396b593623160ce1",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/erd-support.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "97270c98de272c21e5980b9fcb7151691742a714e71c1d874475d993b407f897",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/erd-support.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "70486ea3e037831592a5d6496415b8dec5ffa90b4fa0aa96dbb57f630bd059e1",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/experiment-pipeline.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "8ed27e460ecee6f5cad4412b376f449d16dba4cd2df4d80b1dcc3ab8e412f2bb",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/experiment-pipeline.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "16ada6ab351e326fd98c500507684ac28e418d831e0acd82bb3b1996eb29bc13",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/experiment-pipeline.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "b95400c8ed9e702b3a4c96aad65bc29d0afb16a640910322fec28e554a13fb44",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/experiment-pipeline.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "2359841776adc0f83fb0fc083a01d7372868f9ac69d932158ec3a4b60951c820",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/experiment-pipeline.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "f8acc243386cfb3d0a1800c412e8141d3f5bbb29f80e0eb0f6c4bfd2af6edc23",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/frontend-layers.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "9963a4725ce7b4405b3d8406c1cd91f86a8a81bc3475ee73bff52d397dab29a7",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/frontend-layers.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "94dfdf4b5707fb7ecc36cfc475bcd172b6dae3c2aec6d8a1d4fc8673e85d80ae",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/frontend-layers.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "2ce1e83a966bd0d0c4d8f7c6ec9f1995bfbd76e58095920f4569cd3f78eab60d",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/frontend-layers.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "901e45a73b38ab59164b0d613663ac44fc2a11b56677e2f30ccaff8c7287eba2",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/frontend-layers.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "8263bbff65bdd739c9b674231dd066f03fc4eee8b4e99b9da79e4634cb695ff2",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/hold-sequence.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "453466d70c21f01e4d2e7e3e75aca8d31861cc1c5aaa9f6354592af9cbdcd50d",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/hold-sequence.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "934af89c1cd3a198a3d2361c2053e98a0fdc9671bdb67835546bc0b3b856e04a",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/hold-sequence.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "2be57baf552ce18e360b18f087cc379b68f06aac5a505ee29c34d0106b214f02",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/hold-sequence.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "53de2028a19b91b234af2b39f934ae7f2c909d95b0e44b91dd52691c7bfb4514",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/hold-sequence.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "0179c57c1a7941a4c7a0c766eaf0c0d1dd375d9ecbdf731dea18082a370ae9c5",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/hold-states.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "8041a7f3a6ebb2f94771f297bad0c53267a8d8752785eea96977d9601a55741b",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/hold-states.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "1798012bb38be2a01c2ae0352f82e862786945d98346d2ce046219b20ab6f003",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/hold-states.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "bcebbd4ef95ac3eed8ee6c5b07df267ce271f6b5a796867ce37064177eac43c9",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/hold-states.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "884a77cb782a60d363653963b84c112479d25c2856b8842f283adb7b6b3303fe",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/hold-states.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "5cd76c69f4ebac8c527f3ee8191708f5abcebecaf4e22865ac338acf9b9d2dab",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/media-flow.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "57ad018d6190c48f5b928a4fac33b493ceb2417f64b287e7d48cb852dc25ffdb",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/media-flow.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "4743f20e4d62c87d197e40203704e7fd83f670aff4ff13762d7886498a9e69a0",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/media-flow.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "46522743cc6abc665b7370ace0a911d95c9abe5616e0833e0fc25d3fbae30689",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/media-flow.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "e86df9a6a30a9aeb7523522ee6b7c5fa0b9a4029db629a175f16e8124bb24066",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/media-flow.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "c48f889b1e309fbd5844d71dd91c1d52426344b57226f87d415e6c46f2968223",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/modules.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "84d30bc2b334f5a979754940b5e30d64e8df1dfe48a7ae6f21e74c88013aac53",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/modules.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "08a27e16a80c24eed1a3882bb569f8b7540ce943e1c90626c9794779cc759837",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/modules.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "fdcc0c9e409d821bb70bf75f9b7c5637fc99090d76852d57d4d5bb178ac65ca3",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/modules.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "a6194db4ae1d05166fb45ecb94c3d99ba2fbd6014af72fbf78afa2ec359a573f",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/modules.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "8e137b97050ddf7be738ee33f2c6de41177b8793d2a398f81c2bfe00e4013630",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/notification-flow.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "44e3594d3c3cc70a9f3eff69f27efad86f476f129f09cb6d6e7d1fdd1d6ebed7",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/notification-flow.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "1b9598b371fd081fd0ae331c62dfd67c50b70c1e066b12cced6b370a4be3137a",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/notification-flow.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "9c8f7ef50465fc3ce3f5196acabe197c0ed02b28edf8516b998ba0f2b9333543",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/notification-flow.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "f5c8196838d1330da6ad77cd4bd95dc3ea1b664b1355fc5d8a2f52c6e573928f",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/notification-flow.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "d0498f6c98856790fd83c56697d46447457a6d16953a925c904a2fc53a636a10",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/operations.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "1b840e9f2efef9975685e16f42441ecdee085a62d711a92a164e6a0a5db51f42",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/operations.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "74148141434d0e77059fbeae163e104508c5ff32ac98a86ce40eb1df8eb1ed73",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/operations.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "b0cf334f099f61c80c414ffc55b90b4a2e4e2c35ec123ff694318be598a4caf7",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/operations.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "75953bc6771805593ed2d0c804d58bfe13851a782293b912211e6f22d19ca312",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/operations.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "7a10e04595e066514a606cbdd623e43645c9830380d6ccc97ffef51314ec4dec",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/payout-sequence.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "2b16f427f7580674af943a21381a41b26c0a73ebb1cb4a700b78d1f45b7be326",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/payout-sequence.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "6419de42b07a2ad4eae86eb7a17cb72180a894a8c7083a8e7e336b4eae4bb91a",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/payout-sequence.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "b0cd07e2a82d830160a33f1503bbe73e07a4b29ed0014dad1ab4035c24fce9e7",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/payout-sequence.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "951c64163947e3b9555547b530a1f09d05bc5972a54de7cb0bff7238ab6a1347",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/payout-sequence.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "e0bcdf251fd3ab501690bf473f4cbdd562d27bed665c7058f3132832ff77b228",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/promotion-sequence.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "73747fe12a68f93f664fd4f956513045addc1c20ba6d6b4db1062cb0536ac692",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/promotion-sequence.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "e39275ae608dd840f42128cc30fa539aff3f90079ec284c812e5150eec219395",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/promotion-sequence.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "8f8e1579fdfadb05b3cea7bad308613156cca3c81ba724259c1bcc8a1b196b2d",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/promotion-sequence.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "2b109aa73fc4dca2ca543dba121e53b98c18b63cb03b3cf3255e91d424486c1f",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/promotion-sequence.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "52d52c071147b222deab88cf8d1903fe283c4b6209e075c61eb519165fba6849",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/refund-sequence.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "995e42c7e3559f05c4544fdc0b1d81d5aa248d68821d01e75b23cd72003414ec",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/refund-sequence.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "abb817ae7d679b968398bcaad132035494873ff5637ca5005202e776e11e8336",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/refund-sequence.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "08800caed323756adc62342205f24a00875cb5b23d80a18183c89faa1d5a9455",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/refund-sequence.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "ecc19b7ed87c49e07c5d2f710f327278f77f328cf03f2272a9800e7142c5ada2",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/refund-sequence.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "50021dec34554183f54f362caa1e70207e6aeff099c4b018f8aa1d1354efa3a6",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/refund-states.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "41c94fba90668a07d77cd313e5d3ca0dce3b2170ee35d573d9fd05eda5b25785",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/refund-states.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "446625ea2130a95d3345d9cacbcc3be3701c967874be99bce621528c1b571c19",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/refund-states.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "f424de1eb43a0aa973d4e21d8ebcc0f3f0ddb8c547878444769d908d33bb9128",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/refund-states.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "54545f618bc698c9cad1810764e97b97bbbaf42176734278ce23d04924d6bc23",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/refund-states.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "c0779ebd3e490dd33be21dc7ce63fadd80f9d7d1e161aea70d62a5439b1d23e7",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/usecase-activity.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "3bb4e89f20f71f05040cc221edd2511e6161c2a04a47beee97b76da60febc46d",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/usecase-activity.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "e01ca9e8b5eab528b88022d55c373c257754789d2f5a4659ce55696233993458",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/usecase-activity.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "e1d8a392a9831745be8adb431ef0b8b0fd6ac9d09d2fe83571dc0f653054571b",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/usecase-activity.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "f7cb85a388a84e12885cffebdf40d725fa1d3e267e0d5d38f5acf5e6252380b0",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/usecase-activity.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "7affbbc4aa61ac57f64c41949ceca02b6e0deaa5d666e95a760555a48b4340f5",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/usecase-booking.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "158352367c7c41a5e12a24c14576450941fee693c97568fe5a12229446c40728",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/usecase-booking.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "53f1ba298f31a877689e8e43e0431b1a356b47437ed7d13a24862c6c1331ae28",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/usecase-booking.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "c0af58e78f8b89a4a9cb38036c30b019ed1e0c8b699419ec7a317c32be8ba62c",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/usecase-booking.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "aebc6f510f9ef205ac073708994a223f9f4305fb4347478792f0066b03a832f2",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/usecase-booking.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "dbf41a3c210ab9e8c32dbecd17f0410a5159ea8b8e5ff52f6ae6440d078bc62c",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/usecase-inventory.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "04d8e45c49ff2120252e2e525c0612b96db83e3d18ff36810e26b62b9e6305f8",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/usecase-inventory.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "94755067b9660b776e048cde9f5f87513da88a935603b1844d7f3bcbdd09d368",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/usecase-inventory.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "0a649488cc4e60d410e296c88a7847db9c4ac15df254a64623d852069ab21269",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/usecase-inventory.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "c874ec68bd5f35eb1baa2cdea5e52df3c54acfe28f14598389772e2da33d9211",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/usecase-inventory.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "7f6f14cee07660d91e6ed123050604bf5d645c81cf11156a7b003278d2b47e9b",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/usecase-overall.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "4ced50a3d2f44efc277d94c06c0d6e1ef7eb66b57d6c2316fd5cfc526721d9dc",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/usecase-overall.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "edefc768e81b2b5d6360b1f88054a59aaf478a5e6d9e3555d29c575896569a54",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/usecase-overall.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "cc361a92486e202b9d79a480c546d2284a7205b6c306c2fc4aa4e6b057c80ecb",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/usecase-overall.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "f3434987b14ecd35a76bb9f19b6f1977787b4285ef7ccdacfefd023d9b82ade7",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/usecase-overall.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "1d1d787ab7f9d0d01678f1edb26f837097d3b9c4d3b9c2e8d0c5d36cd585eaca",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/usecase-payout.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "5cbd0c6e6e8e7d8c026b4a422e92c67773d578ecc0c04aed91b4b8800fbcf89f",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/usecase-payout.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "654a0f404ae1297622d4b3c2c9b33f919eead0216f1c6d40db8ab30e4c91b190",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/usecase-payout.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "442e6aa15e75a097c6fa40b84da90de3f1f5ec1b51dfec99858f3d250ac236c4",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/usecase-payout.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "9a0afb796980145c82f8b3c1d5fd03e7c125d37f20a58647ad0d2e9137c73e2b",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/usecase-payout.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "d8af66d5f6828a3a5831ca9c7b347f00d3b811e8345bc02d7bdc8ed23be9d875",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/usecase-platform.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "e8d4312d37d0097f0fc7c49d8cdbbbfd6c5771c8a04a5cbe051bbab8062d8ab6",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/usecase-platform.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "eb85c4242824906f6808cc01ed4c3094de65c18ed91d5360f7c00abff8e26995",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/usecase-platform.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "9d857c3328c66d3533f246d580230c0b9c216736a494d4ab745b1d8545eb29ae",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/usecase-platform.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "8c84b961f8ebffe61396ce3d0f97370f79a7f88891135dc8cd4fc8bdfa5b40c9",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/usecase-platform.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "e31f2477cb50264330014ccc8cc491ea2158ad6df7bd9c3c74a386a0066c5f6e",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/legacy-tikz/usecase-refund.tex",
+      "type": "archived TikZ conversion input",
+      "sha256": "369ed6376e943cca4c44edc02b73eb380632cd0181849ff47c47969fc4762577",
+      "provenance": "Unchanged pre-conversion diagram; source hash and labels/relationships retained in drawio/index.json."
+    },
+    {
+      "path": "shared/diagrams/usecase-refund.tex",
+      "type": "LaTeX language selector for vector draw.io exports",
+      "sha256": "aa6f47047b3b5574dd79fba9e9618784e44138c0c10617855defd38b04fd0b86",
+      "provenance": "Selects the Vietnamese or English PDF without changing semantic figure labels or citations."
+    },
+    {
+      "path": "shared/diagrams/drawio/usecase-refund.drawio",
+      "type": "native editable bilingual draw.io diagram",
+      "sha256": "fa826fabf9289187acbeeb52a6c02560210c3bb2e943bfd5125584448a64e12e",
+      "provenance": "Converted from the archived report diagram on 17 December 2026. Native shapes and connectors, identical semantic topology across two language tabs; reviewed cropped PDF exports."
+    },
+    {
+      "path": "shared/diagrams/exports/vi/usecase-refund.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "e01412cc6e5eeb019247822a6cbc160db9891dca900d31d91d2f578763e2952e",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    },
+    {
+      "path": "shared/diagrams/exports/en/usecase-refund.pdf",
+      "type": "native vector draw.io PDF export",
+      "sha256": "d7b1b6cb6d0a2821a369c95fb71ac270b68adb5f3bf4bb1e2a0099282ae6aa2e",
+      "provenance": "Native draw.io Desktop 32.5.5 cropped single-language PDF export, with embedded editable diagram metadata and vector graphics/fonts. Source/output fingerprints are in drawio/exports.json."
+    }
+  ]
+}

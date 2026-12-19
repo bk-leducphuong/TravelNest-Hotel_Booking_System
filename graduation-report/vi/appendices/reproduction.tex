@@ -1,11 +1,11 @@
 \chapter{Quy trình tái lập và nguồn gốc bằng chứng}\label{app:reproduction}
 
-Phụ lục mô tả cách tái tạo tài liệu và đánh giá cùng phạm vi với kết quả đã công bố. Lệnh là quy trình tham khảo trong môi trường cục bộ cô lập; các lệnh được tổ chức theo mục tiêu kiểm chứng. Các lần thực thi thực tế được ghi riêng trong sổ kiểm chứng. Không cần đưa khóa bí mật, token hoặc tệp môi trường thật vào báo cáo.
+Phụ lục mô tả cách tái tạo tài liệu và đánh giá lại hệ thống trong phạm vi tương ứng với các kết quả đã trình bày. Lệnh là quy trình tham khảo trong môi trường cục bộ cô lập; các lệnh được tổ chức theo mục tiêu kiểm chứng. Các lần thực thi thực tế được ghi riêng trong sổ kiểm chứng. Không cần đưa khóa bí mật, token hoặc tệp môi trường thật vào báo cáo.
 
 \FloatBarrier
 \section{Biên dịch tài liệu và đồng bộ hai ngôn ngữ}\label{app:report-build}
 
-Nguồn dùng XeLaTeX để xử lý Unicode, font Times-like TeX Gyre Termes và Biber theo kiểu IEEE. Các giá trị kết quả dùng một JSON đã chọn lọc và tài nguyên sinh chung. Chạy từ thư mục graduation report, không thay đổi thư mục gốc trong latexmk vì đường dẫn đầu vào đã tương đối theo thư mục này.
+Nguồn dùng XeLaTeX để xử lý Unicode, phông chữ TeX Gyre Termes có kiểu dáng tương tự Times và Biber theo kiểu IEEE. Các giá trị kết quả dùng một JSON đã chọn lọc và các tài nguyên được sinh dùng chung cho hai ngôn ngữ. Chạy từ thư mục \path{graduation-report}, không thay đổi thư mục gốc trong latexmk vì đường dẫn đầu vào đã tương đối theo thư mục này.
 
 Các sơ đồ ca sử dụng, kiến trúc, thực thể, tuần tự và trạng thái được lưu dưới dạng \texttt{.drawio}, mỗi tệp có hai trang ngôn ngữ. Sau khi chỉnh sửa, chạy \path{make diagrams} để xuất lại PDF vector, rồi \path{make all} và \path{make check}. Công cụ kiểm tra đối chiếu các nút, quan hệ, bố cục hai ngôn ngữ và dấu băm của bản xuất. Biểu đồ số liệu tải tiếp tục được sinh bằng PGFPlots từ dữ liệu kết quả.
 
@@ -15,12 +15,12 @@ make all\par
 make check
 \end{quote}
 
-Lệnh make check so sánh nhãn ngữ nghĩa, thứ tự trích dẫn và cấu trúc đề mục hai bản; kiểm hash nguồn và liên kết claim. Kiểm tra này phát hiện lệch cấu trúc nhưng không chứng nhận bản dịch đúng nghĩa. Sau build cần xem lỗi ký tự, tham chiếu chưa giải quyết, tràn bảng và các trang hình ở cả hai ngôn ngữ.
+Lệnh make check so sánh nhãn ngữ nghĩa, thứ tự trích dẫn và cấu trúc đề mục hai bản; kiểm tra giá trị băm của mã nguồn và liên kết giữa các nhận định với bằng chứng. Kiểm tra này phát hiện lệch cấu trúc nhưng không chứng nhận bản dịch đúng nghĩa. Sau khi biên dịch, cần kiểm tra lỗi hiển thị ký tự, tham chiếu chưa được xác định và bảng hoặc hình vượt quá lề ở cả hai ngôn ngữ.
 
 \FloatBarrier
 \section{Tái lập các bộ kiểm thử hiện tại}\label{app:test-commands}
 
-Bảng~\ref{tab:commands} giữ các lệnh chính, bỏ cờ đường dẫn JSON tạm thời để dễ đọc. Các file JSON đầy đủ của lần chạy được rút gọn thành tổng hợp có hash; nguồn đầy đủ có thể chứa tên fixture hoặc đường dẫn máy nên không được chép hàng loạt vào tài liệu.
+Bảng~\ref{tab:commands} giữ các lệnh chính, bỏ cờ đường dẫn JSON tạm thời để dễ đọc. Các tệp JSON đầy đủ của lần chạy được rút gọn thành bản tổng hợp kèm giá trị băm; nguồn đầy đủ có thể chứa tên bộ dữ liệu kiểm thử hoặc đường dẫn máy nên không được chép hàng loạt vào tài liệu.
 
 \begin{table}[htbp]\centering\small\setstretch{1.15}
 \caption{Lệnh kiểm chứng hiện tại}\label{tab:commands}
@@ -35,31 +35,31 @@ Kiến trúc & \path{node server/scripts/checks/architecture.js}\\
 \bottomrule\end{tabular}
 \end{table}
 
-Bộ tích hợp tạo MySQL và Redis riêng, khởi tạo bảng từ model và dừng container sau thực thi. Lần xác minh ngày 15/12/2026 đạt toàn bộ 92 ca. Khi thiếu Docker hoặc ảnh container, cần ghi nhận lỗi môi trường và giữ nguyên kết quả thực thi.
+Bộ tích hợp tạo MySQL và Redis riêng, khởi tạo bảng từ mô hình ORM và dừng container sau thực thi. Lần xác minh ngày 15/12/2026 đạt toàn bộ 92 ca. Khi thiếu Docker hoặc ảnh container, cần ghi nhận lỗi môi trường và giữ nguyên kết quả thực thi.
 
 \FloatBarrier
-\section{Quy trình tải và kiểm chứng tài chính}\label{app:load-protocol}
+\section{Quy trình kiểm thử tải và kiểm chứng giao dịch tài chính}\label{app:load-protocol}
 
 \begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Protocol tối thiểu cho lần chạy mới}\label{tab:protocol}
+\caption{Quy trình tối thiểu cho lần thực nghiệm mới}\label{tab:protocol}
 \begin{tabular}{L{0.23\textwidth}L{0.65\textwidth}}
 \toprule Giai đoạn & Điều kiện cần ghi\\\midrule
-Đóng băng & Commit, dirty state, ảnh digest, migration, cấu hình không bí mật\\
-Cô lập & Schema/Redis riêng, fixture có chủ sở hữu và kế hoạch dọn\\
-Sẵn sàng & Kiểm tra thật tìm kiếm, worker, DB và provider lane\\
-Khởi động & Thời lượng, cache, tiêu chí abort đã định trước\\
-Tải & Mix, tốc độ, thời lượng, VU, cửa sổ lỗi và ngưỡng\\
-Quan sát & Dấu thời gian cùng chuẩn, API/pool/DB/queue/generator\\
-Đối chiếu & SQL với fixture, provider journal và sổ cái độc lập\\
+Đóng băng & Mã commit, trạng thái thay đổi chưa commit, digest của image triển khai, phiên bản lược đồ và cấu hình không chứa bí mật\\
+Cô lập & Schema/Redis riêng, bộ dữ liệu kiểm thử có chủ sở hữu và kế hoạch dọn\\
+Sẵn sàng & Kiểm tra thật tìm kiếm, tiến trình xử lý nền, cơ sở dữ liệu và luồng tích hợp với nhà cung cấp\\
+Khởi động & Thời lượng, trạng thái bộ nhớ đệm, tiêu chí dừng đã định trước\\
+Tải & Tỷ lệ phân bổ yêu cầu, tốc độ mục tiêu, thời lượng, số người dùng ảo (VU), khoảng thời gian phát sinh lỗi và ngưỡng đánh giá\\
+Quan sát & Dấu thời gian cùng chuẩn; chỉ số API, nhóm kết nối, cơ sở dữ liệu, hàng đợi và bộ sinh tải\\
+Đối chiếu & SQL với bộ dữ liệu kiểm thử, nhật ký giao dịch tại nhà cung cấp và sổ cái độc lập\\
 Lặp & Quy tắc trạng thái mới, thứ tự chạy và giữ mọi kết quả\\
-Kết luận & Tách performance/correctness/environment/evidence\\
+Kết luận & Đánh giá riêng hiệu năng, tính đúng đắn, môi trường và mức đầy đủ của bằng chứng\\
 \bottomrule\end{tabular}
 \end{table}
 
-Bảng~\ref{tab:protocol} ngăn cách thay đổi một biến với thay đổi cả môi trường. Với thử pool, ảnh phải thực sự đọc cấu hình pool và giá trị quan sát phải khớp manifest. Với tài chính, bộ mô phỏng phải có journal riêng cho lần chạy; lost response phải ghi hiệu ứng rồi ngắt phản hồi, không chỉ ném lỗi trước khi nhận yêu cầu. Đối soát sau chạy không gọi lại dịch vụ đã thực hiện nghĩa vụ để tự xác nhận.
+Bảng~\ref{tab:protocol} xác định các điều kiện cần kiểm soát để phân biệt ảnh hưởng của biến được thay đổi với ảnh hưởng của các biến môi trường khác. Khi thử nghiệm nhóm kết nối, image triển khai phải thực sự sử dụng cấu hình kết nối được chỉ định và giá trị quan sát phải khớp manifest. Với tài chính, bộ mô phỏng phải có nhật ký giao dịch riêng cho lần chạy; trường hợp mô phỏng mất phản hồi phải thực hiện và lưu giao dịch tại nhà cung cấp mô phỏng trước khi ngắt phản hồi, không chỉ ném lỗi trước khi nhận yêu cầu. Đối soát sau chạy không gọi lại dịch vụ đã thực hiện nghĩa vụ để tự xác nhận.
 
 \FloatBarrier
-\section{Sổ dữ liệu lưu trữ và truy vết}\label{app:artifact-register}
+\section{Danh mục dữ liệu thực nghiệm đã lưu và thông tin truy vết}\label{app:artifact-register}
 
 Bảng~\ref{tab:artifact-runs} nhóm các thí nghiệm theo mục tiêu. Để tái lập, cần chuẩn bị dữ liệu đầu vào tương ứng, giữ điều kiện thực thi và lưu kết quả gốc để đối chiếu với các bảng tổng hợp.
 
@@ -67,22 +67,22 @@ Bảng~\ref{tab:artifact-runs} nhóm các thí nghiệm theo mục tiêu. Để 
 \caption{Định danh dữ liệu lưu trữ được sử dụng}\label{tab:artifact-runs}
 \begin{tabular}{L{0.62\textwidth}L{0.26\textwidth}}
 \toprule Nhóm thí nghiệm & Phạm vi\\\midrule
-\texttt{contention-all-local-last-room} & Tranh chấp / tồn\\
-\texttt{contention-all-local-limited-stock} & Tranh chấp / tồn\\
-\texttt{contention-all-local-hold-expiry} & Tranh chấp / tồn\\
-\texttt{contention-all-local-duplicate-booking} & Tranh chấp / tồn\\
-\texttt{contention-all-local-cancellation-retry} & Tranh chấp / tồn\\
-\texttt{contention-all-local-duplicate-payment-event} & Tranh chấp / tồn\\
-\texttt{refund} & Tài chính / verification\\
-\texttt{payout-case} & Tài chính / verification\\
-\texttt{refund-case-duplicate-cancel} & Tài chính / verification\\
-\texttt{refund-case-duplicate-refund} & Tài chính / verification\\
-\texttt{refund-case-duplicate-webhook} & Tài chính / verification\\
-\texttt{refund-case-lost-response} & Tài chính / verification\\
-\texttt{refund-case-non-refundable} & Tài chính / verification\\
-\texttt{refund-case-partial-refund} & Tài chính / verification\\
-\texttt{refund-case-provider-decline} & Tài chính / verification\\
-\texttt{refund-case-worker-interruption} & Tài chính / verification\\
+\texttt{contention-all-local-last-room} & Xử lý đồng thời / số lượng phòng\\
+\texttt{contention-all-local-limited-stock} & Xử lý đồng thời / số lượng phòng\\
+\texttt{contention-all-local-hold-expiry} & Xử lý đồng thời / số lượng phòng\\
+\texttt{contention-all-local-duplicate-booking} & Xử lý đồng thời / số lượng phòng\\
+\texttt{contention-all-local-cancellation-retry} & Xử lý đồng thời / số lượng phòng\\
+\texttt{contention-all-local-duplicate-payment-event} & Xử lý đồng thời / số lượng phòng\\
+\texttt{refund} & Tài chính / xác minh\\
+\texttt{payout-case} & Tài chính / xác minh\\
+\texttt{refund-case-duplicate-cancel} & Tài chính / xác minh\\
+\texttt{refund-case-duplicate-refund} & Tài chính / xác minh\\
+\texttt{refund-case-duplicate-webhook} & Tài chính / xác minh\\
+\texttt{refund-case-lost-response} & Tài chính / xác minh\\
+\texttt{refund-case-non-refundable} & Tài chính / xác minh\\
+\texttt{refund-case-partial-refund} & Tài chính / xác minh\\
+\texttt{refund-case-provider-decline} & Tài chính / xác minh\\
+\texttt{refund-case-worker-interruption} & Tài chính / xác minh\\
 \texttt{p7-api-recovery2} & Phục hồi / ổn định\\
 \texttt{p7-spike} & Phục hồi / ổn định\\
 \texttt{p7-soak-short} & Phục hồi / ổn định\\
@@ -92,4 +92,4 @@ Bảng~\ref{tab:artifact-runs} nhóm các thí nghiệm theo mục tiêu. Để 
 
 Các thí nghiệm sử dụng bộ dữ liệu và môi trường riêng. Khi tái lập, cần giữ nguyên chính sách, cấu hình tải và điều kiện quan sát; các dữ liệu nguồn chi tiết được quản lý cùng hồ sơ thực nghiệm.
 
-Nguồn chính thức bên ngoài được kiểm tra ngày 14/12/2026 và ghi trong bibliography. Tài liệu sản phẩm chỉ hỗ trợ so sánh giới hạn; tài liệu kỹ thuật hỗ trợ ngữ nghĩa công nghệ. Mẫu đồ án được dùng cho cấu trúc và bố cục, không dùng số liệu, khảo sát hoặc lời văn của tác giả khác.
+Nguồn chính thức bên ngoài được kiểm tra ngày 14/12/2026 và ghi trong danh mục tài liệu tham khảo. Tài liệu sản phẩm được sử dụng để so sánh phạm vi chức năng; tài liệu kỹ thuật là cơ sở giải thích đặc điểm và cách sử dụng công nghệ. Mẫu đồ án được dùng cho cấu trúc và bố cục, không dùng số liệu, khảo sát hoặc lời văn của tác giả khác.

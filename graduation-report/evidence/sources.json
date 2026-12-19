@@ -680,8 +680,11 @@
     {
       "group": "report-current-tests",
       "path": "graduation-report/shared/experimental-data/curated/functional-cases.json",
-      "sha256": "9f8beaa6ea3ad79f57181f94ff300a0c7e837c396b51690aafe1c91112d938e9",
-      "review_date": "2026-12-15"
+      "sha256": "e1ebd509a043c25176ae5a154ab790028797c17e86c24583060a1237efaede65",
+      "review_date": "2026-12-15",
+      "editorial_previous_sha256": "9f8beaa6ea3ad79f57181f94ff300a0c7e837c396b51690aafe1c91112d938e9",
+      "editorial_review_date": "2026-12-19",
+      "editorial_review": "Vietnamese descriptions/captions only; model names, field types, case IDs, commands, statuses, English descriptions and numerical results preserved. Previous complete register retained in history/2026-12-19-before-editorial-sources.json."
     },
     {
       "group": "repo-ci",
@@ -698,18 +701,24 @@
     {
       "group": "repo-schema",
       "path": "graduation-report/shared/data-dictionary.json",
-      "sha256": "649fc76f63122f2b251ac6a450974bb46858264aee4849036da762100107555b",
+      "sha256": "56d60800f5b765f076ad993c74b61d08d723f686794ec57d228f5368c7305e9a",
       "review_date": "2026-12-15",
-      "review": "Complete precision/scale strings and bilingual semantic field descriptions reviewed against model declarations."
+      "review": "Complete precision/scale strings and bilingual semantic field descriptions reviewed against model declarations.",
+      "editorial_previous_sha256": "649fc76f63122f2b251ac6a450974bb46858264aee4849036da762100107555b",
+      "editorial_review_date": "2026-12-19",
+      "editorial_review": "Vietnamese descriptions/captions only; model names, field types, case IDs, commands, statuses, English descriptions and numerical results preserved. Previous complete register retained in history/2026-12-19-before-editorial-sources.json."
     },
     {
       "group": "repo-schema",
       "path": "graduation-report/scripts/generate-dictionary.py",
-      "sha256": "72b6a38f445359de32cb813d4dd2721cdf23c40fe73a1e0d368e4db1f68fefba",
+      "sha256": "2f28c3109d473ee5c85f878682c753c77919b5379fb861a809ec121bbace4260",
       "review_date": "2026-12-15",
       "review": "Complete precision/scale strings and bilingual semantic field descriptions reviewed against model declarations.",
       "previous_sha256": "f0e877b978f0b4208af83111d10b148e3f4d640ec5f85686ba6d08cbea7d5668",
-      "layout_review": "Keep each model heading and complete field table together to avoid stranded headings."
+      "layout_review": "Keep each model heading and complete field table together to avoid stranded headings.",
+      "editorial_previous_sha256": "72b6a38f445359de32cb813d4dd2721cdf23c40fe73a1e0d368e4db1f68fefba",
+      "editorial_review_date": "2026-12-19",
+      "editorial_review": "Vietnamese descriptions/captions only; model names, field types, case IDs, commands, statuses, English descriptions and numerical results preserved. Previous complete register retained in history/2026-12-19-before-editorial-sources.json."
     }
   ],
   "completion_inspection_date": "2026-12-14",
@@ -751,5 +760,11 @@
         }
       ]
     }
-  ]
+  ],
+  "editorial_review": {
+    "date": "2026-12-19",
+    "verification": "2026-12-19-vietnamese-editorial-review.md",
+    "previous_register": "history/2026-12-19-before-editorial-sources.json",
+    "scope": "Language editing; no new application execution or production observation."
+  }
 }

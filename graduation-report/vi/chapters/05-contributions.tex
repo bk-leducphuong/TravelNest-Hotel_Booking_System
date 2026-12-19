@@ -1,120 +1,120 @@
 \chapter{Các giải pháp và đóng góp nổi bật}\label{ch:contributions}
 
-Chương này tập trung vào bốn bài toán kỹ thuật: phân bổ tồn khi cạnh tranh, phục hồi tài chính khi kết quả chưa xác định, bảo toàn nghĩa vụ chi trả và đánh giá tải trên tài nguyên hữu hạn. Mỗi phần trình bày rủi ro, cơ chế và kết quả trong phạm vi bằng chứng. Các đóng góp tập trung vào cách kết hợp ranh giới giao dịch, định danh thao tác và đối soát để giải quyết yêu cầu của hệ thống.
+Chương này tập trung vào bốn bài toán kỹ thuật: phân bổ số lượng phòng khi xử lý nhiều yêu cầu đồng thời, phục hồi tài chính khi kết quả chưa xác định, bảo toàn nghĩa vụ chi trả và đánh giá tải trên tài nguyên hữu hạn. Mỗi phần trình bày rủi ro, cơ chế và kết quả trong phạm vi bằng chứng. Các đóng góp tập trung vào cách kết hợp ranh giới giao dịch, định danh thao tác và đối soát để giải quyết yêu cầu của hệ thống.
 
 \FloatBarrier
-\section{Bảo toàn tồn phòng khi truy cập đồng thời}\label{sec:inventory-contribution}
+\section{Bảo toàn số lượng phòng khi truy cập đồng thời}\label{sec:inventory-contribution}
 
 \FloatBarrier
 \subsection{Bài toán kiểm tra rồi cập nhật}\label{sec:inventory-race}
 
-Gọi $T_{r,d}$, $B_{r,d}$ và $H_{r,d}$ lần lượt là tổng phân bổ, đã đặt và đang giữ của loại phòng $r$ ngày $d$. Bất biến của luồng checkout được biểu diễn như sau::
+Gọi $T_{r,d}$, $B_{r,d}$ và $H_{r,d}$ lần lượt là tổng số phòng được phân bổ, số phòng đã đặt và số phòng đang giữ của loại phòng $r$ ngày $d$. Ràng buộc bất biến của luồng bước xác nhận đặt phòng được biểu diễn như sau:
 
 \begin{equation}\label{eq:inventory} B_{r,d}\geq0,\quad H_{r,d}\geq0,\quad B_{r,d}+H_{r,d}\leq T_{r,d}.\end{equation}
 
-Hai yêu cầu có thể đọc cùng trạng thái còn một phòng rồi cùng tăng số giữ. Kiểm tra ở JavaScript trước thao tác ghi không ngăn được lịch xen kẽ đó. Bảng~\ref{tab:race} minh họa một lịch không an toàn; đây là ví dụ lập luận, không phải dữ liệu đo.
+Hai yêu cầu có thể đọc cùng trạng thái còn một phòng rồi cùng tăng số giữ. Việc kiểm tra điều kiện trong JavaScript trước khi cập nhật cơ sở dữ liệu không ngăn được trường hợp các thao tác của hai yêu cầu xen kẽ như trên. Bảng~\ref{tab:race} minh họa một lịch không an toàn; đây là ví dụ lập luận, không phải dữ liệu đo.
 
 \begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{Lịch xen kẽ minh họa kiểm tra ngoài thao tác ghi}\label{tab:race}
+\caption{Trình tự thực thi xen kẽ khi kiểm tra số lượng trước thao tác cập nhật}\label{tab:race}
 \begin{tabular}{L{0.12\textwidth}L{0.38\textwidth}L{0.38\textwidth}}
 \toprule Bước & Yêu cầu A & Yêu cầu B\\\midrule
-1 & Đọc tồn còn 1 & Chưa ghi\\
-2 & Chưa ghi & Đọc tồn còn 1\\
+1 & Đọc số phòng còn 1 & Chưa ghi\\
+2 & Chưa ghi & Đọc số phòng còn 1\\
 3 & Kiểm tra đạt; tăng H & Giữ kết quả đọc cũ\\
 4 & Hoàn tất & Kiểm tra cũ đạt; tăng H lần nữa\\
 \bottomrule\end{tabular}
 \end{table}
 
-Với kỳ nhiều đêm, ngay cả khi từng ngày riêng không vượt tồn, phân bổ một phần vẫn không đáp ứng nghiệp vụ. Vì vậy có hai trách nhiệm: quyết định số lượng tại mỗi hàng và tính nguyên tử của tập ngày. Chỉ bổ sung khóa trên một bộ đếm ở bộ nhớ tiến trình không giải quyết khi nhiều replica cùng nhận yêu cầu.
+Với kỳ nhiều đêm, ngay cả khi từng ngày riêng không vượt số phòng phân bổ, phân bổ một phần vẫn không đáp ứng nghiệp vụ. Vì vậy có hai trách nhiệm: quyết định số lượng tại mỗi hàng và tính nguyên tử của tập ngày. Chỉ bổ sung khóa trên một bộ đếm ở bộ nhớ tiến trình không giải quyết khi nhiều bản sao cùng nhận yêu cầu.
 
 \FloatBarrier
 \subsection{Cập nhật có điều kiện và giao dịch toàn kỳ}\label{sec:guarded-update}
 
-Kho truy vấn kiểm tra số lượng $q$ là số nguyên dương và đặt điều kiện còn phòng ngay trong câu cập nhật. Biểu thức rút gọn là:
+Lớp truy cập dữ liệu kiểm tra $q$ là số nguyên dương và đưa điều kiện đủ số lượng phòng vào câu lệnh UPDATE. Biểu thức rút gọn là:
 
 \begin{equation}\label{eq:guard} H_{r,d}\leftarrow H_{r,d}+q\quad\text{if}\quad T_{r,d}-B_{r,d}-H_{r,d}\geq q.\end{equation}
 
-Câu lệnh còn lọc phòng, ngày và trạng thái mở. Kết quả phải tác động đúng một hàng; trường hợp không đạt trở thành lỗi tồn và phản hồi xung đột. Hàm hàng loạt sắp xếp phòng ổn định, duyệt ngày không gồm checkout và dùng transaction do bên gọi cung cấp. Hold cùng chi tiết và các bộ đếm được ghi hoặc hoàn tác cùng nhau \cite{repo-holds}.
+Câu lệnh còn lọc phòng, ngày và trạng thái mở. Kết quả phải tác động đúng một hàng; nếu không cập nhật được đúng một bản ghi, hệ thống trả lỗi không đủ điều kiện phân bổ và phản hồi xung đột. Hàm hàng loạt sắp xếp phòng ổn định, xử lý các ngày từ ngày nhận phòng đến trước ngày trả phòng và dùng đối tượng giao dịch do hàm gọi cung cấp. Hold cùng chi tiết và các bộ đếm được ghi hoặc hoàn tác cùng nhau \cite{repo-holds}.
 
-Lập luận cục bộ như sau: giả sử hàng trước cập nhật thỏa Công thức~\ref{eq:inventory}; nếu điều kiện trong Công thức~\ref{eq:guard} đúng, tăng $H$ thêm $q$ vẫn giữ tổng không vượt $T$. Nếu điều kiện sai thì không có thay đổi trên hàng đó. Khi một ngày thất bại, giao dịch bao quanh hoàn tác các ngày trước. Lập luận áp dụng khi giao dịch được truyền xuyên suốt và các đường ghi cùng tuân thủ bất biến ban đầu.
+Lập luận cục bộ như sau: giả sử hàng trước cập nhật thỏa Công thức~\ref{eq:inventory}; nếu điều kiện trong Công thức~\ref{eq:guard} đúng, tăng $H$ thêm $q$ vẫn giữ tổng không vượt $T$. Nếu điều kiện sai thì không có thay đổi trên hàng đó. Khi một ngày thất bại, giao dịch bao quanh hoàn tác các ngày trước. Lập luận áp dụng khi giao dịch được truyền xuyên suốt và các luồng cập nhật dữ liệu cùng tuân thủ bất biến ban đầu.
 
-Giải phóng có điều kiện $H\geq q$ để tránh giảm âm. Dịch vụ khóa hold trước khi kiểm tra trạng thái đang hoạt động, nên hai yêu cầu giải phóng không cùng đi qua quyết định hợp lệ trên cùng trạng thái. Chuyển đổi truyền cùng giao dịch qua giải phóng giữ và tăng đã đặt. Khi giao dịch thất bại, khoảng trống trung gian không được commit riêng \cite{repo-holds,repo-checkout}.
+Thao tác giải phóng chỉ được thực hiện khi $H\geq q$, nhằm tránh làm số phòng đang giữ trở thành số âm. Dịch vụ khóa bản ghi giữ phòng trước khi kiểm tra trạng thái đang hoạt động, nên hai yêu cầu giải phóng không cùng đi qua quyết định hợp lệ trên cùng trạng thái. Chuyển đổi truyền cùng đối tượng giao dịch khi giảm số phòng đang giữ và tăng số phòng đã đặt. Khi giao dịch thất bại, khoảng trống trung gian không được ghi nhận trong giao dịch riêng \cite{repo-holds,repo-checkout}.
 
 \FloatBarrier
 \subsection{Kết quả tranh chấp và giới hạn bảo đảm}\label{sec:inventory-results}
 
-Bảng~\ref{tab:contention-design} tổng hợp sáu tình huống tranh chấp cục bộ đã được kiểm chứng. Mỗi ca đối chiếu phản hồi nghiệp vụ với trạng thái tồn phòng, hold và booking sau khi các yêu cầu kết thúc \cite{report-local}.
+Bảng~\ref{tab:contention-design} tổng hợp sáu tình huống tranh chấp cục bộ đã được kiểm chứng. Mỗi ca đối chiếu phản hồi nghiệp vụ với dữ liệu số lượng phòng, bản ghi giữ phòng và đơn đặt phòng sau khi các yêu cầu kết thúc \cite{report-local}.
 
 \input{shared/experimental-data/generated/contention}
 
-Hai tình huống phòng cuối và tồn hữu hạn quan sát đúng số giữ được chấp nhận theo sức chứa; các kiểm tra sau chạy còn đối chiếu số đếm với hold/booking hoạt động. Ca expiry quan sát giải phóng của worker. Bốn phản hồi replay trong ca cancellation retry có ý nghĩa khác bốn phản hồi in progress ở ca duplicate booking: một loại trả quyết định đã có, loại kia báo thao tác đang xử lý.
+Trong hai tình huống tranh chấp phòng cuối và số lượng phòng hữu hạn, số yêu cầu giữ phòng thành công phù hợp với số phòng được phân bổ; các kiểm tra sau chạy còn đối chiếu số đếm với bản ghi giữ phòng/đơn đặt phòng hoạt động. Trong ca kiểm thử hết hạn, tiến trình nền đã giải phóng số phòng được giữ tạm thời. Bốn phản hồi trả lại kết quả đã lưu trong ca thử lại yêu cầu hủy khác với bốn phản hồi báo đang xử lý trong ca gửi trùng yêu cầu đặt phòng.
 
-Các ca phòng cuối và sức chứa hữu hạn xác nhận RQ1 trong điều kiện kiểm thử. Bộ tích hợp MySQL bổ sung bằng chứng trên giao dịch và khóa thật; kết quả được trình bày ở Chương~\ref{ch:design}. Giới hạn của đường điều chỉnh tồn phòng quản trị được tổng hợp ở phần đánh giá tính hợp lệ \cite{repo-admin-inventory,repo-contention-tests}.
+Các ca phòng cuối và sức chứa hữu hạn xác nhận RQ1 trong điều kiện kiểm thử. Bộ tích hợp MySQL bổ sung bằng chứng trên giao dịch và khóa thật; kết quả được trình bày ở Chương~\ref{ch:design}. Giới hạn của đường điều chỉnh số lượng phòng quản trị được tổng hợp ở phần đánh giá tính hợp lệ \cite{repo-admin-inventory,repo-contention-tests}.
 
 \FloatBarrier
 \subsection{So sánh cơ chế và giới hạn suy luận}\label{sec:inventory-alternatives}
 
-Bảng~\ref{tab:inventory-alternatives} so sánh các cách điều phối có thể dùng. Đây là phân tích hồi cứu, không tuyên bố đồ án đã dựng và benchmark mọi phương án. Đặc điểm quyết định của giải pháp được chọn là giữ dữ liệu và điều kiện cập nhật ở cùng cơ sở dữ liệu đang sở hữu tồn.
+Bảng~\ref{tab:inventory-alternatives} so sánh các cách điều phối có thể dùng. Đây là phân tích hồi cứu, không tuyên bố đồ án đã dựng và benchmark mọi phương án. Đặc điểm quyết định của giải pháp được chọn là giữ dữ liệu và điều kiện cập nhật ở cùng cơ sở dữ liệu đang quản lý số lượng phòng.
 
 \begin{table}[htbp]\centering\small\setstretch{1.15}
-\caption{So sánh phương án bảo vệ tồn phòng}\label{tab:inventory-alternatives}
+\caption{So sánh phương án bảo vệ số lượng phòng}\label{tab:inventory-alternatives}
 \begin{tabular}{L{0.27\textwidth}L{0.29\textwidth}L{0.32\textwidth}}
 \toprule Phương án & Ưu điểm & Điều kiện và chi phí\\\midrule
 Đọc rồi ghi & Dễ viết và trả lỗi sơ bộ & Không đủ chống cạnh tranh nếu thiếu bảo vệ tại ghi\\
-Khóa bi quan trước đọc & Quyết định trên hàng đã khóa & Khóa nhiều đêm lâu hơn; thứ tự và rollback vẫn quan trọng\\
-UPDATE có điều kiện & Gắn điều kiện với hiệu ứng lượng & Kiểm số hàng; cần transaction toàn kỳ\\
-Khóa Redis & Có thể phối hợp ngoài tiến trình & Phải xử lý lease, fencing và đồng bộ với SQL\\
-Tuần tự qua hàng đợi & Giảm cạnh tranh đường ghi được gom & Tăng độ trễ và vẫn cần trạng thái bền vững\\
+Khóa bi quan trước đọc & Quyết định trên hàng đã khóa & Khóa nhiều đêm lâu hơn; thứ tự và hoàn tác giao dịch vẫn quan trọng\\
+UPDATE có điều kiện & Kiểm tra điều kiện và cập nhật số lượng trong cùng câu lệnh & Kiểm tra số bản ghi; cần giao dịch bao phủ toàn kỳ\\
+Khóa Redis & Có thể phối hợp ngoài tiến trình & Cần quyền có thời hạn, mã bảo vệ quyền xử lý và đồng bộ với SQL\\
+Tuần tự qua hàng đợi & Giảm cạnh tranh luồng cập nhật dữ liệu được gom & Tăng độ trễ và vẫn cần trạng thái bền vững\\
 \bottomrule\end{tabular}
 \end{table}
 
-Các checker lịch sử đối chiếu trạng thái sau chạy, ví dụ held bằng tổng hold hoạt động. Điều đó mạnh hơn chỉ nhìn tỷ lệ HTTP thành công nhưng vẫn khác quan sát mọi trạng thái trung gian. Một câu kiểm tra mang tên no oversell không trở thành chứng minh theo thời gian nếu chỉ truy vấn ảnh chụp cuối. Do đó kết luận của báo cáo dựa đồng thời vào lập luận thao tác ghi, transaction và kết quả fixture.
+Các checker lịch sử đối chiếu trạng thái sau chạy, ví dụ held bằng tổng bản ghi giữ phòng hoạt động. Điều đó mạnh hơn chỉ nhìn tỷ lệ HTTP thành công nhưng vẫn khác quan sát mọi trạng thái trung gian. Phép kiểm tra no oversell chỉ xác nhận trạng thái cuối nếu được thực hiện sau khi toàn bộ yêu cầu kết thúc; nó không chứng minh ràng buộc được duy trì ở mọi thời điểm. Do đó kết luận của báo cáo dựa đồng thời vào lập luận thao tác ghi, giao dịch cơ sở dữ liệu và kết quả kiểm thử.
 
-Nếu mở rộng phân bổ nhiều khách sạn hoặc nhiều cơ sở dữ liệu, giả thiết giao dịch hiện tại sẽ thay đổi. Khi đó cần xác định ý nghĩa chấp nhận từng phần, bù hoặc retry ở cấp nghiệp vụ; không chỉ chuyển cùng hàm sang một worker khác rồi giữ nguyên tuyên bố nguyên tử.
+Nếu mở rộng phân bổ nhiều khách sạn hoặc nhiều cơ sở dữ liệu, giả thiết giao dịch hiện tại sẽ thay đổi. Khi đó cần xác định ý nghĩa chấp nhận từng phần, bù hoặc thực hiện lại yêu cầu ở cấp nghiệp vụ; không chỉ chuyển cùng hàm sang một tiến trình xử lý nền khác rồi giữ nguyên tuyên bố nguyên tử.
 
 \FloatBarrier
 \section{Phục hồi giao dịch tài chính khi thử lại}\label{sec:finance-contribution}
 
 \FloatBarrier
-\subsection{Webhook trùng và nhận xử lý sự kiện}\label{sec:receipt}
+\subsection{Xử lý webhook trùng lặp và quyền tiếp nhận sự kiện}\label{sec:receipt}
 
-Thông điệp từ nhà cung cấp có thể lặp và đến khác thứ tự. Stripe yêu cầu xác minh chữ ký bằng nội dung gốc và lưu ý xử lý sự kiện trùng hoặc không theo thứ tự \cite{stripe-webhooks}. Trong Trestay, xác minh đứng trước nhận xử lý. Repository tìm/tạo receipt theo event id rồi khóa hàng để quyết định: processed trả xác nhận trùng; processing còn trong khoảng năm phút trả busy; trường hợp còn lại được nhận lại \cite{repo-webhooks}.
+Thông điệp từ nhà cung cấp có thể lặp và đến khác thứ tự. Stripe yêu cầu xác minh chữ ký bằng nội dung gốc và lưu ý xử lý sự kiện trùng hoặc không theo thứ tự \cite{stripe-webhooks}. Trong Trestay, xác minh đứng trước nhận xử lý. Lớp truy cập dữ liệu tìm hoặc tạo bản ghi tiếp nhận theo mã sự kiện, rồi khóa bản ghi để quyết định: nếu sự kiện ở trạng thái \texttt{processed}, hệ thống xác nhận sự kiện đã hoàn tất; nếu đang \texttt{processing} trong thời hạn năm phút, hệ thống báo đang xử lý (\texttt{busy}); các trường hợp còn lại có thể được tiếp nhận lại \cite{repo-webhooks}.
 
-Receipt kiểm soát xử lý lặp theo mã sự kiện; khóa nghiệp vụ tiếp tục kiểm soát hiệu ứng theo ý định. Hai sự kiện có mã khác nhau vẫn có thể mô tả cùng payment hoặc refund. Vì vậy handler phải tiếp tục đối chiếu đối tượng và dùng khóa nghiệp vụ/nhóm sổ cái ổn định. Nếu handler commit nhưng receipt chưa kịp được đánh processed do tiến trình chết, xử lý lại phải tìm được trạng thái đã ghi thay vì ghi tác động lần nữa.
+Bản ghi tiếp nhận kiểm soát xử lý lặp theo mã sự kiện; khóa nghiệp vụ kiểm soát tác động theo định danh thao tác. Hai sự kiện có mã khác nhau vẫn có thể mô tả cùng khoản thanh toán hoặc hoàn tiền. Vì vậy bộ xử lý phải tiếp tục đối chiếu đối tượng và dùng khóa nghiệp vụ/nhóm sổ cái ổn định. Nếu bộ xử lý ghi nhận thành công giao dịch nhưng bản ghi tiếp nhận chưa kịp được đánh dấu \texttt{processed} do tiến trình chết, xử lý lại phải tìm được trạng thái đã ghi thay vì ghi tác động lần nữa.
 
 \FloatBarrier
-\subsection{Nghĩa vụ, khóa thuê và đối soát}\label{sec:obligation}
+\subsection{Lưu trữ nghĩa vụ hoàn tiền, quyền xử lý có thời hạn và đối soát}\label{sec:obligation}
 
-Hình~\ref{fig:refund-seq} mô tả ca mất phản hồi. Quyết định hủy và nghĩa vụ đã commit trước khi worker gọi nhà cung cấp. Worker nhận xử lý bằng khóa trên payment/refund, kiểm tra tính đủ điều kiện, lịch thử lại và khóa thuê. Lần nhận cập nhật số lần thử, thời điểm đầu và token thuê; cuộc gọi mạng diễn ra sau giao dịch nhận xử lý \cite{repo-refund}.
+Hình~\ref{fig:refund-seq} mô tả ca mất phản hồi. Quyết định hủy và nghĩa vụ đã được ghi nhận trong giao dịch trước khi tiến trình xử lý nền gọi nhà cung cấp. Tiến trình xử lý nền tiếp nhận xử lý bằng cách khóa các bản ghi thanh toán và hoàn tiền, kiểm tra tính đủ điều kiện, lịch thử lại và quyền xử lý có thời hạn. Lần nhận cập nhật số lần thử, thời điểm đầu và mã bảo vệ quyền xử lý; cuộc gọi mạng diễn ra sau giao dịch nhận xử lý \cite{repo-refund}.
 
 \begin{figure}[htbp]\centering
 \input{shared/diagrams/refund-sequence}
-\caption{Hoàn tiền khi nhà cung cấp nhận nhưng mất phản hồi}\label{fig:refund-seq}\end{figure}
+\caption{Quy trình phục hồi khi yêu cầu hoàn tiền đã được nhà cung cấp tiếp nhận nhưng phản hồi bị mất}\label{fig:refund-seq}\end{figure}
 
-Khi đã có provider refund id, đường xử lý đọc lại đối tượng đó. Khi đã từng gọi nhưng chưa có id, hệ thống tìm theo metadata trước khi tạo mới. Khóa gửi là định danh ổn định từ refund record. Ngưỡng phát lại an toàn là hai mươi ba giờ; khi vượt ngưỡng mà chưa xác định được hiệu ứng, hệ thống yêu cầu chú ý thủ công thay vì tạo tác động mới không kiểm soát.
+Khi đã có mã giao dịch hoàn tiền tại nhà cung cấp, luồng xử lý đọc lại đối tượng đó. Khi đã từng gọi nhưng chưa có id, hệ thống tìm giao dịch hoàn tiền tương ứng theo siêu dữ liệu trước khi gửi yêu cầu tạo mới. Khóa gửi là định danh ổn định từ bản ghi hoàn tiền. Khoảng thời gian cho phép gửi lại yêu cầu với cùng khóa lũy đẳng được giới hạn ở hai mươi ba giờ; khi vượt ngưỡng mà chưa xác định được kết quả tại nhà cung cấp, hệ thống yêu cầu xem xét thủ công thay vì tạo tác động mới không kiểm soát.
 
-Lỗi chưa xác định giữ refund ở processing và workflow unknown. Backoff bắt đầu từ ba mươi giây và tăng theo cấp số nhân đến tối đa một giờ; sau giới hạn tám lần hoặc lỗi vĩnh viễn, needs attention giữ nghĩa vụ để xử lý. Hình~\ref{fig:refund-state} tách trạng thái thực thi khỏi kết quả nhà cung cấp; hai trục không bị gộp thành một cờ thành công/thất bại \cite{repo-refund}.
+Khi chưa xác định được kết quả, bản ghi hoàn tiền tiếp tục ở trạng thái \texttt{processing}, còn trạng thái thực thi (workflow) là \texttt{unknown}. Thời gian chờ trước khi thử lại (backoff) bắt đầu từ ba mươi giây và tăng theo cấp số nhân đến tối đa một giờ; sau giới hạn tám lần hoặc lỗi vĩnh viễn, hệ thống chuyển sang trạng thái \texttt{needs\_attention} và tiếp tục lưu nghĩa vụ để xem xét thủ công. Hình~\ref{fig:refund-state} tách trạng thái thực thi khỏi kết quả nhà cung cấp; hai trục không bị gộp thành một cờ thành công/thất bại \cite{repo-refund}.
 
 \begin{figure}[htbp]\centering
 \input{shared/diagrams/refund-states}
-\caption{Hình chiếu trạng thái xử lý hoàn tiền}\label{fig:refund-state}\end{figure}
+\caption{Sơ đồ các trạng thái xử lý hoàn tiền}\label{fig:refund-state}\end{figure}
 
-Đối soát xác nhận charge, số tiền theo đơn vị nhỏ nhất và tiền tệ trước khi chấp nhận kết quả. Cập nhật refund, tổng đã hoàn của transaction và ghi sổ nằm trong giao dịch kết thúc. Nếu provider đã thành công nhưng ghi sổ lỗi, lần chạy sau đối soát cùng đối tượng; không được ghi rằng provider thất bại chỉ vì local commit thất bại. Các nhánh provider xác nhận failed/cancelled còn có xử lý đảo bút toán phù hợp \cite{repo-refund,repo-ledger}.
+Đối soát xác nhận giao dịch thu tiền gốc (charge), số tiền theo đơn vị nhỏ nhất và tiền tệ trước khi chấp nhận kết quả. Cập nhật bản ghi hoàn tiền, tổng tiền đã hoàn của giao dịch gốc và ghi sổ nằm trong giao dịch kết thúc. Nếu nhà cung cấp đã thực hiện hoàn tiền thành công nhưng việc ghi sổ nội bộ thất bại, lần xử lý tiếp theo sẽ đối soát lại cùng giao dịch hoàn tiền; không được ghi rằng nhà cung cấp thất bại chỉ vì giao dịch nội bộ không được ghi nhận thành công. Các nhánh nhà cung cấp xác nhận trạng thái \texttt{failed}/\texttt{cancelled} còn có xử lý đảo bút toán phù hợp \cite{repo-refund,repo-ledger}.
 
 \FloatBarrier
-Luồng hoàn tiền thống nhất thứ tự khóa: giao dịch thanh toán, số dư phải trả khách sạn, rồi các bản ghi hoàn tiền. Đọc có khóa sau khi nhận mutex số dư lấy trạng thái hiện tại, tránh bỏ sót nghĩa vụ vừa được commit bởi giao dịch khác. Thứ tự này cũng được dùng khi đối soát để giảm chu trình chờ giữa tạo nghĩa vụ và chốt kết quả.
+Luồng hoàn tiền thống nhất thứ tự khóa: giao dịch thanh toán, số dư phải trả khách sạn, rồi các bản ghi hoàn tiền. Sau khi lấy khóa bảo vệ số dư, hệ thống đọc bản ghi có khóa để lấy trạng thái hiện tại, tránh bỏ sót nghĩa vụ vừa được ghi nhận thành công bởi giao dịch khác. Thứ tự này cũng được dùng khi đối soát để giảm chu trình chờ giữa tạo nghĩa vụ và chốt kết quả.
 
 \subsection{Kiểm chứng hoàn tiền và tình huống lỗi}\label{sec:refund-results}
 
-Lần nền hoàn tiền cơ sở là một booking trả trước được hủy qua API và xử lý bởi worker riêng với provider mô phỏng. Verification có hai mươi kiểm tra đạt, một nghĩa vụ, một hiệu ứng nhà cung cấp và không có mục chưa đối chiếu. Verdict tách performance/correctness đạt với environment/evidence chưa kết luận do không có thu thập môi trường/telemetry tương ứng. Không suy ra SLA hoàn tiền từ độ trễ của lần nhỏ này \cite{report-refund}.
+Trong thí nghiệm hoàn tiền cơ sở, một đơn đặt phòng trả trước được hủy qua API và xử lý bởi tiến trình nền riêng, với nhà cung cấp dịch vụ thanh toán được mô phỏng. Kết quả xác minh ghi nhận hai mươi phép kiểm tra đạt, một nghĩa vụ, một giao dịch tại nhà cung cấp mô phỏng và không có mục chưa đối chiếu. Kết quả đánh giá cho thấy hiệu năng (performance) và tính đúng đắn (correctness) đạt tiêu chí; môi trường (environment) và mức đầy đủ của bằng chứng (evidence) chưa thể kết luận do thiếu dữ liệu thu thập tương ứng. Không suy ra SLA hoàn tiền từ độ trễ của lần nhỏ này \cite{report-refund}.
 
-Bảng~\ref{tab:refund-cases} giữ các ca bổ sung thành từng lần riêng. Kết quả kiểm tra được đọc từ verification mỗi thư mục, không cộng các ca vào một cuộc thí nghiệm lớn hoặc coi chúng dùng chung một bản ghi môi trường.
+Bảng~\ref{tab:refund-cases} trình bày riêng kết quả của từng ca thực nghiệm bổ sung. Kết quả kiểm tra được đọc từ tệp xác minh của từng thư mục, không cộng các ca vào một cuộc thí nghiệm lớn hoặc coi chúng dùng chung một bản ghi môi trường.
 
 \input{shared/experimental-data/generated/refund-cases}
 
-Các ca mất phản hồi, nhận xử lý trùng và webhook đảo thứ tự quan sát một hiệu ứng và không có lỗi đối chiếu. Ca không hoàn không có refund row hoặc provider effect, thể hiện phân biệt hủy phòng với hoàn tiền. Đây là bằng chứng simulator trong fixture nhỏ, không chứng nhận hành vi mọi nhà cung cấp hoặc xử lý hàng loạt.
+Các ca mất phản hồi, nhận xử lý trùng và webhook đảo thứ tự quan sát một giao dịch tại nhà cung cấp mô phỏng và không có lỗi đối chiếu. Trong ca không phát sinh hoàn tiền, không có bản ghi hoàn tiền hoặc giao dịch hoàn tiền tại nhà cung cấp mô phỏng, thể hiện phân biệt hủy phòng với hoàn tiền. Đây là kết quả kiểm chứng bằng bộ mô phỏng với dữ liệu kiểm thử quy mô nhỏ; kết quả không đủ để khẳng định hành vi của mọi nhà cung cấp hoặc khả năng xử lý hàng loạt.
 
-RQ2 được hỗ trợ bởi cả kiểm thử tích hợp hiện tại và các thí nghiệm phục hồi đã lưu trữ. Bộ tích hợp xác nhận tương tác MySQL, đối soát và sổ cái; các ca mô phỏng bổ sung tình huống mất phản hồi, giao sự kiện lặp và gián đoạn worker.
+RQ2 được hỗ trợ bởi cả kiểm thử tích hợp hiện tại và các thí nghiệm phục hồi đã lưu trữ. Bộ tích hợp xác nhận tương tác MySQL, đối soát và sổ cái; các ca mô phỏng bổ sung tình huống mất phản hồi, giao sự kiện lặp và gián đoạn tiến trình xử lý nền.
 
 \FloatBarrier
 \section{Bảo toàn nghĩa vụ chi trả và sổ cái}\label{sec:payout-contribution}
@@ -122,9 +122,9 @@ RQ2 được hỗ trợ bởi cả kiểm thử tích hợp hiện tại và cá
 \FloatBarrier
 \subsection{Cạnh tranh số dư và phân bổ duy nhất}\label{sec:payout-competition}
 
-Hoàn tiền và chi trả cùng sử dụng tiền liên quan khách sạn. Nếu hai thao tác chỉ đọc số dư rồi tự quyết định độc lập, chúng có thể cùng chi phần tiền cần dành cho nghĩa vụ khác. Triển khai dùng khóa số dư khách sạn/tiền tệ trong đường tạo nghĩa vụ và nhận chi trả. Phần khả dụng cần xét số dư sổ cái, nghĩa vụ hoàn mở và khoản đã dành cho chi trả, không chỉ tổng thanh toán đã thu \cite{repo-refund,repo-ledger}.
+Hoàn tiền và chi trả cho chủ cơ sở có thể sử dụng cùng nguồn tiền thuộc nghĩa vụ tài chính của một khách sạn. Nếu hai thao tác chỉ đọc số dư rồi tự quyết định độc lập, chúng có thể cùng chi phần tiền cần dành cho nghĩa vụ khác. Triển khai dùng khóa số dư khách sạn/tiền tệ trong đường tạo nghĩa vụ và nhận chi trả. Số tiền có thể dùng để chi trả được xác định từ số dư sổ cái, nghĩa vụ hoàn tiền chưa hoàn tất thuộc diện phải chặn chi trả và khoản đã dành cho chi trả, không chỉ tổng thanh toán đã thu \cite{repo-refund,repo-ledger}.
 
-Payout items lưu booking được phân bổ và có khóa duy nhất booking id. Điều này bảo vệ khỏi lập hai khoản cùng sử dụng một booking, còn khóa số dư bảo vệ tổng tiền. Hai cơ chế bổ sung chứ không thay thế nhau. Hình~\ref{fig:payout-seq} thể hiện phân bổ, nhận xử lý và gọi chuyển tiền qua ranh giới giao dịch.
+Bảng \texttt{payout\_items} lưu đơn đặt phòng được phân bổ và có ràng buộc duy nhất trên \texttt{booking\_id}. Điều này bảo vệ khỏi lập hai khoản cùng sử dụng một đơn đặt phòng, còn khóa số dư bảo vệ tổng tiền. Hai cơ chế bổ sung chứ không thay thế nhau. Hình~\ref{fig:payout-seq} thể hiện phân bổ, nhận xử lý và gọi chuyển tiền qua ranh giới giao dịch.
 
 \begin{figure}[htbp]\centering
 \input{shared/diagrams/payout-sequence}
@@ -133,13 +133,13 @@ Payout items lưu booking được phân bổ và có khóa duy nhất booking i
 \FloatBarrier
 \subsection{Ghi sổ cân bằng và phân bổ phí gốc}\label{sec:ledger-allocation}
 
-Ghi sổ dùng khóa nhóm theo sự kiện nghiệp vụ và khóa lũy đẳng từng dòng. Nhóm thanh toán ghi nợ tiền nền tảng, ghi có phần phải trả cơ sở và doanh thu phí. Nhóm hoàn đảo phần phí và nghĩa vụ tương ứng; nhóm chi trả giảm phải trả và giảm tiền. Trước ghi, dịch vụ yêu cầu tổng nợ bằng tổng có và đều dương \cite{repo-ledger}.
+Ghi sổ dùng khóa nhóm theo từng sự kiện nghiệp vụ và khóa lũy đẳng cho từng bút toán. Nhóm thanh toán ghi nợ tiền nền tảng, ghi có phần phải trả cơ sở và doanh thu phí. Nhóm bút toán hoàn tiền đảo phần phí và nghĩa vụ phải trả tương ứng; nhóm bút toán chi trả làm giảm khoản phải trả và số tiền của nền tảng. Trước ghi, dịch vụ yêu cầu tổng nợ bằng tổng có và đều dương \cite{repo-ledger}.
 
-Để tránh thay đổi phí sau này ảnh hưởng hoàn tiền cũ, phần đảo dựa trên phí gốc $F$, tổng gốc $G$, tổng hoàn lũy kế $R_k$ và phần phí đã đảo $f_{<k}$, tất cả tính theo đơn vị nhỏ nhất:
+Để tránh thay đổi phí sau này ảnh hưởng hoàn tiền cũ, phần phí cần đảo được tính dựa trên phí của giao dịch gốc $F$, tổng gốc $G$, tổng hoàn lũy kế $R_k$ và phần phí đã đảo $f_{<k}$, tất cả tính theo đơn vị nhỏ nhất:
 
 \begin{equation}\label{eq:fee-reversal} f_k=\operatorname{round}\!\left(\frac{F R_k}{G}\right)-f_{<k}.\end{equation}
 
-Bảng~\ref{tab:ledger-example} là ví dụ tính toán minh họa, không phải fixture được đo: thanh toán 100 USD, phí gốc 10 USD và hoàn 25 USD. Tỷ lệ ví dụ không khẳng định là cấu hình vận hành. Phép tính cho thấy điều kiện cân bằng và cách đảo nghĩa vụ; bút toán thực tế phải lấy metadata phí từ giao dịch gốc.
+Bảng~\ref{tab:ledger-example} là ví dụ tính toán minh họa, không phải bộ dữ liệu kiểm thử được đo: thanh toán 100 USD, phí gốc 10 USD và hoàn 25 USD. Tỷ lệ ví dụ không khẳng định là cấu hình vận hành. Phép tính cho thấy điều kiện cân bằng và cách đảo nghĩa vụ; bút toán thực tế phải lấy metadata phí từ giao dịch gốc.
 
 \begin{table}[htbp]\centering\small\setstretch{1.15}
 \caption{Ví dụ bút toán minh họa, đơn vị USD}\label{tab:ledger-example}
@@ -154,14 +154,14 @@ Hoàn 25 & Tiền nền tảng & 0,00 & 25,00\\
 \bottomrule\end{tabular}
 \end{table}
 
-Sau chi trả, một hoàn tiền đến muộn có thể tạo nghĩa vụ âm đối với chủ cơ sở thay vì xóa lịch sử chi trả. Tách bút toán và dữ liệu nhà cung cấp cho phép đối chiếu khoản nợ đó với tiền thu tương lai. Tuy nhiên, ghi sổ cân bằng không chứng minh mọi nghĩa vụ thực tế đều được ghi đủ; cần so sánh với provider journal và bản ghi nghiệp vụ độc lập.
+Một khoản hoàn tiền phát sinh sau khi chi trả có thể làm số dư phải trả cho chủ cơ sở trở thành số âm thay vì xóa lịch sử chi trả. Tách bút toán và dữ liệu nhà cung cấp cho phép đối chiếu khoản nợ đó với tiền thu tương lai. Tuy nhiên, ghi sổ cân bằng không chứng minh mọi nghĩa vụ thực tế đều được ghi đủ; cần so sánh với nhật ký giao dịch tại nhà cung cấp và bản ghi nghiệp vụ độc lập.
 
 \FloatBarrier
 \subsection{Kết quả thành phần và phạm vi chưa đánh giá}\label{sec:payout-results}
 
-Ca chi trả sử dụng một booking qua ngày trả phòng, một dòng phân bổ và một chuyển tiền mô phỏng. Cả 17 kiểm tra đều đạt; một hiệu ứng nhà cung cấp khớp với một nhóm bút toán chi trả cân bằng, không còn mục cần đối soát \cite{report-payout}.
+Ca chi trả sử dụng một đơn đặt phòng qua ngày trả phòng, một dòng phân bổ và một chuyển tiền mô phỏng. Cả 17 kiểm tra đều đạt; một giao dịch chuyển tiền tại nhà cung cấp mô phỏng tương ứng với một nhóm bút toán chi trả cân bằng, không còn mục cần đối soát \cite{report-payout}.
 
-Đây là lời gọi trực tiếp dịch vụ, không đo API quản trị, xác thực, lịch lập tự động hoặc chuyển tiền ngân hàng. Trạng thái paid của khoản nội bộ trong ca này phản ánh chuyển sang tài khoản kết nối theo luồng đã triển khai. Nó không chứng minh ngân hàng của chủ cơ sở đã nhận tiền. Các ca mất phản hồi chuyển tiền, lập chồng nhau, tranh chấp hoàn/chi và stale processing còn cần kiểm chứng rộng hơn trước khi kết luận độ tin cậy quy mô lớn.
+Đây là lời gọi trực tiếp dịch vụ, không đo API quản trị, xác thực, lịch lập tự động hoặc chuyển tiền ngân hàng. Trạng thái paid của khoản nội bộ trong ca này phản ánh chuyển sang tài khoản kết nối theo luồng đã triển khai. Nó không chứng minh ngân hàng của chủ cơ sở đã nhận tiền. Các tình huống mất phản hồi của yêu cầu chuyển tiền, lập khoản chi trả trùng lặp, xử lý hoàn tiền đồng thời với chi trả và trạng thái xử lý quá hạn còn cần kiểm chứng rộng hơn trước khi kết luận độ tin cậy quy mô lớn.
 
 \FloatBarrier
 \section{Đánh giá tải và giới hạn mở rộng}\label{sec:scaling-contribution}
@@ -169,38 +169,38 @@ Ca chi trả sử dụng một booking qua ngày trả phòng, một dòng phân
 \FloatBarrier
 \subsection{Câu hỏi, biến kiểm soát và tiêu chí}\label{sec:experiment-method}
 
-RQ3 xem cách CPU, replica, pool và MySQL ảnh hưởng tải duyệt phòng. Hình~\ref{fig:experiment} cho thấy chuỗi bằng chứng: dữ liệu fixture và phiên bản, kiểm tra sẵn sàng, sinh tải, quan sát, kiểm chứng độc lập và verdict từng chiều. Kết luận không chỉ dựa vào mã thoát k6; cần biết tải có được gửi đủ, dữ liệu đúng và môi trường có được ghi lại hay không.
+RQ3 đánh giá ảnh hưởng của tài nguyên CPU, số bản sao API, nhóm kết nối và tài nguyên MySQL đến hiệu năng của các yêu cầu tìm kiếm và xem thông tin phòng. Hình~\ref{fig:experiment} cho thấy chuỗi bằng chứng: bộ dữ liệu kiểm thử và thông tin phiên bản, kiểm tra sẵn sàng, sinh tải, quan sát, kiểm chứng độc lập và kết luận đánh giá từng chiều. Kết luận không chỉ dựa vào mã thoát k6; cần biết tải có được gửi đủ, dữ liệu đúng và môi trường có được ghi lại hay không.
 
 \begin{figure}[htbp]\centering
 \input{shared/diagrams/experiment-pipeline}
 \caption{Chuỗi bằng chứng của thí nghiệm}\label{fig:experiment}\end{figure}
 
-Khối cục bộ lịch sử dùng API Node chạy trên máy chủ cùng bộ sinh tải, MySQL/Redis trong container và cache ấm. Nó không có Kubernetes hoặc đường Cloudflare. Tập dữ liệu trong báo cáo có 5.040 khách sạn, 20.184 loại phòng và 605.520 hàng tồn. Những thông tin đó là điều kiện của lần lịch sử, không mô tả dữ liệu hiện tại hoặc môi trường VM \cite{report-local}.
+Nhóm thí nghiệm cục bộ đã được thực hiện trước đó dùng API Node.js chạy trên cùng máy với bộ sinh tải, MySQL/Redis trong container và bộ nhớ đệm đã được làm nóng trước khi đo. Môi trường này không sử dụng Kubernetes hoặc kết nối qua Cloudflare. Tập dữ liệu trong báo cáo có 5.040 khách sạn, 20.184 loại phòng và 605.520 bản ghi số lượng phòng theo ngày. Những thông tin đó là điều kiện của lần thực nghiệm đã lưu, không mô tả dữ liệu hiện tại hoặc môi trường VM \cite{report-local}.
 
-Bảng~\ref{tab:baseline} lấy số mẫu và phân vị trực tiếp từ summary cục bộ. Tổng số yêu cầu là 5.157, tốc độ đạt xấp xỉ 8,168 yêu cầu/giây; mix dự kiến là 30/25/20/20/5. Độ trễ thấp trong môi trường localhost không được chuyển thành cam kết internet.
+Bảng~\ref{tab:baseline} lấy số mẫu và phân vị trực tiếp từ tệp tổng hợp kết quả cục bộ. Tổng số yêu cầu là 5.157, thông lượng thực tế xấp xỉ 8,168 yêu cầu/giây; tỷ lệ phân bổ yêu cầu mục tiêu cho năm loại API là 30/25/20/20/5 phần trăm, theo thứ tự trong bảng. Độ trễ thấp trong môi trường localhost không được chuyển thành cam kết internet.
 
 \input{shared/experimental-data/generated/baseline}
 
 \FloatBarrier
-\subsection{Tốc độ duy trì cục bộ và ý nghĩa cận dưới}\label{sec:local-capacity}
+\subsection{Mức tải duy trì trong môi trường cục bộ và phạm vi kết luận}\label{sec:local-capacity}
 
-Bảng~\ref{tab:capacity} dùng sáu summary của ma trận cục bộ. Các bước tăng tải dừng ở ba mươi yêu cầu/giây và lặp điểm đó ba lần. Tất cả ngưỡng trong summary đạt và không có lượt bị bỏ. Vì chưa tìm điểm không đạt phía trên, kết quả chỉ là cận dưới trong điều kiện đó \cite{report-local}.
+Bảng~\ref{tab:capacity} dùng sáu tệp tổng hợp kết quả của ma trận cục bộ. Các bước tăng tải dừng ở ba mươi yêu cầu/giây và lặp điểm đó ba lần. Tất cả ngưỡng trong tệp tổng hợp kết quả đạt và không có lượt lặp bị bỏ qua. Vì chưa tìm được điểm không đạt ở mức tải cao hơn, kết quả chỉ xác nhận hệ thống duy trì được ít nhất ba mươi yêu cầu/giây trong điều kiện thực nghiệm đã nêu \cite{report-local}.
 
 \input{shared/experimental-data/generated/capacity}
 
-\begin{figure}[htbp]\centering\input{shared/diagrams/local-capacity-plot}\caption{Tốc độ gửi và đạt trong ma trận cục bộ lịch sử}\label{fig:local-capacity}\end{figure}
+\begin{figure}[htbp]\centering\input{shared/diagrams/local-capacity-plot}\caption{Tốc độ mục tiêu và thông lượng thực tế trong ma trận cục bộ đã lưu}\label{fig:local-capacity}\end{figure}
 
-Hình~\ref{fig:local-capacity} giữ từng lần lặp ở điểm ba mươi thay vì lấy lần tốt nhất. Phân vị search gần như phẳng có thể phù hợp hiệu ứng cache ấm nhưng không đủ chỉ ra nút thắt tiếp theo. Vì thiếu telemetry máy chủ đồng bộ ở khối này, chưa thể quy nguyên nhân cho event loop, CPU hoặc pool từ độ trễ phía khách.
+Hình~\ref{fig:local-capacity} trình bày các lần lặp ở mức ba mươi yêu cầu/giây thay vì chỉ chọn lần có kết quả tốt nhất. Độ trễ p95 của API tìm kiếm gần như không thay đổi. Kết quả này có thể liên quan đến việc bộ nhớ đệm đã được làm nóng trước khi đo, nhưng chưa đủ để xác định nút thắt ở mức tải cao hơn. Vì thiếu dữ liệu quan sát hệ thống máy chủ đồng bộ ở khối này, chưa thể quy nguyên nhân cho vòng lặp sự kiện, CPU hoặc nhóm kết nối từ độ trễ phía khách.
 
 \FloatBarrier
 \subsection{Phân tích mở rộng VM và giới hạn nguồn}\label{sec:vm-evidence}
 
-Báo cáo VM ngày 08/12 mô tả A một replica một CPU, B một replica hai CPU, C hai replica một CPU và D bốn replica một CPU. Với pool mười kết nối mỗi pod, tổng trần kết nối lần lượt là mười, mười, hai mươi và bốn mươi; bộ nhớ API tổng cũng đổi theo replica. Bảng~\ref{tab:vm-controls} tách các biến này để tránh xem phép so sánh chỉ thay số event loop \cite{report-vm}.
+Báo cáo VM ngày 08/12 mô tả A một bản sao một CPU, B một bản sao hai CPU, C hai bản sao một CPU và D bốn bản sao một CPU. Với nhóm kết nối mười kết nối mỗi pod, tổng trần kết nối lần lượt là mười, mười, hai mươi và bốn mươi; bộ nhớ API tổng cũng đổi theo bản sao. Bảng~\ref{tab:vm-controls} tách các biến này để tránh xem phép so sánh chỉ thay số vòng lặp sự kiện \cite{report-vm}.
 
 \begin{table}[htbp]\centering\small\setstretch{1.15}
 \caption{Biến cấu hình của nghiên cứu VM lịch sử}\label{tab:vm-controls}
 \begin{tabular}{L{0.14\textwidth}L{0.16\textwidth}L{0.16\textwidth}L{0.2\textwidth}L{0.22\textwidth}}
-\toprule Cấu hình & Replica & CPU/pod & Pool tổng & RAM API GiB\\\midrule
+\toprule Cấu hình & Số bản sao & CPU/pod & Tổng số kết nối tối đa & RAM API GiB\\\midrule
 A & 1 & 1 & 10 & 1\\
 B & 1 & 2 & 10 & 1\\
 C & 2 & 1 & 20 & 2\\
@@ -208,38 +208,38 @@ D & 4 & 1 & 40 & 4\\
 \bottomrule\end{tabular}
 \end{table}
 
-Dữ liệu lưu trữ thô của P2 không có trong bản cục bộ được kiểm tra. Vì vậy báo cáo này không dựng biểu đồ năng lực VM hoặc công bố lại các điểm tốc độ như kết quả đã được xác minh độc lập. Báo cáo lịch sử được dùng như nguồn thứ cấp cho bài học: nhiều replica có thể làm tăng áp lực MySQL, pool chờ là triệu chứng cần đọc cùng chỉ số khác, và môi trường đã chạy lâu có thể cho kết quả khác trạng thái được khôi phục mới.
+Dữ liệu thực nghiệm gốc của P2 không có trong bản sao được sử dụng để lập báo cáo. Vì vậy báo cáo này không dựng biểu đồ năng lực VM hoặc công bố lại các điểm tốc độ như kết quả đã được xác minh độc lập. Báo cáo lịch sử được dùng như nguồn thứ cấp cho bài học: nhiều bản sao có thể làm tăng áp lực MySQL, nhóm kết nối chờ là triệu chứng cần đọc cùng chỉ số khác, và môi trường đã chạy lâu có thể cho kết quả khác trạng thái được khôi phục mới.
 
-Một mâu thuẫn cần giữ rõ: phần tóm tắt thí nghiệm tăng CPU MySQL mô tả khối như duy trì đủ tải, nhưng bảng chi tiết ghi lần đầu có lượt bị bỏ. Giải thích cache lạnh là giả thuyết hợp lý, chưa phải quy tắc loại bỏ đã định trước. Không được gạt lần này khỏi kết quả chỉ vì hai lần sau tốt hơn. Báo cáo cũng ghi worker cũ, bão retry thông báo, ảnh dựng lại khác đường ghi analytics và một lần gắn nhãn A bị Argo đưa về dạng khác. Những yếu tố này làm giảm khả năng quy kết một nguyên nhân duy nhất \cite{report-vm}.
+Một mâu thuẫn cần giữ rõ: phần tóm tắt thí nghiệm tăng CPU MySQL mô tả khối như duy trì đủ tải, nhưng bảng chi tiết ghi lần đầu có lượt lặp bị bỏ qua. Giải thích cache lạnh là giả thuyết hợp lý, chưa phải quy tắc loại bỏ đã định trước. Không được gạt lần này khỏi kết quả chỉ vì hai lần sau tốt hơn. Báo cáo cũng ghi tiến trình xử lý nền cũ, số lần thử gửi thông báo tăng đột biến, image xây dựng lại có cơ chế ghi dữ liệu phân tích khác và một lần thử được gắn nhãn A nhưng Argo CD đã đồng bộ cấu hình sang trạng thái khác. Những yếu tố này làm giảm khả năng quy kết một nguyên nhân duy nhất \cite{report-vm}.
 
-Vì vậy RQ3 có câu trả lời hạn chế: dữ liệu cục bộ xác minh được một cận dưới cho khối đó; nghiên cứu VM gợi ý cần xem tài nguyên chung và phiên bản đường ghi khi mở rộng. Chưa có cơ sở định lượng đã đối chiếu để khẳng định năng lực VM hiện tại hoặc khuyến nghị cấu hình sản xuất.
+Vì vậy RQ3 có câu trả lời hạn chế: dữ liệu cục bộ xác minh được một cận dưới cho khối đó; nghiên cứu VM gợi ý cần xem tài nguyên chung và phiên bản luồng cập nhật dữ liệu khi mở rộng. Chưa có cơ sở định lượng đã đối chiếu để khẳng định năng lực VM hiện tại hoặc khuyến nghị cấu hình sản xuất.
 
 \FloatBarrier
 \subsection{Gián đoạn, tải đỉnh và thử nghiệm ngắn}\label{sec:recovery-evaluation}
 
-Bảng~\ref{tab:p7} lấy summary và verdict của ba lần P7. Dấu performance và environment được giữ riêng; một lần đạt ngưỡng hiệu năng nhưng thiếu environment capture vẫn không trở thành kết luận tổng thể đạt.
+Bảng~\ref{tab:p7} lấy tệp tổng hợp kết quả và kết luận đánh giá của ba lần P7. Kết quả đánh giá hiệu năng và môi trường được trình bày riêng; một lần đạt ngưỡng hiệu năng nhưng thiếu thông tin môi trường được thu thập vẫn không trở thành kết luận tổng thể đạt.
 
 \input{shared/experimental-data/generated/p7}
 
-Lần gián đoạn có performance fail do lỗi trong thời gian API dừng. Báo cáo lịch sử ghi khoảng tiến trình dừng xấp xỉ 3,7 giây và tiêu chí phục hồi cần ba cửa sổ sạch sáu mươi giây, dẫn đến thời điểm xác nhận muộn hơn nhiều. Không gọi thời gian đạt tiêu chí là toàn bộ thời gian người dùng mất dịch vụ. Lần soak chỉ mười phút; nó kiểm tra cơ chế thu thập và ổn định ngắn, không đủ xác nhận độ bền nhiều giờ \cite{report-p7}.
+Lần gián đoạn có kết quả hiệu năng không đạt (performance fail) do lỗi trong thời gian API dừng. Báo cáo lịch sử ghi khoảng tiến trình dừng xấp xỉ 3,7 giây và tiêu chí phục hồi cần ba khoảng thời gian liên tiếp, mỗi khoảng sáu mươi giây và đáp ứng tiêu chí phục hồi, dẫn đến thời điểm xác nhận muộn hơn nhiều. Thời gian đạt tiêu chí xác nhận phục hồi không đồng nhất với thời gian dịch vụ không khả dụng đối với người dùng. Lần kiểm thử tải duy trì (soak) chỉ kéo dài mười phút; nó kiểm tra cơ chế thu thập và ổn định ngắn, không đủ xác nhận độ bền nhiều giờ \cite{report-p7}.
 
-Các kết quả cho thấy cần giữ cả thất bại có chủ ý trong phép đo. Nếu bỏ toàn bộ cửa sổ lỗi để biểu đồ trông đẹp, câu hỏi phục hồi không còn được đánh giá. Tương tự, tính trung bình nhiều lần gồm đạt và không đạt có thể che giấu trạng thái hỗn hợp mà người vận hành cần biết.
+Các kết quả cho thấy cần giữ cả thất bại có chủ ý trong phép đo. Nếu bỏ toàn bộ cửa sổ lỗi để kết quả biểu đồ thuận lợi hơn, câu hỏi phục hồi không còn được đánh giá. Tương tự, tính trung bình nhiều lần gồm đạt và không đạt có thể che giấu trạng thái hỗn hợp mà người vận hành cần biết.
 
 \FloatBarrier
-\subsection{Đe dọa tính hợp lệ và khả năng tái lập}\label{sec:validity}
+\subsection{Các yếu tố ảnh hưởng đến tính hợp lệ và khả năng tái lập}\label{sec:validity}
 
 \par\medskip\noindent\begin{minipage}{\textwidth}\centering\small\setstretch{1.15}
-\captionof{table}{Đe dọa tính hợp lệ và cách giới hạn kết luận}\label{tab:validity}
+\captionsetup{hypcap=false}\captionof{table}{Yếu tố ảnh hưởng đến tính hợp lệ và cách giới hạn kết luận}\label{tab:validity}
 \begin{tabular}{L{0.24\textwidth}L{0.31\textwidth}L{0.33\textwidth}}
 \toprule Nguồn sai lệch & Ảnh hưởng & Cách xử lý trong báo cáo\\\midrule
-Cây mã lịch sử bẩn & Commit không mô tả đủ mã đã chạy & Giữ dirty state, không gán cho commit hiện tại\\
-Provider mô phỏng & Không bao phủ chính sách và độ trễ thực & Gọi là kiểm chứng cơ chế\\
-Môi trường thiếu & Không giải thích đầy đủ biến tài nguyên & Giữ verdict chưa kết luận\\
-Cache / lịch chạy & Điểm sau chịu ảnh hưởng điểm trước & Không gọi discovery là năng lực cuối\\
-Ảnh khác mã hiện tại & Đường ghi và lược đồ có thể khác & Tách nghiên cứu theo phiên bản\\
-Thiếu raw VM & Không kiểm tra độc lập con số & Không có đồ thị năng lực VM đã xác minh\\
-Khởi tạo lược đồ & Lược đồ từ model khác nâng cấp dữ liệu & Kiểm chứng migration riêng\\
+Mã nguồn tại thời điểm thực nghiệm có thay đổi chưa commit & Commit không mô tả đủ mã đã chạy & Lưu trạng thái thay đổi chưa commit, không gán cho commit hiện tại\\
+Nhà cung cấp mô phỏng & Không bao phủ chính sách và độ trễ thực & Gọi là kiểm chứng cơ chế\\
+Môi trường thiếu & Không giải thích đầy đủ biến tài nguyên & Giữ kết quả chưa thể kết luận\\
+Cache / lịch chạy & Điểm sau chịu ảnh hưởng điểm trước & Không coi phép đo thăm dò là kết luận về năng lực\\
+Image triển khai khác phiên bản mã nguồn hiện tại & Cơ chế ghi dữ liệu và lược đồ có thể khác & Tách nghiên cứu theo phiên bản\\
+Thiếu dữ liệu thực nghiệm gốc từ VM & Không kiểm tra độc lập con số & Không có đồ thị năng lực VM đã xác minh\\
+Khởi tạo lược đồ & Tạo lược đồ từ mô hình ORM chưa kiểm tra quá trình nâng cấp & Kiểm thử riêng quá trình cập nhật lược đồ\\
 \bottomrule\end{tabular}
 \end{minipage}\par\medskip
 
-Bảng~\ref{tab:validity} tổng hợp phạm vi áp dụng của kết quả. Ba đóng góp về dữ liệu là bảo vệ phân bổ ngay tại SQL, duy trì nghĩa vụ tài chính qua gián đoạn và gắn chi trả với sổ cái. Phân tích tải bổ sung phương pháp đọc tốc độ đạt cùng tài nguyên chung. Chương tiếp theo tổng kết mức đáp ứng mục tiêu và các hướng hoàn thiện; Phụ lục~\ref{app:reproduction} trình bày quy trình tái lập.
+Bảng~\ref{tab:validity} tổng hợp phạm vi áp dụng của kết quả. Ba đóng góp về dữ liệu là bảo vệ phân bổ ngay tại SQL, duy trì nghĩa vụ tài chính qua gián đoạn và gắn chi trả với sổ cái. Phân tích tải bổ sung phương pháp đọc thông lượng thực tế cùng tài nguyên chung. Chương tiếp theo tổng kết mức đáp ứng mục tiêu và các hướng hoàn thiện; Phụ lục~\ref{app:reproduction} trình bày quy trình tái lập.

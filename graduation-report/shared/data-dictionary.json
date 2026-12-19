@@ -5,7 +5,7 @@
       {
         "name": "hotel_id",
         "type": "UUID",
-        "vi": "Ngữ cảnh khách sạn",
+        "vi": "Mã định danh khách sạn",
         "en": "Hotel context"
       },
       {
@@ -23,7 +23,7 @@
       {
         "name": "is_primary_owner",
         "type": "BOOLEAN",
-        "vi": "Cờ chủ cơ sở chính",
+        "vi": "Đánh dấu chủ cơ sở chính",
         "en": "Primary-owner flag"
       }
     ]
@@ -34,7 +34,7 @@
       {
         "name": "hotel_id",
         "type": "UUID",
-        "vi": "Ngữ cảnh khách sạn",
+        "vi": "Mã định danh khách sạn",
         "en": "Hotel context"
       },
       {
@@ -46,7 +46,7 @@
       {
         "name": "quantity",
         "type": "INTEGER",
-        "vi": "Số lượng loại phòng",
+        "vi": "Số lượng phòng thuộc loại phòng này",
         "en": "Room-type quantity"
       },
       {
@@ -75,25 +75,25 @@
       {
         "name": "date",
         "type": "DATEONLY",
-        "vi": "Ngày tồn phòng",
+        "vi": "Ngày áp dụng số lượng phòng",
         "en": "Inventory date"
       },
       {
         "name": "total_rooms",
         "type": "INTEGER",
-        "vi": "Tổng phân bổ theo ngày",
+        "vi": "Tổng số phòng được phân bổ để bán trong ngày",
         "en": "Daily allotment"
       },
       {
         "name": "booked_rooms",
         "type": "INTEGER",
-        "vi": "Số lượng đã đặt",
+        "vi": "Số phòng đã đặt",
         "en": "Booked quantity"
       },
       {
         "name": "held_rooms",
         "type": "INTEGER",
-        "vi": "Số lượng đang giữ",
+        "vi": "Số phòng đang giữ",
         "en": "Held quantity"
       },
       {
@@ -128,7 +128,7 @@
       {
         "name": "hotel_id",
         "type": "UUID",
-        "vi": "Ngữ cảnh khách sạn",
+        "vi": "Mã định danh khách sạn",
         "en": "Hotel context"
       },
       {
@@ -140,7 +140,7 @@
       {
         "name": "check_out_date",
         "type": "DATEONLY",
-        "vi": "Ngày trả phòng, không tính một đêm lưu trú",
+        "vi": "Ngày trả phòng (không thuộc các đêm lưu trú được tính tiền)",
         "en": "Check-out date, exclusive stay boundary"
       },
       {
@@ -158,7 +158,7 @@
       {
         "name": "pricing_fingerprint",
         "type": "STRING(64)",
-        "vi": "Dấu băm nhận diện phiên bản báo giá được chấp nhận",
+        "vi": "Giá trị băm nhận diện báo giá đã chấp nhận",
         "en": "Fingerprint identifying the accepted pricing version"
       }
     ]
@@ -169,7 +169,7 @@
       {
         "name": "hold_id",
         "type": "UUID",
-        "vi": "Liên kết giữ phòng",
+        "vi": "Mã định danh bản ghi giữ phòng liên quan",
         "en": "Hold reference"
       },
       {
@@ -181,7 +181,7 @@
       {
         "name": "quantity",
         "type": "INTEGER",
-        "vi": "Số lượng loại phòng",
+        "vi": "Số phòng đang giữ thuộc loại phòng này",
         "en": "Room-type quantity"
       }
     ]
@@ -192,25 +192,25 @@
       {
         "name": "buyer_id",
         "type": "UUID",
-        "vi": "Người mua booking",
+        "vi": "Mã định danh khách đặt phòng",
         "en": "Booking buyer"
       },
       {
         "name": "hotel_id",
         "type": "UUID",
-        "vi": "Ngữ cảnh khách sạn",
+        "vi": "Mã định danh khách sạn",
         "en": "Hotel context"
       },
       {
         "name": "hold_id",
         "type": "UUID",
-        "vi": "Liên kết giữ phòng",
+        "vi": "Mã định danh bản ghi giữ phòng liên quan",
         "en": "Hold reference"
       },
       {
         "name": "booking_code",
         "type": "STRING(100)",
-        "vi": "Mã tra cứu booking",
+        "vi": "Mã tra cứu đơn đặt phòng",
         "en": "Booking lookup code"
       },
       {
@@ -222,7 +222,7 @@
       {
         "name": "check_out_date",
         "type": "DATEONLY",
-        "vi": "Ngày trả phòng, không tính một đêm lưu trú",
+        "vi": "Ngày trả phòng (không thuộc các đêm lưu trú được tính tiền)",
         "en": "Check-out date, exclusive stay boundary"
       },
       {
@@ -257,7 +257,7 @@
       {
         "name": "booking_id",
         "type": "UUID",
-        "vi": "Liên kết booking",
+        "vi": "Mã định danh đơn đặt phòng liên quan",
         "en": "Booking reference"
       },
       {
@@ -269,13 +269,13 @@
       {
         "name": "quantity",
         "type": "INTEGER",
-        "vi": "Số lượng loại phòng",
+        "vi": "Số phòng được đặt thuộc loại phòng này",
         "en": "Room-type quantity"
       },
       {
         "name": "nightly_price_snapshot",
         "type": "JSON",
-        "vi": "Giá từng đêm được chụp khi đặt phòng",
+        "vi": "Giá từng đêm được lưu tại thời điểm đặt phòng",
         "en": "Nightly prices captured at booking"
       },
       {
@@ -298,25 +298,25 @@
       {
         "name": "booking_id",
         "type": "UUID",
-        "vi": "Liên kết booking",
+        "vi": "Mã định danh đơn đặt phòng liên quan",
         "en": "Booking reference"
       },
       {
         "name": "buyer_id",
         "type": "UUID",
-        "vi": "Người mua booking",
+        "vi": "Mã định danh khách đặt phòng",
         "en": "Booking buyer"
       },
       {
         "name": "hotel_id",
         "type": "UUID",
-        "vi": "Ngữ cảnh khách sạn",
+        "vi": "Mã định danh khách sạn",
         "en": "Hotel context"
       },
       {
         "name": "amount",
         "type": "DECIMAL(10,2)",
-        "vi": "Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi",
+        "vi": "Số tiền giao dịch, theo loại tiền tệ ghi trong bản ghi",
         "en": "Transaction or posting amount in the record currency"
       },
       {
@@ -357,7 +357,7 @@
       {
         "name": "amount",
         "type": "DECIMAL(10,2)",
-        "vi": "Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi",
+        "vi": "Số tiền hoàn trả, theo loại tiền tệ ghi trong bản ghi",
         "en": "Transaction or posting amount in the record currency"
       },
       {
@@ -381,19 +381,19 @@
       {
         "name": "attempt_count",
         "type": "INTEGER",
-        "vi": "Số lần nhận xử lý",
+        "vi": "Số lần tác vụ được tiếp nhận để xử lý",
         "en": "Processing attempt count"
       },
       {
         "name": "lease_until",
         "type": "DATE",
-        "vi": "Hạn quyền nhận xử lý",
+        "vi": "Thời điểm hết hạn quyền xử lý",
         "en": "Processing lease deadline"
       },
       {
         "name": "provider_refund_id",
         "type": "STRING(255)",
-        "vi": "Định danh hoàn ở nhà cung cấp",
+        "vi": "Mã định danh giao dịch hoàn tiền tại nhà cung cấp",
         "en": "Provider refund identifier"
       },
       {
@@ -410,7 +410,7 @@
       {
         "name": "event_id",
         "type": "STRING(255)",
-        "vi": "Định danh sự kiện nhà cung cấp dùng chống xử lý lặp",
+        "vi": "Định danh sự kiện nhà cung cấp dùng để nhận diện sự kiện trùng lặp",
         "en": "Provider event identifier for duplicate suppression"
       },
       {
@@ -439,7 +439,7 @@
       {
         "name": "ledger_account_id",
         "type": "UUID",
-        "vi": "Tài khoản sổ cái nhận dòng ghi Nợ hoặc Có",
+        "vi": "Mã định danh tài khoản sổ cái được ghi Nợ hoặc Có",
         "en": "Ledger account receiving the debit or credit"
       },
       {
@@ -451,13 +451,13 @@
       {
         "name": "direction",
         "type": "ENUM",
-        "vi": "Hướng nợ hoặc có",
+        "vi": "Loại bút toán: ghi Nợ hoặc ghi Có",
         "en": "Debit or credit"
       },
       {
         "name": "amount",
         "type": "DECIMAL(10,2)",
-        "vi": "Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi",
+        "vi": "Số tiền của bút toán, theo loại tiền tệ ghi trong bản ghi",
         "en": "Transaction or posting amount in the record currency"
       },
       {
@@ -480,7 +480,7 @@
       {
         "name": "hotel_id",
         "type": "UUID",
-        "vi": "Ngữ cảnh khách sạn",
+        "vi": "Mã định danh khách sạn",
         "en": "Hotel context"
       },
       {
@@ -498,7 +498,7 @@
       {
         "name": "amount",
         "type": "DECIMAL(10,2)",
-        "vi": "Số tiền của giao dịch hoặc bút toán theo tiền tệ bản ghi",
+        "vi": "Số tiền chi trả, theo loại tiền tệ ghi trong bản ghi",
         "en": "Transaction or posting amount in the record currency"
       },
       {
@@ -516,13 +516,13 @@
       {
         "name": "provider_transfer_id",
         "type": "STRING(255)",
-        "vi": "Chuyển sang tài khoản kết nối",
+        "vi": "Mã định danh giao dịch chuyển tiền đến tài khoản kết nối",
         "en": "Connected-account transfer identifier"
       },
       {
         "name": "provider_payout_id",
         "type": "STRING(255)",
-        "vi": "Định danh payout nhà cung cấp",
+        "vi": "Mã định danh giao dịch chi trả đến tài khoản ngân hàng tại nhà cung cấp",
         "en": "Provider bank-payout identifier"
       }
     ]
@@ -533,13 +533,13 @@
       {
         "name": "payout_id",
         "type": "UUID",
-        "vi": "Khoản chi trả chứa dòng phân bổ",
+        "vi": "Mã định danh khoản chi trả chứa mục phân bổ",
         "en": "Settlement containing this allocation"
       },
       {
         "name": "booking_id",
         "type": "UUID",
-        "vi": "Liên kết booking",
+        "vi": "Mã định danh đơn đặt phòng liên quan",
         "en": "Booking reference"
       },
       {
@@ -568,13 +568,13 @@
       {
         "name": "channel",
         "type": "ENUM",
-        "vi": "Kênh chuyển phát như email hoặc trong ứng dụng",
+        "vi": "Kênh gửi thông báo, chẳng hạn email hoặc thông báo trong ứng dụng",
         "en": "Delivery channel such as email or in-app"
       },
       {
         "name": "template_key",
         "type": "STRING(100)",
-        "vi": "Mã mẫu nội dung dùng để kết xuất thông báo",
+        "vi": "Mã mẫu nội dung dùng để tạo nội dung thông báo",
         "en": "Content template key used to render the notification"
       },
       {
@@ -598,7 +598,7 @@
       {
         "name": "attempt_count",
         "type": "INTEGER",
-        "vi": "Số lần nhận xử lý",
+        "vi": "Số lần tác vụ được tiếp nhận để xử lý",
         "en": "Processing attempt count"
       },
       {

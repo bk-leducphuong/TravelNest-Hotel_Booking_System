@@ -1,3 +1,7 @@
+# Latest editorial verification — 19 December 2026
+
+See [the Vietnamese editorial verification record](2026-12-19-vietnamese-editorial-review.md) for the latest 113-page Vietnamese and 109-page English builds, preservation checks and checklist status. The dated records below describe earlier verification runs and remain intact.
+
 # Complete manuscript verification
 
 Date: 14 December 2026. Application source and test revision: `dcd6d1a0f057975cfa1a774790d7d74ca08abb55`. The unrelated untracked `loadtest/loadtest/` directory was left untouched. HEAD advanced during authoring to seeder-image commit `57af3c688059598f13df40f7a5e79d3e42d211fc`; all cited application files still match their recorded source hashes. Test results remain attributed to the tested revision.

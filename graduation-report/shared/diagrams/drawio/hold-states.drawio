@@ -22,12 +22,12 @@
             <mxPoint x="0" y="-15" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge-1" value="Khách rời checkout" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;labelWidth=180;whiteSpace=wrap;" edge="1" parent="1" source="a" target="r">
+        <mxCell id="edge-1" value="Khách rời bước xác nhận" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;labelWidth=180;whiteSpace=wrap;" edge="1" parent="1" source="a" target="r">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="0" y="-15" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="edge-2" value="Tạo booking" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;labelWidth=180;whiteSpace=wrap;" edge="1" parent="1" source="a" target="c">
+        <mxCell id="edge-2" value="Tạo đơn đặt phòng" style="edgeStyle=none;html=1;rounded=0;endArrow=block;endSize=9;endFill=1;strokeColor=#333333;strokeWidth=1.3;fontFamily=TeX Gyre Termes;fontSize=18;fontColor=#111111;labelBackgroundColor=#ffffff;labelWidth=180;whiteSpace=wrap;" edge="1" parent="1" source="a" target="c">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="0" y="-15" as="offset" />
           </mxGeometry>

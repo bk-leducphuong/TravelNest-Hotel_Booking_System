@@ -16,6 +16,8 @@
 \usepackage{amsmath,amssymb,booktabs,longtable,tabularx,array}
 \PassOptionsToPackage{obeyspaces}{url}
 \usepackage{xurl,graphicx,placeins}
+% Native diagram exports use PDF 1.7.
+\AtBeginDocument{\special{pdf:minorversion 7}}
 \usepackage{tikz,pgfplots}
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
 \pgfplotsset{compat=1.18}
@@ -38,6 +40,12 @@
 \usepackage{csquotes}
 \DeclareQuoteAlias{english}{vietnamese}
 \usepackage[backend=biber,style=ieee,sorting=none]{biblatex}
+% IEEE prints empty date parentheses for undated online references by default.
+\usepackage{xpatch}
+\xpatchbibdriver{online}
+  {\printtext[parens]{\usebibmacro{date}}}
+  {\iffieldundef{year}{}{\printtext[parens]{\usebibmacro{date}}}}
+  {}{\PackageError{Trestay}{Unable to patch undated online references}{Check the installed biblatex-ieee driver.}}
 \DeclareLanguageMapping{vietnamese}{english}
 \addbibresource{shared/references.bib}
 \usepackage[unicode,hidelinks]{hyperref}
